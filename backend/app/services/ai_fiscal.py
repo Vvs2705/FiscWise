@@ -48,8 +48,18 @@ Não faça suposições sem dados. Se faltarem informações para uma análise d
 Não forneça consultoria jurídica formal — indique que o usuário consulte um contador ou advogado tributarista para decisões definitivas."""
 
 
+# CNPJ alfanumérico (IN RFB 2.229/2024, em vigor desde julho de 2026): as 12
+# primeiras posições aceitam letras. Só a forma pontuada é mascarada, para não
+# confundir códigos e palavras de 14 caracteres com CNPJ.
+_CNPJ_ALFANUMERICO_PONTUADO = re.compile(
+    r"\b[0-9A-Za-z]{2}\.[0-9A-Za-z]{3}\.[0-9A-Za-z]{3}/[0-9A-Za-z]{4}-\d{2}\b"
+)
+_CNPJ_NUMERICO = re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b")
+_CPF = re.compile(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b")
+
+
 def mask_brazilian_tax_ids(text: str) -> str:
-    """Mask CPF/CNPJ-like numbers before sending document content to external AI."""
+    """Mask CPF/CNPJ-like numbers before sending any content to external AI."""
 
     def mask_match(match: re.Match[str]) -> str:
         value = match.group(0)
@@ -60,8 +70,22 @@ def mask_brazilian_tax_ids(text: str) -> str:
             return "[CNPJ_MASCARADO]"
         return value
 
-    masked = re.sub(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b", mask_match, text)
-    return re.sub(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b", mask_match, masked)
+    masked = _CNPJ_ALFANUMERICO_PONTUADO.sub("[CNPJ_MASCARADO]", text)
+    masked = _CNPJ_NUMERICO.sub(mask_match, masked)
+    return _CPF.sub(mask_match, masked)
+
+
+def _mask_messages(messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Return a copy of the chat messages with CPF/CNPJ masked in every content.
+
+    Única porta de saída para a OpenAI: chat, histórico, base de conhecimento (RAG),
+    contexto de simulação e recomendações passam por aqui, então nenhum CPF/CNPJ
+    digitado pelo usuário ou guardado no escritório sai sem máscara.
+    """
+    return [
+        {**message, "content": mask_brazilian_tax_ids(message.get("content") or "")}
+        for message in messages
+    ]
 
 
 def extract_document_text(parsed_data: dict[str, Any] | None) -> str:
@@ -171,7 +195,7 @@ async def _call_openai(
 
     payload = {
         "model": _MODEL,
-        "messages": messages,
+        "messages": _mask_messages(messages),
         "max_tokens": max_tokens,
         "temperature": 0.3,  # low temp for factual fiscal content
     }

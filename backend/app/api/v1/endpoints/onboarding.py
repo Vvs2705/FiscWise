@@ -110,7 +110,10 @@ async def _resolve_signup_plan(db: AsyncSession, plan_slug: Optional[str]) -> tu
     if chosen_slug == "free":
         chosen_slug = TRIAL_PLAN_SLUG
     chosen_plan = (await db.execute(
-        select(Plan).where(Plan.slug == chosen_slug, Plan.active.is_(True))
+        # Só plano com preço tem teste grátis: Enterprise é por contrato (admin).
+        select(Plan).where(
+            Plan.slug == chosen_slug, Plan.active.is_(True), Plan.price_monthly.is_not(None)
+        )
     )).scalar_one_or_none()
     if chosen_plan is None and chosen_slug == TRIAL_PLAN_SLUG and plan_slug in (None, "", "free"):
         # Banco sem o plano do teste (instalação incompleta): cria a conta sem

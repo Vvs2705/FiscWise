@@ -8,6 +8,7 @@ Plan slugs (stored in tenants.plan_slug):
   - None / "free"    → FREE plan
   - "intermediario"  → INTERMEDIARIO plan
   - "premium"        → PREMIUM plan
+  - "enterprise"     → ENTERPRISE plan (contrato; tudo do Premium)
 
 Feature matrix:
   Calculator basic simulations  → all plans
@@ -195,12 +196,17 @@ def info_teste(tenant: object, user_email: Optional[str] = None) -> dict:
 PLAN_FREE = "free"
 PLAN_INTERMEDIARIO = "intermediario"
 PLAN_PREMIUM = "premium"
+# Enterprise é vendido por contrato (sem preço no catálogo) e libera tudo o que
+# o Premium libera. Sem esta linha o slug caía no rank 0 e o escritório ficava
+# como se estivesse sem plano (conta só leitura).
+PLAN_ENTERPRISE = "enterprise"
 
 _PLAN_RANK: dict[Optional[str], int] = {
     None: 0,
     PLAN_FREE: 0,
     PLAN_INTERMEDIARIO: 1,
     PLAN_PREMIUM: 2,
+    PLAN_ENTERPRISE: 3,
 }
 
 # Monthly chat message quota per plan (None = unlimited)
@@ -209,6 +215,7 @@ _CHAT_QUOTA: dict[Optional[str], Optional[int]] = {
     PLAN_FREE: 0,
     PLAN_INTERMEDIARIO: 20,
     PLAN_PREMIUM: None,
+    PLAN_ENTERPRISE: None,
 }
 
 
@@ -233,6 +240,7 @@ def require_plan(
         plan_labels = {
             PLAN_INTERMEDIARIO: "Intermediário",
             PLAN_PREMIUM: "Premium",
+            PLAN_ENTERPRISE: "Enterprise",
         }
         required_label = plan_labels.get(required_plan, required_plan.title())
         raise HTTPException(

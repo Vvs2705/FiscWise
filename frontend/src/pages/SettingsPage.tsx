@@ -681,6 +681,8 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
   const emTeste = tenant?.em_teste ?? subscription?.status === 'trialing';
   const acessoExpirado = !!tenant?.acesso_expirado;
   const cancelScheduled = subAtiva && !emTeste && !!subscription?.cancelled_at;
+  // Enterprise: contrato com a equipe (cobrança manual). Troca e encerramento são pelo contrato.
+  const contratoManual = subAtiva && subscription?.billing_provider === 'manual';
   const hasPaidPlan = subAtiva && !emTeste && !acessoExpirado && currentSlug !== 'free';
   const fimDoTeste = tenant?.trial_ends_at ?? subscription?.trial_ends_at ?? null;
   // Assinatura paga confirmada vale mais que o status gravado no escritório.
@@ -787,7 +789,12 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
             </div>
           )}
 
-          {isOwner ? (
+          {contratoManual ? (
+            <p className="text-sm text-muted-foreground">
+              Seu plano é um contrato com a equipe FiscWise. Para mudar ou encerrar, fale com{' '}
+              <a className="underline" href="mailto:contato@vstack-solutions.com.br">contato@vstack-solutions.com.br</a>.
+            </p>
+          ) : isOwner ? (
             <div className="flex flex-wrap gap-2">
               {!hasPaidPlan || cancelScheduled ? (
                 <Button size="lg" onClick={scrollToPlans}>
@@ -815,10 +822,12 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
               Só o proprietário do escritório pode contratar, trocar ou cancelar o plano.
             </p>
           )}
-          <p className="text-xs text-muted-foreground">
-            Cancele quando quiser, sem multa e sem falar com ninguém: o acesso pago continua até o fim do
-            período já pago.
-          </p>
+          {!contratoManual && (
+            <p className="text-xs text-muted-foreground">
+              Cancele quando quiser, sem multa e sem falar com ninguém: o acesso pago continua até o fim do
+              período já pago.
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -920,7 +929,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
                     size="lg"
                     className="w-full"
                     variant={isActive && hasPaidPlan && !cancelScheduled ? 'outline' : 'default'}
-                    disabled={(isActive && hasPaidPlan && !cancelScheduled) || !isOwner}
+                    disabled={(isActive && hasPaidPlan && !cancelScheduled) || !isOwner || contratoManual}
                     onClick={() => setSelectedPlan(plan)}
                   >
                     {isActive && hasPaidPlan && !cancelScheduled

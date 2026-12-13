@@ -197,7 +197,8 @@ async def test_set_plan_enterprise_activates_manual_contract(test_db, user_a, te
 @pytest.mark.asyncio
 async def test_set_plan_enterprise_refuses_active_paid_subscription(test_db, user_a, tenant_a):
     sub, _ = await _sub_em_teste(test_db, tenant_a.id, status="active",
-                                 billing_provider="mercadopago", trial_ends_at=None)
+                                 billing_provider="mercadopago", trial_ends_at=None,
+                                 provider_subscription_id="pre_vivo")
 
     with pytest.raises(HTTPException) as exc_info:
         await admin.set_plan_by_email(
@@ -210,6 +211,50 @@ async def test_set_plan_enterprise_refuses_active_paid_subscription(test_db, use
     assert exc_info.value.status_code == 409
     await test_db.refresh(sub)
     assert sub.billing_provider == "mercadopago"
+
+
+@pytest.mark.asyncio
+async def test_set_plan_enterprise_refuses_paused_recurring_charge(test_db, user_a, tenant_a):
+    """Recorrência pausada ainda pode voltar a cobrar: precisa ser cancelada antes."""
+    await _sub_em_teste(test_db, tenant_a.id, status="suspended",
+                        billing_provider="mercadopago", trial_ends_at=None,
+                        provider_subscription_id="pre_pausado")
+
+    with pytest.raises(HTTPException) as exc_info:
+        await admin.set_plan_by_email(
+            body=admin.SetPlanRequest(email=user_a.email, plan_slug=PLAN_ENTERPRISE),
+            request=_request_from(),
+            token="already-verified-token",
+            db=test_db,
+        )
+
+    assert exc_info.value.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_set_plan_enterprise_unlinks_finished_mercadopago_charge(test_db, user_a, tenant_a):
+    """Cobrança antiga já encerrada: o contrato apaga o vínculo com o Mercado Pago."""
+    sub, _ = await _sub_em_teste(
+        test_db, tenant_a.id, status="active", billing_provider="mercadopago",
+        trial_ends_at=None, provider_subscription_id="pre_antigo",
+        cancelled_at=datetime.now(timezone.utc) - timedelta(days=40),
+        current_period_end=datetime.now(timezone.utc) - timedelta(days=10),
+        amount=Decimal("349.00"),
+    )
+
+    await admin.set_plan_by_email(
+        body=admin.SetPlanRequest(email=user_a.email, plan_slug=PLAN_ENTERPRISE),
+        request=_request_from(),
+        token="already-verified-token",
+        db=test_db,
+    )
+
+    await test_db.refresh(sub)
+    assert sub.billing_provider == "manual"
+    assert sub.provider_subscription_id is None
+    assert sub.amount is None
+    assert sub.cancelled_at is None
+    assert sub.current_period_end is None
 
 
 @pytest.mark.asyncio

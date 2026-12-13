@@ -353,6 +353,28 @@ async def test_onboarding_plano_inativo_retorna_400(register_client, test_db):
     assert resp.status_code == 400
 
 
+@pytest.mark.asyncio
+async def test_onboarding_enterprise_sem_preco_retorna_400(register_client, test_db):
+    """Enterprise é por contrato (admin): o cadastro não dá teste grátis dele."""
+    plan = Plan(
+        id=uuid.uuid4(), slug="enterprise", name="Enterprise",
+        price_monthly=None, active=True,
+    )
+    test_db.add(plan)
+    await test_db.commit()
+
+    resp = register_client.post("/api/v1/onboarding/register", json={
+        "company_name": "Escritório Contrato",
+        "document": gerar_cnpj(1304),
+        "owner_email": "contrato@plano.com",
+        "owner_password": "SenhaSegura123!",
+        "plan_slug": "enterprise",
+        "terms_accepted": True,
+    })
+    assert resp.status_code == 400
+    assert resp.headers.get("X-Error-Code") == "INVALID_PLAN"
+
+
 # ---------------------------------------------------------------------------
 # (e) Webhook Mercado Pago: ativação seta tenant.plan_slug
 # ---------------------------------------------------------------------------

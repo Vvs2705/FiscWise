@@ -68,6 +68,20 @@ class SetPlanRequest(PydanticBaseModel):
     plan_slug: str  # "free" | "intermediario" | "premium" | "enterprise"
 
 
+def _cobranca_viva(sub) -> bool:
+    """Ainda há cobrança no gateway: recorrência não cancelada ou pré-pago em vigor."""
+    from datetime import datetime, timezone
+
+    if sub.status == "cancelled":
+        return False
+    if sub.provider_subscription_id and sub.cancelled_at is None:
+        return True
+    fim = sub.current_period_end
+    if fim is not None and fim.tzinfo is None:
+        fim = fim.replace(tzinfo=timezone.utc)
+    return sub.status in ("active", "past_due") and fim is not None and fim > datetime.now(timezone.utc)
+
+
 async def _ativar_contrato_enterprise(db: AsyncSession, tenant: Tenant) -> None:
     """Assinatura do escritório vira contrato manual ativo no plano Enterprise.
 
@@ -85,11 +99,11 @@ async def _ativar_contrato_enterprise(db: AsyncSession, tenant: Tenant) -> None:
     if sub is None:
         return
 
-    if sub.billing_provider not in (None, "manual") and sub.status in ("active", "past_due"):
+    if sub.billing_provider not in (None, "manual") and _cobranca_viva(sub):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
-                f"O escritório tem assinatura ativa em '{sub.billing_provider}'. "
+                f"O escritório tem cobrança ativa em '{sub.billing_provider}'. "
                 "Cancele essa cobrança antes de passar para o Enterprise."
             ),
         )
@@ -104,6 +118,12 @@ async def _ativar_contrato_enterprise(db: AsyncSession, tenant: Tenant) -> None:
     sub.plan_id = plan.id
     sub.status = "active"
     sub.billing_provider = "manual"
+    # Sem vínculo com a cobrança antiga: um aviso atrasado do Mercado Pago não
+    # encontra mais esta assinatura pelo id da recorrência.
+    sub.provider_subscription_id = None
+    sub.provider_customer_id = None
+    sub.amount = None
+    sub.billing_cycle = "mensal"
     sub.cancelled_at = None
     sub.current_period_end = None
     tenant.subscription_status = SubscriptionStatus.ACTIVE

@@ -70,11 +70,6 @@ class SubscriptionOut(BaseModel):
     cancelled_at: Optional[str] = None
 
 
-class CreateSubscriptionRequest(BaseModel):
-    plan_id: uuid.UUID
-    billing_provider: Optional[str] = None  # 'asaas' | 'iugu' | 'manual'
-
-
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
 def _fmt(dt: Optional[datetime]) -> Optional[str]:
@@ -246,55 +241,11 @@ async def get_my_subscription(
     return _sub_out(sub)
 
 
-@router.post("/subscription", response_model=SubscriptionOut, status_code=status.HTTP_201_CREATED)
-async def create_or_update_subscription(
-    body: CreateSubscriptionRequest,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-) -> SubscriptionOut:
-    """
-    Create or update the billing subscription for this tenant.
-
-    Owner only. In production, this also calls the billing provider API.
-    """
-    if current_user.role.value != "owner":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Apenas o proprietário pode gerenciar assinaturas",
-        )
-
-    plan_result = await db.execute(select(Plan).where(Plan.id == body.plan_id))
-    plan = plan_result.scalar_one_or_none()
-    if not plan:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plano não encontrado")
-
-    existing_result = await db.execute(
-        select(TenantSubscription).where(
-            TenantSubscription.tenant_id == current_user.tenant_id
-        )
-    )
-    sub = existing_result.scalar_one_or_none()
-
-    if sub:
-        sub.plan_id = body.plan_id
-        if body.billing_provider:
-            sub.billing_provider = body.billing_provider
-        sub.amount = plan.price_monthly
-    else:
-        sub = TenantSubscription(
-            tenant_id=current_user.tenant_id,
-            plan_id=body.plan_id,
-            billing_provider=body.billing_provider,
-            status="trialing",
-            amount=plan.price_monthly,
-            currency="BRL",
-        )
-        db.add(sub)
-
-    await db.commit()
-    await db.refresh(sub)
-    logger.info("Subscription upserted: tenant=%s plan=%s", current_user.tenant_id, plan.slug)
-    return _sub_out(sub)
+# O antigo POST /subscription (criar/trocar assinatura) foi removido: deixava o
+# dono gravar qualquer plan_id e billing_provider na própria assinatura, inclusive
+# o Enterprise, que não tem preço e por isso escapava da conferência de valor do
+# webhook. Assinatura nova nasce no cadastro; troca de plano é pelo checkout;
+# Enterprise é ativado pelo admin (set-plan-by-email).
 
 
 @router.post("/subscription/cancel", response_model=SubscriptionOut)
@@ -329,6 +280,15 @@ async def cancelar_assinatura(
         )
     if sub.cancelled_at is not None:
         return _sub_out(sub)
+    if sub.billing_provider == "manual":
+        # Contrato Enterprise: prazo e encerramento seguem o contrato assinado.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Seu plano é um contrato com a equipe FiscWise. Para encerrar, fale com "
+                "contato@vstack-solutions.com.br."
+            ),
+        )
 
     # Para a cobrança recorrente ANTES de gravar: se o gateway falhar, nada muda
     # aqui e o cliente pode tentar de novo (nunca "cancelado" com cartão cobrando).
@@ -909,6 +869,9 @@ async def _processar_pagamento_avulso(db: AsyncSession, recurso_id: str, event_i
         sub.current_period_end = agora + timedelta(days=30 * int(ciclo_info["meses"]))
         await _refletir_plano_no_tenant(db, sub)
     elif pag_status in ("refunded", "charged_back"):
-        # Estorno/chargeback → suspende (proteção de receita).
-        if sub.status in ("active", "trialing", "past_due"):
+        # Estorno/chargeback → suspende (proteção de receita). Contrato manual
+        # (Enterprise) não é derrubado por aviso de um pagamento antigo.
+        if sub.billing_provider == "manual":
+            logger.warning("estorno_ignorado_contrato_manual sub=%s pagamento=%s", sub.id, recurso_id)
+        elif sub.status in ("active", "trialing", "past_due"):
             sub.status = "suspended"

@@ -154,3 +154,13 @@ async def test_recomendacao_de_regime_passa_pela_mascara(captura_openai) -> None
     assert "[CNPJ_MASCARADO]".upper() in payload.upper()
     assert "6201-5/01" in payload
     assert "120,000.00" in payload
+
+
+def test_prompt_explica_a_mascara_para_a_ia():
+    """A IA precisa saber que os marcadores são de propósito, para não pedir o número."""
+    from app.services.ai_fiscal import _SYSTEM_PROMPT, mask_brazilian_tax_ids
+
+    assert "[CPF_MASCARADO]" in _SYSTEM_PROMPT
+    assert "[CNPJ_MASCARADO]" in _SYSTEM_PROMPT
+    # O próprio prompt passa pela máscara sem ser alterado.
+    assert mask_brazilian_tax_ids(_SYSTEM_PROMPT) == _SYSTEM_PROMPT

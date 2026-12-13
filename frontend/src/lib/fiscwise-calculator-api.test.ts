@@ -113,6 +113,7 @@ describe('mapSimulationItem', () => {
 describe('plan helpers', () => {
   it('normalizes effective plan slugs and gates PDF to Premium', () => {
     expect(normalizeCalculatorPlan('premium')).toBe('PREMIUM');
+    expect(normalizeCalculatorPlan('enterprise')).toBe('PREMIUM');
     expect(normalizeCalculatorPlan('intermediario')).toBe('INTERMEDIARIO');
     expect(normalizeCalculatorPlan('basico')).toBe('FREE');
     expect(normalizeCalculatorPlan(undefined)).toBe('FREE');

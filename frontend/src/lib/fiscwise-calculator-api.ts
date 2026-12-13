@@ -59,7 +59,8 @@ export type ApiRegimeResponse = {
 /** Normaliza o plano efetivo vindo do backend (`/auth/tenant` já resolve assinatura/override). */
 export function normalizeCalculatorPlan(raw: string | null | undefined): CalculatorPlan {
   const up = (raw || '').toUpperCase();
-  if (up === 'PREMIUM') return 'PREMIUM';
+  // Enterprise (contrato) libera tudo o que o Premium libera, como no backend.
+  if (up === 'PREMIUM' || up === 'ENTERPRISE') return 'PREMIUM';
   if (up === 'INTERMEDIARIO') return 'INTERMEDIARIO';
   return 'FREE';
 }

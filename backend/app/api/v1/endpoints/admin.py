@@ -65,7 +65,48 @@ async def verify_admin_token(
 
 class SetPlanRequest(PydanticBaseModel):
     email: str
-    plan_slug: str  # "free" | "intermediario" | "premium"
+    plan_slug: str  # "free" | "intermediario" | "premium" | "enterprise"
+
+
+async def _ativar_contrato_enterprise(db: AsyncSession, tenant: Tenant) -> None:
+    """Assinatura do escritório vira contrato manual ativo no plano Enterprise.
+
+    Escritório sem linha em tenant_subscriptions (conta antiga) não precisa:
+    o plan_slug gravado vale sem vencimento. Assinatura paga em outro meio
+    (ex.: Mercado Pago) ainda ativa é recusada, para não cobrar duas vezes.
+    """
+    from app.models.billing import TenantSubscription
+    from app.models.plan import Plan
+    from app.models.tenant import SubscriptionStatus
+
+    sub = await db.scalar(
+        sa_select(TenantSubscription).where(TenantSubscription.tenant_id == tenant.id)
+    )
+    if sub is None:
+        return
+
+    if sub.billing_provider not in (None, "manual") and sub.status in ("active", "past_due"):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"O escritório tem assinatura ativa em '{sub.billing_provider}'. "
+                "Cancele essa cobrança antes de passar para o Enterprise."
+            ),
+        )
+
+    plan = await db.scalar(sa_select(Plan).where(Plan.slug == "enterprise"))
+    if plan is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="O plano 'enterprise' não existe na tabela plans desta instalação.",
+        )
+
+    sub.plan_id = plan.id
+    sub.status = "active"
+    sub.billing_provider = "manual"
+    sub.cancelled_at = None
+    sub.current_period_end = None
+    tenant.subscription_status = SubscriptionStatus.ACTIVE
 
 
 @router.post("/set-plan-by-email", summary="Admin: Update tenant plan by user email")
@@ -75,8 +116,14 @@ async def set_plan_by_email(
     token: str = Depends(verify_admin_token),
     db: AsyncSession = Depends(get_db),
 ):
-    """Update the plan_slug of the tenant associated with the given email."""
-    VALID_PLANS = {"free", "intermediario", "premium"}
+    """Update the plan_slug of the tenant associated with the given email.
+
+    Enterprise é fechado por contrato (sem checkout): além do plan_slug, a
+    assinatura do escritório passa a "active" com cobrança "manual" no plano
+    Enterprise. Sem isso o teste grátis vencia e o escritório virava só leitura
+    mesmo com o contrato assinado.
+    """
+    VALID_PLANS = {"free", "intermediario", "premium", "enterprise"}
     if body.plan_slug not in VALID_PLANS:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -92,6 +139,9 @@ async def set_plan_by_email(
     tenant = tenant_result.scalar_one_or_none()
     if not tenant:
         raise HTTPException(status_code=404, detail=f"No tenant found for user '{body.email}'")
+
+    if body.plan_slug == "enterprise":
+        await _ativar_contrato_enterprise(db, tenant)
 
     old_plan = tenant.plan_slug
     tenant.plan_slug = body.plan_slug

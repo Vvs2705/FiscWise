@@ -125,7 +125,7 @@ export function OfertaReconquista() {
           ))}
         </div>
 
-        <p className="flex items-start gap-1 text-[11px] text-muted-foreground">
+        <p className="flex items-start gap-1 text-xs text-muted-foreground">
           <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
           Pagamento no ambiente seguro do Mercado Pago. Oferta válida até {validade}, uma vez por escritório,
           não soma com outros descontos. Você pode desistir em até 7 dias após o pagamento e receber o valor de volta.

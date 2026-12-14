@@ -357,7 +357,7 @@ function DocTypeSelector({ value, onChange }: DocTypeSelectorProps) {
                       >
                         {t.label}
                         {t.autoExpireYears && (
-                          <span className="ml-auto text-[10px] text-muted-foreground">
+                          <span className="ml-auto text-xs text-muted-foreground">
                             {t.autoExpireYears}a
                           </span>
                         )}
@@ -397,7 +397,7 @@ function DocumentAiCell({ document }: DocumentAiCellProps) {
             <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <span>{aiView.classification.documentType}</span>
             {aiView.classification.confidenceLabel && (
-              <span className="text-muted-foreground text-[10px]">
+              <span className="text-muted-foreground text-xs">
                 ({aiView.classification.confidenceLabel})
               </span>
             )}
@@ -407,7 +407,7 @@ function DocumentAiCell({ document }: DocumentAiCellProps) {
               {aiView.classification.fields.map((field) => (
                 <span
                   key={field.label}
-                  className="rounded bg-muted border px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground"
+                  className="rounded bg-muted border px-1.5 py-0.5 text-xs font-mono text-muted-foreground"
                 >
                   {field.label}: {field.value}
                 </span>

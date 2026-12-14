@@ -258,7 +258,7 @@ function RulesPanel({ rules }: { rules: ObligationRule[] }) {
           <div className="space-y-4">
             {Object.entries(groups).map(([jurisdiction, jRules]) => (
               <div key={jurisdiction} className="border-b last:border-0 pb-3 last:pb-0">
-                <p className="mb-2 text-[10px] font-semibold text-muted-foreground">
+                <p className="mb-2 text-xs font-semibold text-muted-foreground">
                   {JURISDICTION_LABEL[jurisdiction] ?? jurisdiction}
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -266,7 +266,7 @@ function RulesPanel({ rules }: { rules: ObligationRule[] }) {
                     <div key={r.id} className="rounded-lg border border-border bg-muted/10 px-3 py-2 text-xs flex flex-col justify-between hover:border-primary/30 transition-colors">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-xs font-semibold text-primary">{r.code}</span>
-                        <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                        <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                           {r.recurrence === 'monthly' ? 'Mensal' : r.recurrence === 'yearly' ? 'Anual' : r.recurrence}
                           {r.due_day ? ` • dia ${r.due_day}` : ''}
                         </span>
@@ -660,7 +660,7 @@ export function ObrigacoesPage() {
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-semibold">{stats.total}</p>
-            <p className="text-[10px] text-muted-foreground">obrigações no período</p>
+            <p className="text-xs text-muted-foreground">obrigações no período</p>
           </CardContent>
         </Card>
 
@@ -671,7 +671,7 @@ export function ObrigacoesPage() {
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-semibold text-warning">{stats.pending}</p>
-            <p className="text-[10px] text-muted-foreground">aguardando ação</p>
+            <p className="text-xs text-muted-foreground">aguardando ação</p>
           </CardContent>
         </Card>
 
@@ -682,7 +682,7 @@ export function ObrigacoesPage() {
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-semibold text-success">{stats.delivered}</p>
-            <p className="text-[10px] text-muted-foreground">concluídas no prazo</p>
+            <p className="text-xs text-muted-foreground">concluídas no prazo</p>
           </CardContent>
         </Card>
 
@@ -693,7 +693,7 @@ export function ObrigacoesPage() {
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-semibold text-destructive">{stats.overdue}</p>
-            <p className="text-[10px] text-muted-foreground">com prazo expirado</p>
+            <p className="text-xs text-muted-foreground">com prazo expirado</p>
           </CardContent>
         </Card>
       </div>
@@ -907,7 +907,7 @@ export function ObrigacoesPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 gap-1 text-primary hover:bg-primary/10 hover:text-primary px-2 text-[10px] font-semibold"
+                              className="h-8 gap-1 text-primary hover:bg-primary/10 hover:text-primary px-2 text-xs font-semibold"
                               title="Iniciar"
                               onClick={() => handleStatusChange(inst.id, 'in_progress')}
                             >
@@ -947,7 +947,7 @@ export function ObrigacoesPage() {
                       <div className="min-w-0">
                         {rule ? (
                           <>
-                            <span className="font-mono text-[10px] text-primary font-semibold">{rule.code}</span>
+                            <span className="font-mono text-xs text-primary font-semibold">{rule.code}</span>
                             <h4 className="font-semibold text-foreground text-sm leading-snug mt-1 truncate" title={rule.name}>
                               {rule.name}
                             </h4>
@@ -974,7 +974,7 @@ export function ObrigacoesPage() {
                             {dateBR(inst.due_date)}
                           </span>
                         </p>
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           Âmbito: {rule ? JURISDICTION_LABEL[rule.jurisdiction] : 'Manual'}
                         </p>
                       </div>
@@ -987,7 +987,7 @@ export function ObrigacoesPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleStatusChange(inst.id, 'delivered')}
-                            className="h-8 gap-1 text-success hover:bg-success/10 hover:text-success text-[10px] font-semibold"
+                            className="h-8 gap-1 text-success hover:bg-success/10 hover:text-success text-xs font-semibold"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Entregar

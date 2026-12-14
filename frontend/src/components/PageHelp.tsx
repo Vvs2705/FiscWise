@@ -109,7 +109,7 @@ export function PageHelp() {
                       {task.steps.map((step, i) => (
                         <li key={step} className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
                           <span
-                            className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary"
+                            className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
                             aria-hidden="true"
                           >
                             {i + 1}

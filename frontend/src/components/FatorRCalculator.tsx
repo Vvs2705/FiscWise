@@ -509,7 +509,7 @@ export function FatorRCalculator() {
                       {col.label}
                     </label>
                     <div className="relative">
-                      <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                      <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                         R$
                       </span>
                       <input
@@ -571,7 +571,7 @@ export function FatorRCalculator() {
                   {INPUT_COLUMNS.map((col) => (
                     <td key={col.key} className="px-1 py-1">
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                        <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                           R$
                         </span>
                         <input
@@ -720,7 +720,7 @@ export function FatorRCalculator() {
                 >
                   Anexo {result.anexo}
                 </p>
-                <p className="text-[11px] text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   {result.anexo === 'III'
                     ? 'Fator R ≥ 28% — alíquotas reduzidas'
                     : 'Fator R < 28% — alíquotas mais altas'}

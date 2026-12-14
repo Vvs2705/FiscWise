@@ -499,7 +499,7 @@ export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitPr
           <Button
             size="sm"
             variant="outline"
-            className="h-7 text-[10px] py-1 px-3 mt-1.5"
+            className="h-7 text-xs py-1 px-3 mt-1.5"
             onClick={() => handlePayDas(das.id)}
           >
             Confirmar Pagamento DAS
@@ -549,7 +549,7 @@ export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitPr
           <Button
             size="sm"
             variant="outline"
-            className="h-7 text-[10px] py-1 px-3 mt-1.5"
+            className="h-7 text-xs py-1 px-3 mt-1.5"
             onClick={async () => {
               try {
                 await updateReceivableMutation.mutateAsync({
@@ -1060,7 +1060,7 @@ FiscWise`,
                             <h4 className="font-semibold text-sm text-foreground truncate max-w-[200px]" title={doc.name}>
                               {doc.name}
                             </h4>
-                            <p className="text-[10px] text-muted-foreground uppercase">{doc.document_type}</p>
+                            <p className="text-xs text-muted-foreground uppercase">{doc.document_type}</p>
                           </div>
                           <Badge variant={aiView.parseStatusVariant}>{aiView.parseStatusLabel}</Badge>
                         </div>
@@ -1181,7 +1181,7 @@ FiscWise`,
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-7 text-[10px] py-1 border-destructive/30 text-destructive bg-destructive/10 hover:bg-destructive/15"
+                    className="h-7 text-xs py-1 border-destructive/30 text-destructive bg-destructive/10 hover:bg-destructive/15"
                     onClick={() => {
                       setSelectedTemplate('das');
                       setActiveTab('comunicacao');
@@ -1281,7 +1281,7 @@ FiscWise`,
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-7 text-[10px] py-1 border-warning/30 text-warning bg-warning/10 hover:bg-warning/15"
+                    className="h-7 text-xs py-1 border-warning/30 text-warning bg-warning/10 hover:bg-warning/15"
                     onClick={() => {
                       setSelectedTemplate('certificado');
                       setActiveTab('comunicacao');
@@ -1309,7 +1309,7 @@ FiscWise`,
                   return (
                     <Card key={cert.id} className="p-4 space-y-3">
                       <div>
-                        <span className="text-[10px] uppercase font-semibold text-primary">TIPO {cert.certificate_type.toUpperCase()}</span>
+                        <span className="text-xs uppercase font-semibold text-primary">TIPO {cert.certificate_type.toUpperCase()}</span>
                         <h4 className="font-semibold text-foreground truncate">
                           {cert.label}
                           <SyncRowMarker status={cert._sync_status} error={cert._sync_error} className="ml-1.5" />
@@ -1458,8 +1458,8 @@ FiscWise`,
                 
                 {/* Dynamically resolved variables card */}
                 <Card className="p-4 space-y-2 text-xs leading-relaxed text-muted-foreground border border-border bg-card">
-                  <h4 className="font-semibold text-foreground text-[9px]">Variáveis Dinâmicas Resolvidas</h4>
-                  <ul className="list-disc pl-4 space-y-1 font-mono text-[9px] text-muted-foreground">
+                  <h4 className="font-semibold text-foreground text-xs">Variáveis Dinâmicas Resolvidas</h4>
+                  <ul className="list-disc pl-4 space-y-1 font-mono text-xs text-muted-foreground">
                     <li>{`{cliente}`} = {client.name}</li>
                     <li>{`{documentos_pendentes}`} = {missingDocsList.join(', ') || 'Nenhum pendente'}</li>
                     <li>{`{das_detalhe}`} = {dasPendingDetail}</li>
@@ -1563,7 +1563,7 @@ FiscWise`,
                     <div className="text-right shrink-0">
                       <Badge variant={badge.tone}>{badge.label}</Badge>
                       {situationDate && (
-                        <p className="text-[10px] text-muted-foreground mt-1">desde {situationDate}</p>
+                        <p className="text-xs text-muted-foreground mt-1">desde {situationDate}</p>
                       )}
                     </div>
                   </div>
@@ -1601,7 +1601,7 @@ FiscWise`,
                         <span className="text-muted-foreground">Início de atividade:</span>
                         <p className="font-medium text-foreground">{openedAt || 'Não informado'}</p>
                       </div>
-                      <p className="text-[10px] text-muted-foreground sm:col-span-2">
+                      <p className="text-xs text-muted-foreground sm:col-span-2">
                         Fonte: {monitorSummary.registry_source === 'brasilapi' ? 'BrasilAPI (dados públicos da Receita Federal)' : 'simulação de teste'}
                       </p>
                     </div>

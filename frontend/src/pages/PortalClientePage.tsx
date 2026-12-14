@@ -145,7 +145,7 @@ export function PortalClientePage() {
                   <tab.icon className="h-3.5 w-3.5" />
                   {tab.label}
                   {tab.key === 'pending' && pendencies.length > 0 && (
-                    <span className="ml-1 rounded-full bg-destructive/10 px-1.5 text-[10px] font-semibold text-destructive">
+                    <span className="ml-1 rounded-full bg-destructive/10 px-1.5 text-xs font-semibold text-destructive">
                       {pendencies.length}
                     </span>
                   )}

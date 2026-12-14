@@ -11,7 +11,7 @@ const ITEM_CLASS =
   'flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground transition-colors duration-100 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground';
 const GROUP_CLASS =
   'px-1 py-1.5 text-xs font-medium text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1';
-const KBD_CLASS = 'rounded-sm border border-border bg-card px-1 font-mono text-[11px]';
+const KBD_CLASS = 'rounded-sm border border-border bg-card px-1 font-mono text-xs';
 
 export function CommandMenu() {
   const [open, setOpen] = useState(false);

@@ -374,7 +374,7 @@ export function MinicursoPage() {
                   </span>
                 </span>
                 <span className="min-w-0 flex-1 py-0.5">
-                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                     {isWatched ? (
                       <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-label="Assistida" />
                     ) : (

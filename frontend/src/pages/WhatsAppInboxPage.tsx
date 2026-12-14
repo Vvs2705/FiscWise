@@ -224,7 +224,7 @@ export function WhatsAppInboxPage() {
                         {inbox.customer_name}
                       </p>
                       {inbox.last_message_at && (
-                        <span className="text-[9px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {new Date(inbox.last_message_at).toLocaleTimeString([], {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -232,25 +232,25 @@ export function WhatsAppInboxPage() {
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-[11px] text-muted-foreground mt-0.5">
+                    <p className="truncate text-xs text-muted-foreground mt-0.5">
                       {inbox.last_message_preview || 'Nenhuma mensagem'}
                     </p>
                     <div className="flex items-center justify-between mt-1">
-                      <span className="text-[9px] text-muted-foreground font-mono">
+                      <span className="text-xs text-muted-foreground font-mono">
                         +{inbox.phone_number}
                       </span>
                       <div className="flex items-center gap-1.5">
                         {inbox.client_id ? (
-                          <Badge variant="success" className="text-[8px] py-0 px-1 shrink-0">
+                          <Badge variant="success" className="text-xs py-0 px-1 shrink-0">
                             Vinculado
                           </Badge>
                         ) : (
-                          <Badge variant="warning" className="text-[8px] py-0 px-1 shrink-0">
+                          <Badge variant="warning" className="text-xs py-0 px-1 shrink-0">
                             Sem Cliente
                           </Badge>
                         )}
                         {inbox.unread_count > 0 && (
-                          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-success text-[9px] font-semibold text-success-foreground">
+                          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-success text-xs font-semibold text-success-foreground">
                             {inbox.unread_count}
                           </span>
                         )}
@@ -279,18 +279,18 @@ export function WhatsAppInboxPage() {
                     <h3 className="text-xs font-semibold text-foreground">
                       {selectedInbox.customer_name}
                     </h3>
-                    <span className="text-[10px] text-muted-foreground font-mono">
+                    <span className="text-xs text-muted-foreground font-mono">
                       (+{selectedInbox.phone_number})
                     </span>
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
                     {selectedInbox.client_id ? (
-                      <span className="text-[10px] text-success flex items-center gap-1">
+                      <span className="text-xs text-success flex items-center gap-1">
                         <CheckCircle className="h-3 w-3" />
                         Cliente vinculado
                       </span>
                     ) : (
-                      <span className="text-[10px] text-warning flex items-center gap-1">
+                      <span className="text-xs text-warning flex items-center gap-1">
                         <AlertCircle className="h-3 w-3" />
                         Sem cliente vinculado
                       </span>
@@ -334,7 +334,7 @@ export function WhatsAppInboxPage() {
                 <div className="flex h-full flex-col items-center justify-center text-muted-foreground">
                   <Bot className="h-8 w-8 text-muted-foreground mb-2" />
                   <p className="text-xs">Nenhuma mensagem neste chat.</p>
-                  <p className="text-[10px] text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Envie uma mensagem abaixo para iniciar.
                   </p>
                 </div>
@@ -356,7 +356,7 @@ export function WhatsAppInboxPage() {
                         >
                           {/* SENDER LABEL (IF INBOUND AND NAME EXISTS) */}
                           {!isOutbound && msg.sender_name && (
-                            <p className="font-semibold text-[10px] text-primary mb-1">
+                            <p className="font-semibold text-xs text-primary mb-1">
                               {msg.sender_name}
                             </p>
                           )}
@@ -373,7 +373,7 @@ export function WhatsAppInboxPage() {
                                 ) : (
                                   <FileText className="h-4 w-4 text-success" />
                                 )}
-                                <span className="text-[10px] truncate text-muted-foreground font-medium">
+                                <span className="text-xs truncate text-muted-foreground font-medium">
                                   {msg.body || 'Arquivo recebido'}
                                 </span>
                               </div>
@@ -383,13 +383,13 @@ export function WhatsAppInboxPage() {
                                     href={safeHref(msg.media_url)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[9px] font-semibold text-primary hover:underline flex items-center gap-1"
+                                    className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
                                   >
                                     <Paperclip className="h-3 w-3" />
                                     Baixar Arquivo
                                   </a>
                                 )}
-                                <Badge variant="success" className="text-[8px] py-0 px-1 flex items-center gap-1 select-none">
+                                <Badge variant="success" className="text-xs py-0 px-1 flex items-center gap-1 select-none">
                                   <CheckCircle className="h-2 w-2" />
                                   Coletado Auto
                                 </Badge>
@@ -398,7 +398,7 @@ export function WhatsAppInboxPage() {
                           )}
 
                           {/* FOOTER BUBBLE INFO */}
-                          <div className="flex items-center justify-end gap-1.5 mt-1 text-[8px] text-muted-foreground">
+                          <div className="flex items-center justify-end gap-1.5 mt-1 text-xs text-muted-foreground">
                             <span>
                               {new Date(msg.created_at).toLocaleTimeString([], {
                                 hour: '2-digit',
@@ -436,24 +436,24 @@ export function WhatsAppInboxPage() {
 
             {/* QUICK TEMPLATE SHORTCUT BAR */}
             <div className="border-t border-border px-6 py-2 bg-card flex items-center gap-2">
-              <span className="text-[10px] text-muted-foreground font-semibold">
+              <span className="text-xs text-muted-foreground font-semibold">
                 Respostas rápidas:
               </span>
               <button
                 onClick={() => insertTemplate('das')}
-                className="text-[10px] bg-muted hover:bg-accent text-muted-foreground px-2 py-1 rounded-lg border border-border transition-colors"
+                className="text-xs bg-muted hover:bg-accent text-muted-foreground px-2 py-1 rounded-lg border border-border transition-colors"
               >
                 Guia DAS
               </button>
               <button
                 onClick={() => insertTemplate('docs')}
-                className="text-[10px] bg-muted hover:bg-accent text-muted-foreground px-2 py-1 rounded-lg border border-border transition-colors"
+                className="text-xs bg-muted hover:bg-accent text-muted-foreground px-2 py-1 rounded-lg border border-border transition-colors"
               >
                 Cobrar Documentos
               </button>
               <button
                 onClick={() => insertTemplate('certificado')}
-                className="text-[10px] bg-muted hover:bg-accent text-muted-foreground px-2 py-1 rounded-lg border border-border transition-colors"
+                className="text-xs bg-muted hover:bg-accent text-muted-foreground px-2 py-1 rounded-lg border border-border transition-colors"
               >
                 Certificado Digital
               </button>
@@ -485,7 +485,7 @@ export function WhatsAppInboxPage() {
             <h3 className="text-xs font-semibold text-muted-foreground">
               Nenhuma conversa selecionada
             </h3>
-            <p className="text-[10px] text-muted-foreground mt-1 max-w-xs text-center">
+            <p className="text-xs text-muted-foreground mt-1 max-w-xs text-center">
               Selecione um contato na barra lateral esquerda para visualizar o histórico de mensagens e iniciar o atendimento contábil via WhatsApp.
             </p>
           </div>
@@ -557,7 +557,7 @@ export function WhatsAppInboxPage() {
           <p className="text-xs text-muted-foreground leading-relaxed">
             Isto criará um prazo operacional na agenda de prazos do cliente. O corpo da mensagem será copiado como descrição detalhada da tarefa.
           </p>
-          <div className="rounded-xl border border-border bg-card p-3 text-[11px] text-muted-foreground font-mono italic">
+          <div className="rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground font-mono italic">
             "{selectedMessage?.body}"
           </div>
           <FormField label="Título da Tarefa" htmlFor="task_title">

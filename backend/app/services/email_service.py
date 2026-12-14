@@ -25,6 +25,8 @@ Environment / Settings (all optional):
 
 import html as _html
 import os
+import re
+from html.parser import HTMLParser
 import logging
 import uuid
 from typing import Optional
@@ -79,6 +81,7 @@ async def send_email(
     subject: str,
     html: str,
     idempotency_key: Optional[str] = None,
+    text: Optional[str] = None,
 ) -> bool:
     """Send a transactional email via Resend.
 
@@ -116,6 +119,8 @@ async def send_email(
         "to": [to],
         "subject": subject,
         "html": html,
+        # EML-01: parte text/plain (leitores sem HTML e filtros de spam).
+        "text": text if text is not None else html_to_text(html),
     }
 
     try:
@@ -170,15 +175,31 @@ async def send_email(
 
 # ─────────────────────────────────────────────────────────────────────────────
 # HTML templates — minimal, inline-styled, sober, no external assets.
-# The FiscWise brand orange (#F97316) is used sparingly for accents.
+# EML-01: laranja do sistema de design (#B8501A, contraste AA no branco),
+# marca numa cor só e rodapé com quem envia (mesmos dados de
+# frontend/src/lib/company.ts). Nome empresarial e contatos definitivos
+# dependem do dono (D-07); troque aqui e em company.ts juntos.
 # ─────────────────────────────────────────────────────────────────────────────
 
-_BRAND = "#F97316"
+_BRAND = "#B8501A"
 _INK = "#111827"
 _MUTED = "#6B7280"
 _BG = "#F9FAFB"
 _CARD = "#FFFFFF"
 _BORDER = "#E5E7EB"
+
+COMPANY_LEGAL_NAME = "VStack Solutions"
+COMPANY_CNPJ = "40.204.602/0001-85"
+COMPANY_CITY = "Caieiras/SP"
+COMPANY_CONTACT_EMAIL = "contato@vstack-solutions.com.br"
+
+
+def _footer_html() -> str:
+    return (
+        "Este é um e-mail automático do FiscWise. Por favor, não responda.<br>"
+        f"FiscWise é um serviço da {COMPANY_LEGAL_NAME} · CNPJ {COMPANY_CNPJ} · {COMPANY_CITY}.<br>"
+        f'Dúvidas: <a href="mailto:{COMPANY_CONTACT_EMAIL}" style="color:{_MUTED};">{COMPANY_CONTACT_EMAIL}</a>'
+    )
 
 
 def _base_layout(inner_html: str) -> str:
@@ -188,7 +209,7 @@ def _base_layout(inner_html: str) -> str:
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;margin:0 auto;">
     <tr>
       <td style="padding:0 0 16px 0;">
-        <span style="font-size:20px;font-weight:700;color:{_INK};">Fisc<span style="color:{_BRAND};">Wise</span></span>
+        <span style="font-size:20px;font-weight:700;color:{_INK};">FiscWise</span>
       </td>
     </tr>
     <tr>
@@ -198,11 +219,74 @@ def _base_layout(inner_html: str) -> str:
     </tr>
     <tr>
       <td style="padding:16px 4px 0 4px;color:{_MUTED};font-size:12px;line-height:1.5;">
-        Este é um e-mail automático do FiscWise. Por favor, não responda.
+        {_footer_html()}
       </td>
     </tr>
   </table>
 </div>"""
+
+
+class _TextExtractor(HTMLParser):
+    """HTML do e-mail → texto simples: blocos viram linhas, link vira "texto: url"."""
+
+    _BLOCKS = {"p", "div", "h1", "h2", "h3", "tr", "ul", "table"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._href: Optional[str] = None
+        self._link_text: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "br":
+            self.parts.append("\n")
+        elif tag in self._BLOCKS:
+            self.parts.append("\n\n")
+        elif tag == "li":
+            self.parts.append("\n- ")
+        elif tag == "a":
+            self._href = dict(attrs).get("href")
+            self._link_text = []
+
+    def handle_endtag(self, tag):
+        if tag == "a":
+            texto = " ".join("".join(self._link_text).split())
+            href = self._href or ""
+            if href.startswith("mailto:"):
+                href = href[len("mailto:"):]
+            if href and href != texto:
+                self.parts.append(f"{texto}: {href}" if texto else href)
+            else:
+                self.parts.append(texto)
+            self._href = None
+        elif tag in self._BLOCKS:
+            self.parts.append("\n\n")
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._link_text.append(data)
+        else:
+            self.parts.append(data)
+
+
+def html_to_text(html: str) -> str:
+    """Gera a parte text/plain a partir do HTML do e-mail (EML-01)."""
+    parser = _TextExtractor()
+    parser.feed(html or "")
+    parser.close()
+    texto = "".join(parser.parts)
+    linhas = [" ".join(linha.split()) for linha in texto.splitlines()]
+    texto = "\n".join(linhas)
+    return re.sub(r"\n{3,}", "\n\n", texto).strip() + "\n"
+
+
+def _button(link: str, label: str) -> str:
+    return (
+        '<div style="text-align:center;margin:0 0 20px 0;">'
+        f'<a href="{_html.escape(link, quote=True)}" style="display:inline-block;background-color:{_BRAND};'
+        "color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 24px;"
+        f'border-radius:8px;">{_html.escape(label)}</a></div>'
+    )
 
 
 def render_otp_email(code: str) -> str:
@@ -456,21 +540,86 @@ def render_exclusao_confirmacao_email() -> tuple[str, str]:
     return assunto, _base_layout(inner)
 
 
-def render_portal_magic_link_email(link: str) -> str:
-    """HTML com o link de acesso (uso único, 24 h) ao portal do cliente."""
+def portal_magic_link_subject(office_name: Optional[str], *, convite: bool = True) -> str:
+    """Assunto do link do portal (EML-02): diz quem convidou."""
+    escritorio = (office_name or "").strip() or "Seu escritório contábil"
+    if convite:
+        return f"{escritorio} convidou você para o portal do cliente"
+    return f"Seu link de acesso ao portal do cliente de {escritorio}"
+
+
+def render_portal_magic_link_email(
+    link: str, office_name: Optional[str] = None, *, convite: bool = True, validade_horas: int = 24,
+) -> str:
+    """HTML com o link de acesso (uso único) ao portal do cliente.
+
+    convite=True: o escritório enviou (EML-02). False: o cliente pediu o link.
+    """
+    escritorio = _html.escape((office_name or "").strip() or "Seu escritório contábil")
+    if convite:
+        titulo = f"{escritorio} convidou você para o portal do cliente"
+        abertura = (
+            f"No portal você envia documentos para {escritorio}, acompanha o fechamento "
+            "do mês e baixa as suas guias, sem depender de e-mail."
+        )
+    else:
+        titulo = "Seu link de acesso ao portal do cliente"
+        abertura = f"Você pediu um link para entrar no portal de {escritorio}."
     inner = f"""\
-<h1 style="margin:0 0 12px 0;font-size:18px;color:{_INK};">Seu acesso ao portal do cliente</h1>
+<h1 style="margin:0 0 12px 0;font-size:18px;color:{_INK};">{titulo}</h1>
+<p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:{_MUTED};">{abertura}</p>
 <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:{_MUTED};">
-  Clique no botão abaixo para entrar no portal do seu escritório contábil.
-  O link vale por 24 horas e só pode ser usado uma vez.
+  O link abaixo é de uso único e expira em {validade_horas} horas. Depois disso,
+  peça um novo na tela de entrada do portal.
 </p>
-<div style="text-align:center;margin:0 0 20px 0;">
-  <a href="{link}" style="display:inline-block;background-color:{_BRAND};color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 24px;border-radius:8px;">Acessar o portal</a>
-</div>
+{_button(link, "Acessar o portal")}
 <p style="margin:0;font-size:13px;line-height:1.6;color:{_MUTED};">
-  Se você não pediu este acesso, ignore este e-mail. Não compartilhe este link.
+  Se você não esperava este e-mail, ignore. Não compartilhe este link: ele dá acesso aos seus documentos.
 </p>"""
     return _base_layout(inner)
+
+
+def render_email_verification_email(link: str, validade_dias: int) -> str:
+    """HTML do link de confirmação de e-mail (SEC-M5)."""
+    inner = f"""\
+<h1 style="margin:0 0 12px 0;font-size:18px;color:{_INK};">Confirme o seu e-mail</h1>
+<p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:{_MUTED};">
+  Clique no botão abaixo para confirmar que este e-mail é seu. O link vale por
+  {validade_dias} dias.
+</p>
+{_button(link, "Confirmar e-mail")}
+<p style="margin:0;font-size:13px;line-height:1.6;color:{_MUTED};">
+  Se você não criou uma conta no FiscWise, ignore este e-mail.
+</p>"""
+    return _base_layout(inner)
+
+
+def render_boas_vindas_email(nome: str, link_painel: str, dias_teste: int = 14) -> tuple[str, str]:
+    """Assunto e HTML das boas-vindas ao concluir o cadastro (EML-03).
+
+    TEXTO EM RASCUNHO: só é enviado com ENVIAR_BOAS_VINDAS_NO_CADASTRO ligado,
+    depois de o dono aprovar o texto (decisão D-09).
+    """
+    primeiro_nome = _html.escape((nome or "").strip().split(" ")[0]) if (nome or "").strip() else ""
+    saudacao = f"Olá, {primeiro_nome}!" if primeiro_nome else "Olá!"
+    assunto = "Bem-vindo ao FiscWise"
+    inner = f"""\
+<h1 style="margin:0 0 12px 0;font-size:18px;color:{_INK};">{saudacao}</h1>
+<p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:{_MUTED};">
+  Sua conta no FiscWise está pronta. Você tem {dias_teste} dias de teste grátis com
+  tudo do Premium, sem cartão.
+</p>
+<p style="margin:0 0 8px 0;font-size:14px;line-height:1.6;color:{_INK};">Para começar:</p>
+<ul style="margin:0 0 20px 0;padding-left:18px;font-size:14px;line-height:1.6;color:{_MUTED};">
+  <li>Cadastre seus clientes, um a um ou por planilha.</li>
+  <li>Confira o calendário de obrigações de cada cliente.</li>
+  <li>Convide seus clientes para o portal, para receberem e enviarem documentos.</li>
+</ul>
+{_button(link_painel, "Abrir o FiscWise")}
+<p style="margin:0;font-size:13px;line-height:1.6;color:{_MUTED};">
+  Antes do fim do teste, escolha um plano para continuar cadastrando e editando.
+</p>"""
+    return assunto, _base_layout(inner)
 
 
 async def _send_test_email(to: str) -> bool:

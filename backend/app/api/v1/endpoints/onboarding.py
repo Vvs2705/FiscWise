@@ -236,6 +236,30 @@ async def _create_tenant_and_owner(
         )
 
 
+# EML-03: e-mail de boas-vindas ao concluir o cadastro. DESLIGADO até o dono
+# aprovar o texto (decisão D-09); o texto está em email_service.render_boas_vindas_email.
+ENVIAR_BOAS_VINDAS_NO_CADASTRO = False
+
+
+async def enviar_boas_vindas(email: str, nome: Optional[str]) -> bool:
+    """Envia as boas-vindas (em background, depois da resposta)."""
+    from app.core.config import settings
+    from app.services import email_service
+
+    assunto, html = email_service.render_boas_vindas_email(
+        nome or "", f"{settings.APP_URL.rstrip('/')}/painel", TRIAL_DAYS,
+    )
+    sent = await email_service.send_email(to=email, subject=assunto, html=html)
+    if not sent:
+        logger.warning("Boas-vindas NÃO enviadas")
+    return sent
+
+
+def _agendar_boas_vindas(background_tasks: BackgroundTasks, email: str, nome: Optional[str]) -> None:
+    if ENVIAR_BOAS_VINDAS_NO_CADASTRO:
+        background_tasks.add_task(enviar_boas_vindas, email, nome)
+
+
 async def _email_ja_cadastrado(db: AsyncSession, email: str) -> bool:
     """E-mail em qualquer escritório, sem diferenciar maiúsculas (SEC-A3)."""
     return (
@@ -324,6 +348,7 @@ async def register_tenant(
         background_tasks.add_task(
             auth_endpoints.enviar_confirmacao_email, response.user.id, owner_email
         )
+    _agendar_boas_vindas(background_tasks, owner_email, registration.owner_full_name)
     return response
 
 
@@ -331,6 +356,7 @@ async def register_tenant(
 async def register_tenant_google(
     registration: GoogleTenantRegistrationRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ) -> AuthResponse:
     """Conclui o primeiro acesso com Google: cria escritório + dono.
@@ -382,6 +408,7 @@ async def register_tenant_google(
         ip_address=get_client_ip(request),
         user_agent=request.headers.get("User-Agent"),
     )
+    _agendar_boas_vindas(background_tasks, email, response.user.full_name)
     return response
 
 
@@ -389,6 +416,7 @@ async def register_tenant_google(
 async def complete_signup(
     body: CompleteSignupRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -442,6 +470,7 @@ async def complete_signup(
         ip_address=get_client_ip(request),
         user_agent=request.headers.get("User-Agent"),
     )
+    _agendar_boas_vindas(background_tasks, current_user.email, current_user.full_name)
     return {"signup_complete": True}
 
 

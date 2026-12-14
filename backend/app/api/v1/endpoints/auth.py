@@ -63,8 +63,8 @@ from app.models.user import User, UserRole
 from app.schemas.token import AuthResponse, UserInfo
 from app.services.audit import log_audit_event
 from app.services.email_service import (
-    _base_layout,
     email_delivery_available,
+    render_email_verification_email,
     render_otp_email,
     render_password_reset_email,
     send_email,
@@ -206,10 +206,9 @@ async def _totp_aceito(db: AsyncSession, user: User, secret: str, code: str) -> 
 
 EMAIL_VERIFY_PURPOSE = "email_verify"
 EMAIL_VERIFY_EXPIRE_DAYS = 3
-# Liga o envio automático do e-mail de confirmação no cadastro por senha.
-# Desligado até o site ter a página /confirmar-email (o link cairia num 404);
-# o reenvio manual (/auth/verify-email/resend) e a confirmação já funcionam.
-ENVIAR_CONFIRMACAO_NO_CADASTRO = False
+# Envio automático do e-mail de confirmação no cadastro por senha. Ligado
+# desde que o site tem a página /confirmar-email (Lote H).
+ENVIAR_CONFIRMACAO_NO_CADASTRO = True
 
 
 def _email_fingerprint(email: str) -> str:
@@ -242,21 +241,6 @@ def _decode_email_verification_token(token: str) -> Optional[dict]:
     return payload
 
 
-def _render_email_verification(link: str) -> str:
-    return _base_layout(f"""\
-<h1 style="margin:0 0 12px 0;font-size:18px;">Confirme o seu e-mail</h1>
-<p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;">
-  Clique no botão abaixo para confirmar que este e-mail é seu. O link vale por
-  {EMAIL_VERIFY_EXPIRE_DAYS} dias.
-</p>
-<div style="text-align:center;margin:0 0 20px 0;">
-  <a href="{link}" style="display:inline-block;background-color:#0f766e;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 24px;border-radius:8px;">Confirmar e-mail</a>
-</div>
-<p style="margin:0;font-size:13px;line-height:1.6;">
-  Se você não criou uma conta no FiscWise, ignore este e-mail.
-</p>""")
-
-
 async def enviar_confirmacao_email(user_id: str, email: str) -> bool:
     """Envia o link de confirmação (usado no cadastro, em background, e no reenvio)."""
     token = create_email_verification_token(user_id, email)
@@ -264,7 +248,7 @@ async def enviar_confirmacao_email(user_id: str, email: str) -> bool:
     sent = await send_email(
         to=email,
         subject="Confirme o seu e-mail — FiscWise",
-        html=_render_email_verification(link),
+        html=render_email_verification_email(link, EMAIL_VERIFY_EXPIRE_DAYS),
     )
     if not sent:
         logger.warning("E-mail de confirmação NÃO enviado (user=%s)", user_id)

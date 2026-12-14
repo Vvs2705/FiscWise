@@ -223,7 +223,7 @@ function TopBar() {
     <header className="w-full border-b border-border bg-background">
       <div className={cn(SECTION, 'flex h-16 items-center justify-between gap-3')}>
         <Link to="/" aria-label="FiscWise, página inicial" className={cn('shrink-0 rounded-md', FOCUS_RING)}>
-          <LoginLogo />
+          <LoginLogo aria-hidden="true" />
         </Link>
 
         <nav aria-label="Principal" className="flex min-w-0 items-center gap-1 sm:gap-2">

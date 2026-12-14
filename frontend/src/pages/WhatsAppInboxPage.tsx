@@ -449,8 +449,9 @@ export function WhatsAppInboxPage() {
                               onClick={() => openTaskModal(msg)}
                               title="Converter em Tarefa da Agenda"
                               className="flex h-6 w-6 items-center justify-center rounded-full bg-muted hover:bg-accent text-primary border border-border hover:border-primary/40 transition-colors shadow"
+                              aria-label="Converter em Tarefa da Agenda"
                             >
-                              <CalendarPlus className="h-3.5 w-3.5" />
+                              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         )}
@@ -530,8 +531,9 @@ export function WhatsAppInboxPage() {
                   type="submit"
                   disabled={!messageText.trim() || sendMutation.isPending}
                   className="rounded-lg px-4 bg-success text-success-foreground hover:bg-success/90 shrink-0"
+                  aria-label="Enviar mensagem"
                 >
-                  <SendHorizontal className="h-4 w-4" />
+                  <SendHorizontal className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </form>
             </div>

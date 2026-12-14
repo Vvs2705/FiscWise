@@ -81,7 +81,7 @@ export function SecureNotesDrawer({ open, onClose, clientId, clientName }: Secur
             className="rounded p-1 opacity-70 hover:opacity-100"
             aria-label="Fechar"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 

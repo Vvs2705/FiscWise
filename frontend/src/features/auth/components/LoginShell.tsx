@@ -18,7 +18,7 @@ export function LoginTopBar() {
   return (
     <header className="flex h-16 w-full shrink-0 items-center justify-between gap-4">
       <Link to="/" aria-label="FiscWise, página inicial" className={`shrink-0 rounded-md ${FOCUS_RING}`}>
-        <LoginLogo />
+        <LoginLogo aria-hidden="true" />
       </Link>
       <ThemeToggle />
     </header>

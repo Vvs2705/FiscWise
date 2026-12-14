@@ -723,8 +723,9 @@ export function ObrigacoesPage() {
                 type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label="Limpar busca"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -784,8 +785,9 @@ export function ObrigacoesPage() {
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Visualização em Lista"
+                aria-label="Visualização em Lista"
               >
-                <LayoutList className="h-3.5 w-3.5" />
+                <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -796,8 +798,9 @@ export function ObrigacoesPage() {
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Visualização em Cards"
+                aria-label="Visualização em Cards"
               >
-                <LayoutGrid className="h-3.5 w-3.5" />
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -899,8 +902,9 @@ export function ObrigacoesPage() {
                               className="h-8 w-8 p-0 text-success hover:bg-success/10 hover:text-success"
                               title="Marcar como entregue"
                               onClick={() => handleStatusChange(inst.id, 'delivered')}
+                              aria-label="Marcar como entregue"
                             >
-                              <CheckCircle2 className="h-4 w-4" />
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           )}
                           {inst.status === 'pending' && (
@@ -922,8 +926,9 @@ export function ObrigacoesPage() {
                               onClick={() => handleDeleteInstance(inst.id)}
                               className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                               title="Excluir Obrigação"
+                              aria-label="Excluir Obrigação"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           )}
                         </div>
@@ -1000,8 +1005,9 @@ export function ObrigacoesPage() {
                             onClick={() => handleDeleteInstance(inst.id)}
                             className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             title="Excluir Obrigação"
+                            aria-label="Excluir Obrigação"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </Button>
                         )}
                       </div>

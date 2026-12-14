@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
@@ -1003,16 +1003,17 @@ FiscWise`,
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setPartnerToEdit(partner)}>
-                        <Edit2 className="h-4 w-4" />
+                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setPartnerToEdit(partner)} aria-label={`Editar sócio ${partner.name}`}>
+                        <Edit2 className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
                         className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
                         onClick={() => handleDeletePartner(partner.id, partner.name)}
+                        aria-label={`Excluir sócio ${partner.name}`}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </div>
@@ -1139,19 +1140,18 @@ FiscWise`,
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="Baixar">
-                          <FileDown className="h-4.5 w-4.5" />
-                        </Button>
-                      </a>
+                      <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'h-8 w-8 p-0' })} title="Baixar" aria-label={`Baixar ${doc.document_type}`}>
+                          <FileDown className="h-4.5 w-4.5" aria-hidden="true" />
+                        </a>
                       <Button
                         variant="ghost"
                         size="sm"
                         className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
                         onClick={() => handleDeleteDoc(doc.id, doc.document_type)}
                         title="Excluir"
+                        aria-label={`Excluir documento ${doc.document_type}`}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </div>
@@ -1213,8 +1213,8 @@ FiscWise`,
                       </p>
                     </div>
                     {dl.status !== 'completed' && (
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10" onClick={() => handleDeleteDeadline(dl.id)} title="Excluir prazo">
-                        <Trash2 className="h-4 w-4" />
+                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10" onClick={() => handleDeleteDeadline(dl.id)} title="Excluir prazo" aria-label="Excluir prazo">
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     )}
                   </div>

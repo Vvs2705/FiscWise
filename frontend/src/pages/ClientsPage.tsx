@@ -517,7 +517,7 @@ function ClientGridCard({ client, deadlines, onManage, onDeactivate, onReactivat
             title="Desativar cliente"
             aria-label={`Desativar ${client.name}`}
           >
-            <Archive className="h-3.5 w-3.5" />
+            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
         )}
         {client.status === 'inactive' && (

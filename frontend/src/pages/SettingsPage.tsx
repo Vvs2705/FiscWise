@@ -347,7 +347,6 @@ function ProfileTab({
                   className="pl-9 cursor-not-allowed bg-muted text-muted-foreground"
                   value={user?.email ?? ''}
                   readOnly
-                  tabIndex={-1}
                 />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -1341,11 +1340,11 @@ function TwoFactorCard() {
                 />
                 <button
                   type="button"
-                  tabIndex={-1}
                   onClick={() => setShowDisablePass(v => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label={showDisablePass ? 'Ocultar senha' : 'Mostrar senha'}
                 >
-                  {showDisablePass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showDisablePass ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
             </div>
@@ -1445,12 +1444,11 @@ function SegurancaTab() {
                 />
                 <button
                   type="button"
-                  tabIndex={-1}
                   onClick={() => setShowCurrent((v) => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   aria-label={showCurrent ? 'Ocultar senha' : 'Mostrar senha'}
                 >
-                  {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showCurrent ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
             </FormField>
@@ -1467,12 +1465,11 @@ function SegurancaTab() {
                 />
                 <button
                   type="button"
-                  tabIndex={-1}
                   onClick={() => setShowNew((v) => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   aria-label={showNew ? 'Ocultar senha' : 'Mostrar senha'}
                 >
-                  {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showNew ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
             </FormField>
@@ -2295,15 +2292,17 @@ function BaseConhecimentoTab({
                             onClick={() => handleEditClick(doc)}
                             className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                             title="Editar diretriz"
+                            aria-label="Editar diretriz"
                           >
-                            <Edit3 className="h-4 w-4" />
+                            <Edit3 className="h-4 w-4" aria-hidden="true" />
                           </button>
                           <button
                             onClick={() => handleDelete(doc.id)}
                             className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
                             title="Excluir diretriz"
+                            aria-label="Excluir diretriz"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -2528,8 +2527,9 @@ function DesenvolvedorTab() {
                 onClick={() => handleCopyKey(createdKey.raw_key, createdKey.id)}
                 className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                 title="Copiar chave"
+                aria-label="Copiar chave"
               >
-                {copiedKeyId === createdKey.id ? <CheckCheck className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+                {copiedKeyId === createdKey.id ? <CheckCheck className="h-4 w-4 text-success" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
               </button>
             </div>
             <button
@@ -2597,8 +2597,9 @@ function DesenvolvedorTab() {
                         onClick={() => handleRevoke(key.id)}
                         className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                         title="Revogar chave"
+                        aria-label="Revogar chave"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -2656,8 +2657,9 @@ function DesenvolvedorTab() {
                 onClick={handleCopySecret}
                 className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                 title="Copiar segredo"
+                aria-label="Copiar segredo"
               >
-                {copiedSecret ? <CheckCheck className="h-4 w-4 text-warning" /> : <Copy className="h-4 w-4" />}
+                {copiedSecret ? <CheckCheck className="h-4 w-4 text-warning" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
@@ -2750,22 +2752,25 @@ function DesenvolvedorTab() {
                           disabled={rotateSecret.isPending}
                           className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                           title="Gerar novo segredo de assinatura"
+                          aria-label="Gerar novo segredo de assinatura"
                         >
-                          <Key className="h-4 w-4" />
+                          <Key className="h-4 w-4" aria-hidden="true" />
                         </button>
                         <button
                           onClick={() => updateWebhook.mutate({ id: wh.id, payload: { is_active: !wh.is_active } })}
                           className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                           title={wh.is_active ? 'Desativar' : 'Ativar'}
+                          aria-label={wh.is_active ? 'Desativar' : 'Ativar'}
                         >
-                          <RefreshCw className="h-4 w-4" />
+                          <RefreshCw className="h-4 w-4" aria-hidden="true" />
                         </button>
                         <button
                           onClick={() => deleteWebhook.mutate(wh.id)}
                           className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                           title="Excluir webhook"
+                          aria-label="Excluir webhook"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                     </div>

@@ -15,7 +15,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Na main, cada push precisa terminar o CI: o deploy do backend só roda depois
+  # de um CI verde (workflow_run), e um CI cancelado pulava a publicação.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:

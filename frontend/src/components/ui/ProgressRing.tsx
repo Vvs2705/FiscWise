@@ -57,7 +57,7 @@ export function ProgressRing({
         />
         {/* Animated progressive ring */}
         <circle
-          className={cn('transition-[stroke-dashoffset] duration-200 ease-out', ringColor)}
+          className={ringColor}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={offset}

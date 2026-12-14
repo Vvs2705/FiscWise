@@ -247,10 +247,10 @@ export function PortalDashboardPage() {
                     <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                       <div
                         className={cn(
-                          'h-full rounded-full transition-all',
+                          'h-full w-full origin-left rounded-full transition-transform duration-base ease-standard',
                           portal.closing.score >= 80 ? 'bg-success' : portal.closing.score >= 50 ? 'bg-warning' : 'bg-destructive',
                         )}
-                        style={{ width: `${portal.closing.score}%` }}
+                        style={{ transform: `scaleX(${portal.closing.score / 100})` }}
                       />
                     </div>
                     <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">

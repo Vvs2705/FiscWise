@@ -4,6 +4,7 @@ import { TrendingDown, Star, AlertCircle, BrainCircuit } from 'lucide-react';
 import { SimulationResult, SimulationRequest } from '../lib/types/calculator';
 import { calculatorAPI, isValidCnae } from '../lib/fiscwise-calculator-api';
 import { formatBRL, maskBRLInput, parseBRL } from '@/lib/format';
+import { transitions } from '@/lib/motion';
 
 
 interface Props {
@@ -182,7 +183,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+          className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
         >
           {loading ? (
             <span className="flex items-center justify-center gap-2">
@@ -206,7 +207,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.4 }}
+            transition={transitions.smooth}
             className="space-y-4"
           >
             <h3 className="text-sm font-medium text-muted-foreground">
@@ -222,8 +223,8 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
                     key={scenario.regime}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.08 }}
-                    className={`relative rounded-lg border p-4 transition-all ${
+                    transition={{ ...transitions.smooth, delay: Math.min(i, 4) * 0.04 }}
+                    className={`relative rounded-lg border p-4 transition-colors ${
                       isRecommended
                         ? 'border-success/40 bg-success/5 shadow-sm'
                         : 'border-border bg-card'
@@ -275,9 +276,9 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
             {/* Savings banner */}
             {result.annual_savings > 0 && (
               <motion.div
-                initial={{ opacity: 0, scale: 0.97 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.3 }}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...transitions.smooth, delay: 0.12 }}
                 className="flex items-center gap-3 rounded-lg border border-primary/25 bg-primary/5 px-5 py-4"
               >
                 <TrendingDown className="h-6 w-6 shrink-0 text-primary" />

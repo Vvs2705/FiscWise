@@ -1,7 +1,5 @@
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Clock, FileWarning, Shield } from 'lucide-react';
-import { staggerContainer, fadeIn } from '../../../lib/motion';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 interface ClientAttentionItem {
@@ -52,8 +50,7 @@ export function ClientAttentionList({ clients, isLoading }: ClientAttentionListP
 
   if (clients.length === 0) {
     return (
-      <motion.div
-        variants={fadeIn}
+      <div
         className="bg-card border border-border rounded-lg shadow-sm p-8 text-center"
       >
         <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-success/10 flex items-center justify-center">
@@ -65,15 +62,12 @@ export function ClientAttentionList({ clients, isLoading }: ClientAttentionListP
         <p className="text-muted-foreground text-sm">
           Nenhum cliente precisa de atenção imediata no momento.
         </p>
-      </motion.div>
+      </div>
     );
   }
 
   return (
-    <motion.div
-      variants={staggerContainer}
-      initial="initial"
-      animate="animate"
+    <div
       className="bg-card border border-border rounded-lg shadow-sm p-6"
     >
       <h2 className="text-lg font-semibold text-foreground mb-4">
@@ -84,9 +78,8 @@ export function ClientAttentionList({ clients, isLoading }: ClientAttentionListP
         {clients.map((client) => {
           const Icon = iconMap[client.icon];
           return (
-            <motion.div
+            <div
               key={client.id}
-              variants={fadeIn}
               role="button"
               tabIndex={0}
               aria-label={`Abrir cliente ${client.name}`}
@@ -97,7 +90,7 @@ export function ClientAttentionList({ clients, isLoading }: ClientAttentionListP
                   openClient(client.clientId);
                 }
               }}
-              className="bg-muted border border-border rounded-lg p-4 hover:border-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all cursor-pointer group"
+              className="bg-muted border border-border rounded-lg p-4 hover:border-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer group"
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -121,10 +114,10 @@ export function ClientAttentionList({ clients, isLoading }: ClientAttentionListP
                   {client.risk}
                 </span>
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>
-    </motion.div>
+    </div>
   );
 }

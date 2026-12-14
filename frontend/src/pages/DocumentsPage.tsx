@@ -274,8 +274,8 @@ function FileDropZone({ file, onChange, uploading }: FileDropZoneProps) {
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
       onClick={() => inputRef.current?.click()}
-      className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-all duration-200
-        ${dragging ? 'border-primary bg-primary/5 shadow-sm scale-[0.99]' : 'border-border hover:border-primary/50 hover:bg-muted/40'}`}
+      className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors duration-200
+        ${dragging ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:border-primary/50 hover:bg-muted/40'}`}
     >
       <Upload className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
       <div>
@@ -314,7 +314,7 @@ function DocTypeSelector({ value, onChange }: DocTypeSelectorProps) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between rounded-lg border border-border/80 bg-background px-3 py-2 text-sm transition-all hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex w-full items-center justify-between rounded-lg border border-border/80 bg-background px-3 py-2 text-sm transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <span className={selectedType ? 'text-foreground font-semibold' : 'text-muted-foreground'}>
           {selectedType
@@ -672,7 +672,7 @@ export function DocumentsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por nome, notas ou cliente..."
-              className="w-full rounded-lg border border-border/80 bg-background pl-9 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              className="w-full rounded-lg border border-border/80 bg-background pl-9 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
               aria-label="Buscar documentos"
             />
             {searchQuery && (
@@ -692,7 +692,7 @@ export function DocumentsPage() {
               <select
                 value={clientFilter}
                 onChange={(e) => setClientFilter(e.target.value)}
-                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all max-w-[160px] truncate"
+                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors max-w-[160px] truncate"
                 aria-label="Filtrar por cliente"
               >
                 <option value="">Todos os clientes</option>
@@ -706,7 +706,7 @@ export function DocumentsPage() {
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
                 aria-label="Filtrar por categoria"
               >
                 <option value="">Todas as categorias</option>
@@ -720,7 +720,7 @@ export function DocumentsPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
                 aria-label="Filtrar por status"
               >
                 <option value="">Todos os status</option>
@@ -749,7 +749,7 @@ export function DocumentsPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors ${
                   viewMode === 'list'
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -761,7 +761,7 @@ export function DocumentsPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('card')}
-                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors ${
                   viewMode === 'card'
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'

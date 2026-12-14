@@ -106,7 +106,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                     key={l.ciclo}
                     type="button"
                     onClick={() => setCiclo(l.ciclo)}
-                    className={`rounded-lg border p-3 text-left transition-all ${
+                    className={`rounded-lg border p-3 text-left transition-colors ${
                       ciclo === l.ciclo
                         ? 'border-primary bg-primary/5 shadow-sm'
                         : 'border-border/80 hover:border-primary/50'
@@ -139,7 +139,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                     type="button"
                     disabled={ciclo === 'mensal'}
                     onClick={() => setMetodo('pix')}
-                    className={`rounded-lg border p-3 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                       metodoEfetivo === 'pix'
                         ? 'border-primary bg-primary/5 shadow-sm'
                         : 'border-border/80 hover:border-primary/50'
@@ -168,7 +168,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                   <button
                     type="button"
                     onClick={() => setMetodo('cartao')}
-                    className={`rounded-lg border p-3 text-left transition-all ${
+                    className={`rounded-lg border p-3 text-left transition-colors ${
                       metodoEfetivo === 'cartao'
                         ? 'border-primary bg-primary/5 shadow-sm'
                         : 'border-border/80 hover:border-primary/50'

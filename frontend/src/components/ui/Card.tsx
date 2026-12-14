@@ -180,7 +180,7 @@ export const RiskCard = forwardRef<HTMLDivElement, RiskCardProps>(
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
               />
               <path
-                className={cn('transition-[stroke-dasharray] duration-200 ease-out', ringColor)}
+                className={ringColor}
                 strokeWidth="3.5"
                 strokeDasharray={`${score}, 100`}
                 strokeLinecap="round"

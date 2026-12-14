@@ -15,6 +15,7 @@ import { readSheet } from 'read-excel-file/universal';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { formatBRL, maskBRLInput } from '@/lib/format';
+import { transitions } from '@/lib/motion';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -496,11 +497,10 @@ export function FatorRCalculator() {
         <AnimatePresence>
           {showApplyAll && (
             <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="overflow-hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={transitions.fast}
             >
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
                 {INPUT_COLUMNS.map((col) => (
@@ -624,7 +624,7 @@ export function FatorRCalculator() {
         <button
           type="button"
           onClick={handleCalculate}
-          className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-all"
+          className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           <Calculator className="h-4 w-4" />
           Calcular Fator R
@@ -632,7 +632,7 @@ export function FatorRCalculator() {
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="flex items-center gap-2 rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/50 transition-all"
+          className="flex items-center gap-2 rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/50 transition-colors"
         >
           <Upload className="h-4 w-4" />
           Importar Planilha
@@ -655,7 +655,7 @@ export function FatorRCalculator() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.4 }}
+            transition={transitions.smooth}
             className="space-y-5"
           >
             <h3 className="text-sm font-medium text-muted-foreground">
@@ -785,9 +785,9 @@ export function FatorRCalculator() {
 
             {/* Comparison */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 }}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ ...transitions.smooth, delay: 0.08 }}
               className="rounded-lg border border-border bg-card p-5"
             >
               <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
@@ -849,9 +849,9 @@ export function FatorRCalculator() {
             {/* Optimization tip */}
             {showOptTip && (
               <motion.div
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
+                transition={{ ...transitions.smooth, delay: 0.12 }}
                 className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/5 px-5 py-4"
               >
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
@@ -879,7 +879,7 @@ export function FatorRCalculator() {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+                className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
               >
                 {saving ? (
                   <span className="flex items-center gap-2">

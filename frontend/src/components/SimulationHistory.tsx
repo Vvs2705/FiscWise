@@ -6,6 +6,7 @@ import { CalculatorPlan, Simulation } from '../lib/types/calculator';
 import { calculatorAPI, canExportPdf } from '../lib/fiscwise-calculator-api';
 import { formatBRL } from '@/lib/format';
 import { LoadingState } from '@/components/ui/OperationalStates';
+import { transitions } from '@/lib/motion';
 
 
 interface Props {
@@ -129,9 +130,9 @@ export function SimulationHistory({ userPlan = 'FREE' }: Props = {}) {
         return (
           <motion.div
             key={sim.id}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
+            transition={{ ...transitions.smooth, delay: Math.min(i, 4) * 0.04 }}
             className="rounded-lg border border-border bg-card overflow-hidden"
           >
             {/* Summary row */}
@@ -199,11 +200,10 @@ export function SimulationHistory({ userPlan = 'FREE' }: Props = {}) {
               {isExpanded && (
                 <motion.div
                   key="detail"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="overflow-hidden"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={transitions.fast}
                 >
                   <div className="border-t border-border px-4 py-3 bg-muted/10">
                     <p className="text-xs font-medium text-muted-foreground mb-3">

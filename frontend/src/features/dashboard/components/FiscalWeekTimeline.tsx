@@ -1,7 +1,5 @@
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
-import { staggerContainer, fadeIn } from '../../../lib/motion';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 interface TimelineItem {
@@ -59,8 +57,7 @@ export function FiscalWeekTimeline({ timeline, isLoading }: FiscalWeekTimelinePr
 
   if (timeline.length === 0) {
     return (
-      <motion.div
-        variants={fadeIn}
+      <div
         className="bg-card border border-border rounded-lg shadow-sm p-8 text-center"
       >
         <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-info/10 flex items-center justify-center">
@@ -72,15 +69,12 @@ export function FiscalWeekTimeline({ timeline, isLoading }: FiscalWeekTimelinePr
         <p className="text-muted-foreground text-sm">
           Sua agenda fiscal está livre para esta semana.
         </p>
-      </motion.div>
+      </div>
     );
   }
 
   return (
-    <motion.div
-      variants={staggerContainer}
-      initial="initial"
-      animate="animate"
+    <div
       className="bg-card border border-border rounded-lg shadow-sm p-6"
     >
       <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
@@ -90,7 +84,7 @@ export function FiscalWeekTimeline({ timeline, isLoading }: FiscalWeekTimelinePr
 
       <div className="space-y-6">
         {timeline.map((day) => (
-          <motion.div key={day.date} variants={fadeIn} className="space-y-2">
+          <div key={day.date} className="space-y-2">
             <div className="flex items-center gap-2">
               <h3
                 className={`font-semibold ${
@@ -128,7 +122,7 @@ export function FiscalWeekTimeline({ timeline, isLoading }: FiscalWeekTimelinePr
                           openItem();
                         }
                       }}
-                      className="bg-muted border border-border rounded-lg p-3 hover:border-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all cursor-pointer group"
+                      className="bg-muted border border-border rounded-lg p-3 hover:border-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer group"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -156,9 +150,9 @@ export function FiscalWeekTimeline({ timeline, isLoading }: FiscalWeekTimelinePr
                 })}
               </div>
             )}
-          </motion.div>
+          </div>
         ))}
       </div>
-    </motion.div>
+    </div>
   );
 }

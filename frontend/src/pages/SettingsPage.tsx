@@ -225,7 +225,7 @@ export function SettingsPage() {
             type="button"
             onClick={() => setActiveTab(id)}
             className={cn(
-              'flex flex-shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150',
+              'flex flex-shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150',
               activeTab === id
                 ? 'bg-background text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',
@@ -619,8 +619,8 @@ function UsageBar({ label, used, limit }: { label: string; used: number; limit: 
       {limit !== null && (
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${pct >= 90 ? 'bg-destructive' : pct >= 70 ? 'bg-warning' : 'bg-primary'}`}
-            style={{ width: `${pct}%` }}
+            className={`h-full w-full origin-left rounded-full transition-transform duration-base ease-standard ${pct >= 90 ? 'bg-destructive' : pct >= 70 ? 'bg-warning' : 'bg-primary'}`}
+            style={{ transform: `scaleX(${pct / 100})` }}
           />
         </div>
       )}
@@ -1066,7 +1066,7 @@ function OtpInput6({ value, onChange, disabled }: {
           disabled={disabled}
           className={cn(
             'h-12 w-10 rounded-lg border-2 bg-background text-center text-lg font-semibold',
-            'text-foreground transition-all outline-none',
+            'text-foreground transition-colors outline-none',
             'border-border focus:border-primary focus:ring-2 focus:ring-primary/20',
             disabled && 'cursor-not-allowed opacity-50',
           )}
@@ -1227,7 +1227,7 @@ function TwoFactorCard() {
                 type="button"
                 onClick={startSetupTotp}
                 disabled={busy}
-                className="group flex flex-col gap-2 rounded-lg border-2 border-border p-4 text-left transition-all hover:border-primary hover:bg-primary/5 disabled:opacity-60"
+                className="group flex flex-col gap-2 rounded-lg border-2 border-border p-4 text-left transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-60"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20">
                   <Smartphone className="h-5 w-5 text-primary" />
@@ -1243,7 +1243,7 @@ function TwoFactorCard() {
                 type="button"
                 onClick={startSetupEmail}
                 disabled={busy}
-                className="group flex flex-col gap-2 rounded-lg border-2 border-border p-4 text-left transition-all hover:border-primary hover:bg-primary/5 disabled:opacity-60"
+                className="group flex flex-col gap-2 rounded-lg border-2 border-border p-4 text-left transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-60"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-info/10 group-hover:bg-info/20">
                   <MailCheck className="h-5 w-5 text-info" />
@@ -2255,7 +2255,7 @@ function BaseConhecimentoTab({
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
                 className={cn(
-                  'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
+                  'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
                   selectedCategory === cat.id
                     ? 'bg-primary/10 text-primary border border-primary/20'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
@@ -2284,7 +2284,7 @@ function BaseConhecimentoTab({
                 const truncated = doc.content.length > 180 ? `${doc.content.slice(0, 180)}...` : doc.content;
 
                 return (
-                  <Card key={doc.id} className="flex flex-col justify-between hover:border-primary/30 transition-all duration-200">
+                  <Card key={doc.id} className="flex flex-col justify-between hover:border-primary/30 transition-colors duration-200">
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between gap-2">
                         <Badge variant="regular" className={getCategoryBadgeColor(doc.category)}>
@@ -2696,7 +2696,7 @@ function DesenvolvedorTab() {
                     type="button"
                     onClick={() => toggleEvent(event)}
                     className={cn(
-                      'rounded-full border px-3 py-1 text-xs font-medium transition-all',
+                      'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                       selectedEvents.includes(event)
                         ? 'border-primary bg-primary/10 text-primary'
                         : 'border-border text-muted-foreground hover:border-primary/50',

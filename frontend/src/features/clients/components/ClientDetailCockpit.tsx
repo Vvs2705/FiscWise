@@ -756,7 +756,7 @@ FiscWise`,
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 border-b-2 px-4 py-3.5 text-xs font-semibold whitespace-nowrap transition-all ${
+              className={`flex items-center gap-2 border-b-2 px-4 py-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 activeTab === tab.id
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -1108,7 +1108,7 @@ FiscWise`,
               <div className="flex justify-end">
                 <label className={onlineOnly.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'} title={onlineOnly.title}>
                   <input type="file" className="sr-only" onChange={handleDocUpload} disabled={uploadingFile || onlineOnly.disabled} />
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow hover:bg-primary/95 transition-all">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow hover:bg-primary/95 transition-colors">
                     <Upload className="h-4 w-4" />
                     {uploadingFile ? 'Enviando...' : 'Selecionar & Upload'}
                   </span>

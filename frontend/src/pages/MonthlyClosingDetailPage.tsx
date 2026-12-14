@@ -31,7 +31,6 @@ function ScoreRing({ score }: { score: number }) {
           stroke={color} strokeWidth="8"
           strokeDasharray={`${strokeDash} ${circumference}`}
           strokeLinecap="round"
-          className="transition-all duration-500"
         />
       </svg>
       <div className="text-center">

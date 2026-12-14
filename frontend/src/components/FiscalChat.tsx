@@ -281,7 +281,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
             onClick={handleSendMessage}
             disabled={loading || !input.trim() || onlineOnly.disabled}
             title={onlineOnly.title}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             aria-label="Enviar mensagem"
           >
             <Send className="h-4 w-4" />

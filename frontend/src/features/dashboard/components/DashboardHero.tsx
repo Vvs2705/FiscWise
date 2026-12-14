@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -68,16 +67,14 @@ export function DashboardHero({ isError, isLoading, summary, hasPending, onStart
       </p>
 
       {isError && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div
           role="status"
           className="mt-4 flex items-center gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
         >
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           Não foi possível atualizar todo o painel agora. Os blocos abaixo usam os dados
           mais recentes disponíveis.
-        </motion.div>
+        </div>
       )}
     </div>
   );

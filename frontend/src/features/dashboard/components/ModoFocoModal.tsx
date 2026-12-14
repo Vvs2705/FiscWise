@@ -34,6 +34,7 @@ import {
 } from '@/lib/hooks/useNotifications';
 import { focusQueueState } from './focusQueue';
 import { addLocalDays, parseLocalDate, toLocalISODate } from '@/lib/dates';
+import { transitions } from '@/lib/motion';
 
 interface ModoFocoModalProps {
   isOpen: boolean;
@@ -312,8 +313,8 @@ export function ModoFocoModal({ isOpen, onClose }: ModoFocoModalProps) {
             aria-valuenow={queue.position}
           >
             <div
-              className="h-full bg-primary transition-all duration-300"
-              style={{ width: `${(queue.position / totalTasks) * 100}%` }}
+              className="h-full w-full origin-left bg-primary transition-transform duration-base ease-standard"
+              style={{ transform: `scaleX(${queue.position / totalTasks})` }}
             />
           </div>
         )}
@@ -388,7 +389,7 @@ export function ModoFocoModal({ isOpen, onClose }: ModoFocoModalProps) {
                     initial="enter"
                     animate="center"
                     exit="exit"
-                    transition={{ x: { type: 'spring', stiffness: 300, damping: 30 }, opacity: { duration: 0.2 } }}
+                    transition={transitions.spring}
                     className="w-full space-y-4"
                   >
                     {/* Task type badge & Client name */}

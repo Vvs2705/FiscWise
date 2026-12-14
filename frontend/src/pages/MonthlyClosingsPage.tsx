@@ -41,7 +41,10 @@ function ProgressBar({ value, max, className }: { value: number; max: number; cl
   const color = pct >= 100 ? 'bg-success' : pct >= 50 ? 'bg-warning' : 'bg-destructive';
   return (
     <div className={cn('h-1.5 w-full overflow-hidden rounded-full bg-muted', className)}>
-      <div className={cn('h-full rounded-full transition-all', color)} style={{ width: `${pct}%` }} />
+      <div
+        className={cn('h-full w-full origin-left rounded-full transition-transform duration-base ease-standard', color)}
+        style={{ transform: `scaleX(${pct / 100})` }}
+      />
     </div>
   );
 }

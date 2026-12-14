@@ -27,6 +27,19 @@ Disallow: /configuracoes
 Disallow: /calculadora
 Disallow: /dashboard
 Disallow: /app
+Disallow: /agenda-prazos
+Disallow: /ajustes-fiscais
+Disallow: /equipe
+Disallow: /assinatura
+Disallow: /billing
+Disallow: /das-mensal
+Disallow: /mensagens
+Disallow: /minicurso
+Disallow: /planos
+Disallow: /settings
+Disallow: /sincronizacao
+Disallow: /concluir-cadastro
+Disallow: /redefinir-senha
 
 # Crawlers de IA: grupos próprios repetem os bloqueios (um grupo específico ignora o "*").
 User-agent: GPTBot
@@ -62,5 +75,18 @@ Disallow: /configuracoes
 Disallow: /calculadora
 Disallow: /dashboard
 Disallow: /app
+Disallow: /agenda-prazos
+Disallow: /ajustes-fiscais
+Disallow: /equipe
+Disallow: /assinatura
+Disallow: /billing
+Disallow: /das-mensal
+Disallow: /mensagens
+Disallow: /minicurso
+Disallow: /planos
+Disallow: /settings
+Disallow: /sincronizacao
+Disallow: /concluir-cadastro
+Disallow: /redefinir-senha
 
 Sitemap: https://www.fiscwise.com.br/sitemap.xml

@@ -36,8 +36,12 @@ export interface EcacFiscalSituationResponse {
   certidao_status?: string;
   certidao_validade?: string;
   consultado_em: string;
-  /** Consulta feita pelo provider simulado: não reflete a Receita. */
+  /** Consulta feita pelo provider simulado ou no trial do SERPRO: não reflete a Receita. */
   simulated?: boolean;
+  /** Relatório oficial do SITFIS (PDF) disponível para baixar. */
+  tem_relatorio?: boolean;
+  /** Motivo quando a consulta não pôde ser feita (ex.: sem procuração). */
+  aviso?: string | null;
 }
 
 export const ecacService = {
@@ -74,6 +78,19 @@ export const ecacService = {
   refreshFiscalSituation: async (clientId: string): Promise<{ status: string }> => {
     const res = await api.post<{ status: string }>(`/api/v1/ecac/fiscal-situation/${clientId}/refresh`);
     return res.data;
+  },
+
+  /** Baixa o PDF do SITFIS da última consulta. */
+  baixarRelatorio: async (clientId: string): Promise<void> => {
+    const res = await api.get<Blob>(`/api/v1/ecac/fiscal-situation/${clientId}/relatorio`, {
+      responseType: 'blob',
+    });
+    const url = URL.createObjectURL(res.data);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'situacao-fiscal.pdf';
+    a.click();
+    URL.revokeObjectURL(url);
   },
 
   listClientsWithoutProxy: async (): Promise<ClientWithoutProxy[]> => {

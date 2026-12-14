@@ -47,11 +47,14 @@ import {
   FileUp,
   Download,
   Paperclip,
+  KeyRound,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import { EquipeTab } from '@/components/EquipeTab';
+import { SerproTab } from '@/components/SerproTab';
+import { usePermission } from '@/lib/hooks/usePermission';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -177,13 +180,17 @@ const TABS = [
   { id: 'pagamento',         label: 'Pagamento',            icon: CreditCard },
   { id: 'notificacoes',      label: 'Notificações',         icon: Bell },
   { id: 'desenvolvedor',     label: 'Desenvolvedor',        icon: Code2 },
+  { id: 'serpro',            label: 'Integração SERPRO',    icon: KeyRound },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
 
 // A aba Desenvolvedor depende da API pública, desligada por feature flag.
+// A aba Integração SERPRO acompanha o e-CAC, ainda em homologação (GER-01).
 const VISIBLE_TABS = TABS.filter(
-  (tab) => tab.id !== 'desenvolvedor' || isFeatureEnabled('feature_public_api'),
+  (tab) =>
+    (tab.id !== 'desenvolvedor' || isFeatureEnabled('feature_public_api')) &&
+    (tab.id !== 'serpro' || isFeatureEnabled('feature_ecac')),
 );
 
 // ─── Main component ──────────────────────────────────────────────────────────
@@ -202,6 +209,8 @@ export function SettingsPage() {
     if (isTabId(abaParam)) setActiveTab(abaParam);
   }, [abaParam]);
   const { user, updateUser } = useAuthStore();
+  const { hasRole } = usePermission();
+  const gestor = hasRole('admin');
   const [tenant, setTenant] = useState<TenantData | null>(null);
   const [loadingTenant, setLoadingTenant] = useState(true);
 
@@ -255,6 +264,13 @@ export function SettingsPage() {
           <PlanoTab tenant={tenant} />
         )}
         {activeTab === 'equipe' && <EquipeTab />}
+        {activeTab === 'serpro' && isFeatureEnabled('feature_ecac') && (
+          gestor ? <SerproTab /> : (
+            <p className="text-sm text-muted-foreground">
+              Só o responsável ou um administrador do escritório configura a integração com o SERPRO.
+            </p>
+          )
+        )}
         {activeTab === 'seguranca' && <SegurancaTab />}
         {activeTab === 'base_conhecimento' && (
           <BaseConhecimentoTab

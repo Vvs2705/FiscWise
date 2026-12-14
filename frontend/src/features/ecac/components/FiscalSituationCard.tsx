@@ -2,7 +2,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useFiscalSituation, useRefreshFiscalSituation } from '../hooks/useEcac';
-import { RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
+import { RefreshCw, CheckCircle2, AlertCircle, FileDown } from 'lucide-react';
+import { ecacService } from '../services/ecac.service';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api';
 import { SimulationNotice } from '@/components/ui/OperationalStates';
@@ -19,8 +20,9 @@ export function FiscalSituationCard({ clientId }: FiscalSituationCardProps) {
   const handleRefresh = async () => {
     try {
       await refresh.mutateAsync(clientId);
-      toast.success('Consulta fiscal solicitada no e-CAC!');
-      refetch();
+      toast.success('Consulta pedida ao SERPRO. O resultado aparece em instantes.');
+      // A consulta roda na fila do servidor: confere de novo em alguns segundos.
+      window.setTimeout(() => refetch(), 6000);
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Erro ao consultar e-CAC.'));
     }
@@ -61,7 +63,31 @@ export function FiscalSituationCard({ clientId }: FiscalSituationCardProps) {
     );
   }
 
-  const isRegular = situation.status_geral?.toLowerCase() === 'regular';
+  const statusGeral = situation.status_geral?.toLowerCase();
+  const isRegular = statusGeral === 'regular';
+  // Lote N2: status vindos do relatório oficial (SITFIS) pelo SERPRO.
+  const semAutorizacao = statusGeral === 'sem_autorizacao';
+  const verificarRelatorio = statusGeral === 'verificar_relatorio';
+  const rotuloStatus = semAutorizacao
+    ? 'Sem procuração'
+    : verificarRelatorio
+      ? 'Confira o relatório'
+      : isRegular
+        ? 'Regularizado'
+        : 'Pendências Encontradas';
+  const textoStatus = semAutorizacao
+    ? 'SEM AUTORIZAÇÃO NO E-CAC'
+    : verificarRelatorio
+      ? 'VER RELATÓRIO DA RECEITA'
+      : situation.status_geral?.toUpperCase() || 'NÃO CONSULTADO';
+
+  const baixarRelatorio = async () => {
+    try {
+      await ecacService.baixarRelatorio(clientId);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Não foi possível baixar o relatório.'));
+    }
+  };
   const pendencias = situation.pendencias as string[] | undefined;
   const debitos = situation.debitos as string[] | undefined;
 
@@ -100,16 +126,26 @@ export function FiscalSituationCard({ clientId }: FiscalSituationCardProps) {
             <div>
               <p className="text-xs text-muted-foreground">Status Geral CNPJ</p>
               <p className="text-sm font-semibold text-foreground mt-0.5">
-                {situation.status_geral?.toUpperCase() || 'NÃO CONSULTADO'}
+                {textoStatus}
               </p>
             </div>
           </div>
-          <Badge variant={isRegular ? 'success' : 'error'}>
-            {isRegular ? 'Regularizado' : 'Pendências Encontradas'}
+          <Badge variant={isRegular ? 'success' : semAutorizacao || verificarRelatorio ? 'warning' : 'error'}>
+            {rotuloStatus}
           </Badge>
         </div>
 
+        {situation.aviso && <p className="text-sm text-muted-foreground">{situation.aviso}</p>}
+
+        {situation.tem_relatorio && (
+          <Button variant="outline" size="sm" onClick={baixarRelatorio} className="flex items-center gap-2">
+            <FileDown className="h-4 w-4" aria-hidden="true" />
+            Baixar relatório da Receita (PDF)
+          </Button>
+        )}
+
         <div className="grid gap-4 sm:grid-cols-2 text-sm">
+          {situation.certidao_status && (
           <div>
             <p className="text-xs text-muted-foreground">Status da Certidão Conjunta (CND)</p>
             <div className="flex items-center gap-2 mt-1">
@@ -123,6 +159,7 @@ export function FiscalSituationCard({ clientId }: FiscalSituationCardProps) {
               )}
             </div>
           </div>
+          )}
 
           <div>
             <p className="text-xs text-muted-foreground">Última consulta e-CAC</p>
@@ -133,7 +170,7 @@ export function FiscalSituationCard({ clientId }: FiscalSituationCardProps) {
         </div>
 
         {/* Debts / Pendencies list */}
-        {!isRegular && (
+        {!isRegular && !semAutorizacao && !situation.tem_relatorio && (
           <div className="space-y-3 border-t border-border/40 pt-3">
             {pendencias && (
               <div>

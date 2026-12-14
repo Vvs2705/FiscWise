@@ -33,8 +33,10 @@ export function planFeatureList(
   plan: Pick<Plan, 'max_clients' | 'max_users' | 'max_ai_calls_month' | 'features'> &
     Partial<Pick<Plan, 'max_documents_per_client'>>,
 ): string[] {
-  // PLA-03 (decisão D-03): sem "usuários" enquanto o módulo de equipe não existir.
   const items = [plan.max_clients == null ? 'Clientes ilimitados' : `Até ${plan.max_clients} clientes`];
+  // PLA-03 (decisão D-03): o módulo Equipe (N5) existe, então o plano volta a falar em usuários.
+  if (plan.max_users == null) items.push('Usuários ilimitados');
+  else items.push(plan.max_users === 1 ? '1 usuário' : `Até ${plan.max_users} usuários`);
   if (typeof plan.max_documents_per_client === 'number') {
     items.push(`Até ${plan.max_documents_per_client} documentos por cliente`);
   }

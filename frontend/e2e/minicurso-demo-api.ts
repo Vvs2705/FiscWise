@@ -412,6 +412,18 @@ export async function installDemoApi(context: BrowserContext): Promise<DemoApi> 
 
     // ── Plano e assinatura ──
     if (path === '/api/v1/subscription/plans') return json(route, DEMO_PLANS)
+    if (path === '/api/v1/equipe' && method === 'GET') {
+      return json(route, {
+        membros: [
+          { id: DEMO_USER.id, email: DEMO_USER.email, full_name: DEMO_USER.full_name, role: 'owner', papel: 'Dono', is_active: true, voce: true, created_at: '2026-01-05T12:00:00Z' },
+          { id: 'membro-exemplo', email: 'bruno@contabilidadeexemplo.com.br', full_name: 'Bruno (exemplo)', role: 'member', papel: 'Contador', is_active: true, voce: false, created_at: '2026-02-10T12:00:00Z' },
+        ],
+        convites: [
+          { id: 'convite-exemplo', email: 'carla@contabilidadeexemplo.com.br', full_name: 'Carla (exemplo)', role: 'member', papel: 'Contador', status: 'pending', expires_at: '2026-12-31T12:00:00Z', created_at: '2026-12-01T12:00:00Z' },
+        ],
+        usados: 2, convites_pendentes: 1, limite: 5, pode_gerenciar: true, pode_convidar_admin: true,
+      })
+    }
     if (path === '/api/v1/subscription/usage') {
       return json(route, {
         plan_slug: 'intermediario', plan_name: 'Intermediário',

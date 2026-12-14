@@ -27,7 +27,7 @@ from app.core.config import settings
 from app.core.security import create_access_token
 from app.domain.certificados import cofre
 from app.domain.certificados.models import CertificadoA1
-from app.models.user import UserRole
+from app.models.user import User, UserRole
 
 CNPJ_B = "09134865420327"
 
@@ -114,6 +114,18 @@ async def _recursos_de_b(http_b, client_b, test_db, tenant_b_id) -> dict[str, st
     ))
     await test_db.commit()
     ids["cert_id"] = str(cert_id)
+
+    # Equipe de B (Lote N5): um convite pendente e um contador.
+    ids["team_invite_id"] = _ok(http_b.post("/api/v1/equipe/convites", json={
+        "email": "convidado.b@exemplo.com", "role": "member",
+    }))["convite"]["id"]
+    membro_b = User(
+        id=uuid.uuid4(), email="contador.b@firma-b.com", hashed_password="x", full_name="Contador B",
+        tenant_id=tenant_b_id, role=UserRole.MEMBER, is_active=True,
+    )
+    test_db.add(membro_b)
+    await test_db.commit()
+    ids["team_member_id"] = str(membro_b.id)
     return ids
 
 
@@ -167,6 +179,9 @@ ESCRITAS = [
     ("POST", "/api/v1/certificados/{cert_id}/bloquear", {"motivo": "Invadido por A"}),
     ("POST", "/api/v1/certificados/{cert_id}/desbloquear", None),
     ("DELETE", "/api/v1/certificados/{cert_id}", None),
+    ("POST", "/api/v1/equipe/convites/{team_invite_id}/reenviar", None),
+    ("DELETE", "/api/v1/equipe/convites/{team_invite_id}", None),
+    ("DELETE", "/api/v1/equipe/membros/{team_member_id}", None),
 ]
 
 
@@ -203,6 +218,9 @@ async def test_escritorio_a_nao_alcanca_registros_de_b(
     )).scalar_one()
     await test_db.refresh(cert)
     assert cert.status == "valido"
+    equipe_b = dono_b.get("/api/v1/equipe").json()
+    assert [c["id"] for c in equipe_b["convites"]] == [ids["team_invite_id"]]
+    assert any(m["id"] == ids["team_member_id"] and m["is_active"] for m in equipe_b["membros"])
 
 
 async def test_emissor_de_a_nao_usa_certificado_de_b(

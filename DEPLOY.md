@@ -31,6 +31,14 @@ dentro do processo não serve. Com `SCHEDULER_MODE=external`:
 
 Em desenvolvimento e no `docker-compose`, o padrão continua `SCHEDULER_MODE=internal`.
 
+Aviso de certificado por e-mail (CER-03): a rotina `avisar_certificados_vencendo`
+roda todo dia às 08:00 de Brasília **dentro desse mesmo tick**, então não precisa
+de tarefa nova no Cloud Scheduler. Ela manda a cada escritório um resumo (ao dono
+e aos administradores) dos certificados do cofre A1 e dos vencimentos registrados
+que chegaram a 30 ou a 15 dias do fim, um aviso por marco. Só sai e-mail com o
+Resend ligado (`RESEND_ENABLED=true` e `RESEND_API_KEY`); sem ele a rotina loga
+`failed` e tenta de novo no dia seguinte. Código: `backend/app/services/aviso_certificados.py`.
+
 ## Fila de trabalho em segundo plano (`background_jobs`)
 
 Trabalho que não cabe na requisição (parse de documento, emissão de NFS-e) vai

@@ -181,7 +181,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
           </div>
           <div>
             <p className="text-sm font-semibold text-foreground">Assistente Fiscal IA</p>
-            <p className="text-xs text-muted-foreground">Powered by GPT-4o Mini</p>
+            <p className="text-xs text-muted-foreground">Respostas geradas por IA (OpenAI)</p>
           </div>
         </div>
         {quotaLabel && (

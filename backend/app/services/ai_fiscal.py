@@ -1,12 +1,13 @@
 """
 AI Fiscal Assistant Service for FiscWise - Feature #7
 
-Wraps OpenAI GPT-4o Mini for:
+Wraps OpenAI (modelo em settings.OPENAI_MODEL, padrão gpt-6-luna) for:
 1. Tax regime recommendation based on simulation data
 2. Conversational fiscal assistant chat
 
 Design decisions:
-- Uses GPT-4o Mini for cost efficiency (much cheaper than GPT-4o/GPT-4)
+- Modelo barato da OpenAI: gpt-6-luna (US$ 0,10 / 0,50 por 1M tokens). O
+  gpt-4o-mini, usado antes, sai do ar na API em 14/01/2027.
 - System prompt is Brazilian Portuguese, focused on fiscal/tax domain
 - Graceful degradation: if OPENAI_API_KEY is not set, skips AI and returns None
 - No streaming — simpler implementation for MVP
@@ -28,7 +29,10 @@ from app.services import rag_service
 logger = logging.getLogger(__name__)
 
 _OPENAI_API_URL = "https://api.openai.com/v1/chat/completions"
-_MODEL = "gpt-4o-mini"
+# Modelo de raciocínio: sem raciocínio extra (respostas curtas e diretas, sem
+# tokens escondidos consumindo o limite de saída). Ele não aceita max_tokens
+# nem temperature como os modelos antigos; o limite vai em max_completion_tokens.
+_REASONING_EFFORT = "none"
 _MAX_TOKENS_RECOMMENDATION = 600
 _MAX_TOKENS_CHAT = 800
 _MAX_TOKENS_DOCUMENT = 700
@@ -198,10 +202,10 @@ async def _call_openai(
         return None, None
 
     payload = {
-        "model": _MODEL,
+        "model": (settings.OPENAI_MODEL or "").strip() or "gpt-6-luna",
         "messages": _mask_messages(messages),
-        "max_tokens": max_tokens,
-        "temperature": 0.3,  # low temp for factual fiscal content
+        "max_completion_tokens": max_tokens,
+        "reasoning_effort": _REASONING_EFFORT,
     }
 
     try:
@@ -229,8 +233,11 @@ async def _call_openai(
             return None, None
 
         data = response.json()
-        content = data["choices"][0]["message"]["content"].strip()
+        content = (data["choices"][0]["message"].get("content") or "").strip()
         tokens_used = data.get("usage", {}).get("total_tokens")
+        if not content:
+            logger.warning("OpenAI API returned an empty answer")
+            return None, tokens_used
         return content, tokens_used
 
     except Exception as exc:

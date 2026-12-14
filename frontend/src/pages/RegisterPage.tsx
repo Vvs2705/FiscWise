@@ -179,6 +179,8 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsError, setTermsError] = useState('');
+  // E-mail que já tem conta (CAD-01): o passo 2 mostra o aviso com "Entrar".
+  const [emailEmUso, setEmailEmUso] = useState(false);
 
   // Accumulated form data across steps
   const [step1Data, setStep1Data] = useState<Step1Values | null>(null);
@@ -229,6 +231,16 @@ export function RegisterPage() {
     return true;
   }
 
+  /** E-mail já cadastrado (CAD-01): volta ao passo 2 e marca o campo e-mail. */
+  function voltarComEmailEmUso(error: unknown): boolean {
+    if (!axios.isAxiosError(error)) return false;
+    if (String(error.response?.headers?.['x-error-code'] ?? '') !== 'EMAIL_ALREADY_EXISTS') return false;
+    setStep(2);
+    setEmailEmUso(true);
+    setTimeout(() => form2.setError('owner_email', { type: 'server', message: 'Este e-mail já tem conta.' }), 0);
+    return true;
+  }
+
   async function handleFinish() {
     if (!step1Data) return;
     if (!termsAccepted) {
@@ -266,8 +278,10 @@ export function RegisterPage() {
         terms_accepted: true,
       });
     } catch (error) {
-      // O aviso geral já saiu (toast em useAuth); erro de documento volta ao campo.
-      voltarComErroDeDocumento(error);
+      // O aviso geral já saiu (toast em useAuth); erro de documento ou de
+      // e-mail já cadastrado volta ao campo certo.
+      if (voltarComErroDeDocumento(error)) return;
+      voltarComEmailEmUso(error);
     }
   }
 
@@ -441,8 +455,25 @@ export function RegisterPage() {
                 <FormField label="E-mail" htmlFor="owner_email" error={form2.formState.errors.owner_email?.message} required>
                   <div className="relative">
                     <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input id="owner_email" type="email" className="pl-9" placeholder="voce@seudominio.com" {...form2.register('owner_email')} />
+                    <Input
+                      id="owner_email"
+                      type="email"
+                      className="pl-9"
+                      placeholder="voce@seudominio.com"
+                      {...form2.register('owner_email', { onChange: () => setEmailEmUso(false) })}
+                    />
                   </div>
+                  {emailEmUso && (
+                    <p className="text-xs text-muted-foreground">
+                      <Link to="/login" className="font-medium text-primary underline-offset-2 hover:underline">
+                        Entrar
+                      </Link>{' '}
+                      ou{' '}
+                      <Link to="/esqueci-senha" className="font-medium text-primary underline-offset-2 hover:underline">
+                        recuperar a senha
+                      </Link>
+                    </p>
+                  )}
                 </FormField>
 
                 <FormField label="Telefone (opcional)" htmlFor="owner_phone" error={form2.formState.errors.owner_phone?.message}>

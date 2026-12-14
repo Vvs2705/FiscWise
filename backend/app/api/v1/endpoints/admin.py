@@ -1,9 +1,12 @@
-"""Admin endpoints for FiscWise — plan management and tenant operations.
+"""Rotas de admin do FiscWise: plano do escritório e operações da equipe.
 
-NOTE: Emergency enum-fix endpoints (fix-enum-case, fix-enum-case-raw) were
-removed in cleanup sprint 24/05/2026 — the underlying enum bug was fully
-resolved by migration 20260520_fix_enum_case and those endpoints were dead
-code with unnecessary attack surface.
+Desligadas por padrão. Para usar (ex.: ativar um Enterprise, DEPLOY.md seção
+"Ativar um contrato Enterprise"): ADMIN_EMERGENCY_TOKEN no Secret Manager e
+ADMIN_OPERATIONS_ALLOWED=true só pelo tempo da operação; depois, desligar.
+
+As rotas de correção de enum (fix-enum-case, fix-enum-case-raw) foram
+removidas em 24/05/2026: o problema foi resolvido pela migração
+20260520_fix_enum_case.
 """
 
 import os
@@ -12,6 +15,7 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status, Request
+from sqlalchemy import func
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel as PydanticBaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,18 +47,29 @@ async def verify_admin_token(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)
 ) -> str:
     if not ADMIN_OPERATIONS_ALLOWED:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin operations are disabled")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operações de admin desligadas nesta instalação.",
+        )
 
+    ip = _get_client_ip(request) if request else "desconhecido"
     if not credentials:
-        logger.warning(f"Admin endpoint called without Authorization from {_get_client_ip(request) if request else 'unknown'}")
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing Authorization header", headers={"WWW-Authenticate": "Bearer"})
+        logger.warning("Rota de admin chamada sem Authorization (ip %s)", ip)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Cabeçalho Authorization ausente.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     if not ADMIN_TOKEN:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Admin token not configured")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Token de admin não configurado.",
+        )
 
     if not hmac.compare_digest(credentials.credentials, ADMIN_TOKEN):
-        logger.warning(f"Invalid admin token from {_get_client_ip(request) if request else 'unknown'}")
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid admin token")
+        logger.warning("Token de admin inválido (ip %s)", ip)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token de admin inválido.")
 
     return credentials.credentials
 
@@ -66,6 +81,14 @@ async def verify_admin_token(
 class SetPlanRequest(PydanticBaseModel):
     email: str
     plan_slug: str  # "free" | "intermediario" | "premium" | "enterprise"
+
+
+async def _usuario_por_email(db: AsyncSession, email: str):
+    """Usuário pelo e-mail, sem diferenciar maiúsculas e espaços nas pontas."""
+    normalizado = (email or "").strip().lower()
+    return (
+        await db.execute(sa_select(UserModel).where(func.lower(UserModel.email) == normalizado))
+    ).scalars().first()
 
 
 def _cobranca_viva(sub) -> bool:
@@ -129,14 +152,14 @@ async def _ativar_contrato_enterprise(db: AsyncSession, tenant: Tenant) -> None:
     tenant.subscription_status = SubscriptionStatus.ACTIVE
 
 
-@router.post("/set-plan-by-email", summary="Admin: Update tenant plan by user email")
+@router.post("/set-plan-by-email", summary="Admin: troca o plano do escritório pelo e-mail de um usuário")
 async def set_plan_by_email(
     body: SetPlanRequest,
     request: Request,
     token: str = Depends(verify_admin_token),
     db: AsyncSession = Depends(get_db),
 ):
-    """Update the plan_slug of the tenant associated with the given email.
+    """Troca o plan_slug do escritório do usuário com este e-mail.
 
     Enterprise é fechado por contrato (sem checkout): além do plan_slug, a
     assinatura do escritório passa a "active" com cobrança "manual" no plano
@@ -147,18 +170,17 @@ async def set_plan_by_email(
     if body.plan_slug not in VALID_PLANS:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Invalid plan_slug '{body.plan_slug}'. Valid values: {sorted(VALID_PLANS)}",
+            detail=f"plan_slug inválido: '{body.plan_slug}'. Valores aceitos: {sorted(VALID_PLANS)}",
         )
 
-    user_result = await db.execute(sa_select(UserModel).where(UserModel.email == body.email))
-    user = user_result.scalar_one_or_none()
+    user = await _usuario_por_email(db, body.email)
     if not user:
-        raise HTTPException(status_code=404, detail=f"No user found with email '{body.email}'")
+        raise HTTPException(status_code=404, detail="Nenhum usuário com este e-mail.")
 
     tenant_result = await db.execute(sa_select(Tenant).where(Tenant.id == user.tenant_id))
     tenant = tenant_result.scalar_one_or_none()
     if not tenant:
-        raise HTTPException(status_code=404, detail=f"No tenant found for user '{body.email}'")
+        raise HTTPException(status_code=404, detail="Nenhum escritório para este usuário.")
 
     if body.plan_slug == "enterprise":
         await _ativar_contrato_enterprise(db, tenant)
@@ -168,11 +190,14 @@ async def set_plan_by_email(
     await db.commit()
     await db.refresh(tenant)
 
-    logger.info(f"[ADMIN] plan_slug updated for {body.email}: {old_plan!r} -> {body.plan_slug!r} from {_get_client_ip(request)}")
+    logger.info(
+        "[ADMIN] plano do escritório %s trocado: %r -> %r (ip %s)",
+        tenant.id, old_plan, body.plan_slug, _get_client_ip(request),
+    )
 
     return {
         "status": "updated",
-        "email": body.email,
+        "email": user.email,
         "tenant_id": str(tenant.id),
         "old_plan": old_plan,
         "new_plan": tenant.plan_slug,
@@ -193,26 +218,25 @@ async def invalidate_catalog_cache(
     return {"status": "invalidated", "caches": ["plans", "obligation_rules"]}
 
 
-@router.get("/tenant-by-email", summary="Admin: Get tenant info by user email")
+@router.get("/tenant-by-email", summary="Admin: dados do escritório pelo e-mail de um usuário")
 async def get_tenant_by_email(
     email: str,
     request: Request,
     token: str = Depends(verify_admin_token),
     db: AsyncSession = Depends(get_db),
 ):
-    """Fetch tenant info (including plan_slug) for a given user email."""
-    user_result = await db.execute(sa_select(UserModel).where(UserModel.email == email))
-    user = user_result.scalar_one_or_none()
+    """Dados do escritório (inclusive o plan_slug) do usuário com este e-mail."""
+    user = await _usuario_por_email(db, email)
     if not user:
-        raise HTTPException(status_code=404, detail=f"No user found with email '{email}'")
+        raise HTTPException(status_code=404, detail="Nenhum usuário com este e-mail.")
 
     tenant_result = await db.execute(sa_select(Tenant).where(Tenant.id == user.tenant_id))
     tenant = tenant_result.scalar_one_or_none()
     if not tenant:
-        raise HTTPException(status_code=404, detail=f"No tenant found for user '{email}'")
+        raise HTTPException(status_code=404, detail="Nenhum escritório para este usuário.")
 
     return {
-        "email": email,
+        "email": user.email,
         "tenant_id": str(tenant.id),
         "tenant_name": tenant.name,
         "plan_slug": tenant.plan_slug,

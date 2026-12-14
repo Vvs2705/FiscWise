@@ -13,21 +13,21 @@ Plan slugs (stored in tenants.plan_slug):
 Feature matrix:
   Calculator basic simulations  → all plans
   AI recommendations            → intermediario + premium
-  Chat assistant                → intermediario (20/month) + premium (unlimited)
+  Chat assistant                → intermediario+ (saldo de plans.max_ai_calls_month)
   PDF export                    → premium only
   Fiscal benefits listing       → premium only
 
-Superuser override:
-  Emails listed in TEST_SUPERUSER_EMAILS always receive PREMIUM access
-  regardless of the plan stored in the database. Intended for explicit
-  operator-controlled test/admin accounts only.
+Superuser override (SEC-M1):
+  E-mails em TEST_SUPERUSER_EMAILS recebem PREMIUM só FORA de produção
+  (ENVIRONMENT != "production"). Em produção a conta da equipe usa contrato
+  manual (admin set-plan-by-email), nunca o e-mail.
 """
 
 from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import HTTPException, status
@@ -48,16 +48,64 @@ _SUPERUSER_EMAILS: frozenset[str] = frozenset(
 )
 
 
+def _superusuario_ativo() -> bool:
+    """SEC-M1: o atalho por e-mail não existe em produção.
+
+    Quem se cadastrasse com um e-mail da lista ganharia Premium sem pagar.
+    """
+    from app.core.config import settings
+
+    return str(getattr(settings, "ENVIRONMENT", "production") or "production").strip().lower() != "production"
+
+
 def resolve_plan(plan_slug: Optional[str], user_email: Optional[str] = None) -> Optional[str]:
     """
-    Resolve the effective plan for a user.
+    Plano efetivo do usuário.
 
-    If the user's email is in _SUPERUSER_EMAILS, always returns PREMIUM.
-    Otherwise returns plan_slug as stored in the database.
+    Fora de produção, e-mail em _SUPERUSER_EMAILS (comparado em minúsculas)
+    recebe PREMIUM. Em produção vale sempre o plano gravado.
     """
-    if user_email and user_email.lower() in _SUPERUSER_EMAILS:
+    if (
+        user_email
+        and _SUPERUSER_EMAILS
+        and user_email.strip().lower() in _SUPERUSER_EMAILS
+        and _superusuario_ativo()
+    ):
         return PLAN_PREMIUM
     return plan_slug
+
+
+# SEC-M3: o mensal recorrente só vale enquanto o período pago não acabou. A
+# tolerância cobre as novas tentativas de cobrança do Mercado Pago no cartão;
+# quando a cobrança do mês é aprovada, o período é estendido e o acesso volta.
+TOLERANCIA_MENSAL_DIAS = 7
+
+
+def _aware(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is not None and dt.tzinfo is None:  # SQLite devolve datetimes naive
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+def _periodo_pago_vencido(subscription: object) -> bool:
+    """Assinatura do Mercado Pago com o período pago encerrado.
+
+    - Pré-pago (trimestral/semestral/anual): vence no fim do período.
+    - Mensal: vence no fim do período + TOLERANCIA_MENSAL_DIAS (inclui past_due).
+    Contrato manual (Enterprise) e assinatura sem data de fim nunca vencem aqui.
+    """
+    if getattr(subscription, "billing_provider", None) != "mercadopago":
+        return False
+    sub_status = getattr(subscription, "status", None)
+    if sub_status not in ("active", "past_due"):
+        return False
+    period_end = _aware(getattr(subscription, "current_period_end", None))
+    if period_end is None:
+        return False
+    agora = datetime.now(timezone.utc)
+    if (getattr(subscription, "billing_cycle", None) or "mensal") == "mensal":
+        return period_end + timedelta(days=TOLERANCIA_MENSAL_DIAS) <= agora
+    return period_end <= agora
 
 
 def effective_plan_slug(tenant: object, subscription: object = None) -> Optional[str]:
@@ -68,7 +116,9 @@ def effective_plan_slug(tenant: object, subscription: object = None) -> Optional
       - subscription.status ∈ {suspended, cancelled}; OU
       - subscription.status == trialing E trial_ends_at já passou; OU
       - o dono cancelou (cancelled_at) e o período pago já terminou; OU
-      - ciclo pré-pago do Mercado Pago (não mensal) com o período vencido.
+      - ciclo pré-pago do Mercado Pago (não mensal) com o período vencido; OU
+      - mensal do Mercado Pago (ativo ou past_due) com o período vencido há
+        mais de TOLERANCIA_MENSAL_DIAS.
 
     Tenants SEM linha em tenant_subscriptions (legado) mantêm o plan_slug
     gravado — nunca degradam. Se `subscription` não for passada, é lida de
@@ -94,20 +144,8 @@ def effective_plan_slug(tenant: object, subscription: object = None) -> Optional
         if period_end <= datetime.now(timezone.utc):
             return PLAN_FREE
 
-    # Ciclo pré-pago (trimestral/semestral/anual, pagamento único): acabou o
-    # período, volta para o Gratuito até pagar de novo. O mensal recorrente não
-    # entra aqui: quem encerra é o Mercado Pago (preapproval cancelado → suspenso).
-    if (
-        sub_status == "active"
-        and getattr(subscription, "billing_provider", None) == "mercadopago"
-        and (getattr(subscription, "billing_cycle", None) or "mensal") != "mensal"
-    ):
-        period_end = getattr(subscription, "current_period_end", None)
-        if period_end is not None:
-            if period_end.tzinfo is None:
-                period_end = period_end.replace(tzinfo=timezone.utc)
-            if period_end <= datetime.now(timezone.utc):
-                return PLAN_FREE
+    if _periodo_pago_vencido(subscription):
+        return PLAN_FREE
 
     if sub_status == "trialing":
         trial_ends_at = getattr(subscription, "trial_ends_at", None)
@@ -163,6 +201,29 @@ def acesso_expirado(tenant: object, user_email: Optional[str] = None) -> bool:
     return _rank(resolve_tenant_plan(tenant, user_email)) == 0
 
 
+# PLA-05: por que a conta ficou só leitura (texto da faixa e do 402).
+MOTIVO_TESTE_ENCERRADO = "teste_encerrado"
+MOTIVO_PAGAMENTO_EM_ATRASO = "pagamento_em_atraso"
+MOTIVO_ASSINATURA_SUSPENSA = "assinatura_suspensa"
+MOTIVO_PERIODO_ENCERRADO = "periodo_encerrado"
+
+
+def motivo_bloqueio(tenant: object, user_email: Optional[str] = None) -> Optional[str]:
+    """Causa do só leitura, ou None quando a conta não está bloqueada."""
+    if not acesso_expirado(tenant, user_email):
+        return None
+    sub = getattr(tenant, "subscription", None)
+    sub_status = getattr(sub, "status", None)
+    if sub_status == "trialing":
+        return MOTIVO_TESTE_ENCERRADO
+    if sub_status == "past_due":
+        return MOTIVO_PAGAMENTO_EM_ATRASO
+    if sub_status == "suspended":
+        return MOTIVO_ASSINATURA_SUSPENSA
+    # cancelada, cancelamento com período encerrado ou período pago vencido.
+    return MOTIVO_PERIODO_ENCERRADO
+
+
 def info_teste(tenant: object, user_email: Optional[str] = None) -> dict:
     """Situação do teste grátis para a tela (faixa de dias restantes)."""
     sub = getattr(tenant, "subscription", None) if tenant is not None else None
@@ -186,6 +247,7 @@ def info_teste(tenant: object, user_email: Optional[str] = None) -> dict:
         "trial_ends_at": fim.isoformat() if fim is not None else None,
         "trial_dias_restantes": dias,
         "acesso_expirado": expirado,
+        "motivo_bloqueio": motivo_bloqueio(tenant, user_email) if expirado else None,
     }
 
 
@@ -207,15 +269,11 @@ _PLAN_RANK: dict[Optional[str], int] = {
     PLAN_INTERMEDIARIO: 1,
     PLAN_PREMIUM: 2,
     PLAN_ENTERPRISE: 3,
-}
-
-# Monthly chat message quota per plan (None = unlimited)
-_CHAT_QUOTA: dict[Optional[str], Optional[int]] = {
-    None: 0,
-    PLAN_FREE: 0,
-    PLAN_INTERMEDIARIO: 20,
-    PLAN_PREMIUM: None,
-    PLAN_ENTERPRISE: None,
+    # PLA-01: planos anuais antigos (desativados, k5e378d05cg2). Escritório que
+    # ainda tenha um desses slugs gravados mantém o nível do plano; sem estas
+    # linhas o slug caía no rank 0 e a conta virava só leitura.
+    "intermediario_anual": 1,
+    "premium_anual": 2,
 }
 
 
@@ -282,40 +340,88 @@ async def check_chat_quota(
     plan_slug: Optional[str],
     db: AsyncSession,
 ) -> tuple[bool, Optional[int]]:
+    """Saldo de IA do mês para o chat e os resumos por IA.
+
+    SEC-M4 + IA-01: uma fonte só, plans.max_ai_calls_month do plano informado
+    (None = sem limite, 0 = sem IA). Chat, leitura de documentos e análises da
+    calculadora gastam o mesmo saldo (count_ai_calls_this_month).
+
+    Devolve (tem_saldo, restante); restante None = sem limite. Falha fechada:
+    sem conseguir conferir, 503 PLANO_INDISPONIVEL.
     """
-    Check whether a tenant has remaining chat quota for the current month.
-
-    Returns (has_quota: bool, remaining: Optional[int]).
-    remaining is None when the plan has unlimited quota.
-    """
-    quota = _CHAT_QUOTA.get(plan_slug, 0)
-
-    if quota == 0:
-        # FREE plan — no chat access at all
-        return False, 0
-
-    if quota is None:
-        # PREMIUM plan — unlimited
-        return True, None
-
-    # INTERMEDIARIO plan — count messages sent this calendar month
-    from app.models.calculator import FiscalAssistantMessage, AssistantRole
-
-    now = datetime.now(timezone.utc)
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-    result = await db.execute(
-        select(func.count())
-        .select_from(FiscalAssistantMessage)
-        .where(
-            FiscalAssistantMessage.tenant_id == tenant_id,
-            FiscalAssistantMessage.role == AssistantRole.USER,
-            FiscalAssistantMessage.created_at >= month_start,
-        )
-    )
-    used = int(result.scalar_one() or 0)
-    remaining = max(quota - used, 0)
+    try:
+        plan = await _plan_row_by_slug(db, plan_slug)
+        if plan is None:
+            # Instalação sem catálogo de planos: não há limite configurado
+            # (mesma regra dos demais limites); o require_plan já barrou o Gratuito.
+            return True, None
+        limit = getattr(plan, "max_ai_calls_month", None)
+        if limit is None:
+            return True, None
+        if limit <= 0:
+            return False, 0
+        await _travar_escritorio(db, tenant_id, "ia")
+        used = await count_ai_calls_this_month(db, tenant_id)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Checagem da cota de IA falhou (tenant %s)", tenant_id)
+        raise _plan_unavailable() from exc
+    remaining = max(limit - used, 0)
     return remaining > 0, remaining
+
+
+async def _plan_row_by_slug(db: AsyncSession, plan_slug: Optional[str]):
+    """Linha do catálogo do plano; slug sem linha usa a do Gratuito."""
+    from app.services.catalog_cache import get_plan_by_slug
+
+    slug = plan_slug or PLAN_FREE
+    plan = await get_plan_by_slug(db, slug)
+    if plan is None and slug != PLAN_FREE:
+        plan = await get_plan_by_slug(db, PLAN_FREE)
+    return plan
+
+
+def ai_quota_exhausted_detail(plan_name: Optional[str], limit: Optional[int]) -> str:
+    """Mensagem do 429 quando o saldo de IA do mês acabou."""
+    nome = plan_name or "atual"
+    if not limit:
+        return f"Os usos de IA não fazem parte do plano {nome}. Veja os planos para liberar."
+    return (
+        f"Você já usou os {limit} usos de IA do mês no plano {nome} "
+        "(chat e leitura de documentos contam juntos). Veja os planos para ter mais."
+    )
+
+
+async def ai_quota_status(db: AsyncSession, tenant_id, plan_slug: Optional[str]):
+    """(tem_saldo, restante, nome do plano, limite) para montar respostas e erros."""
+    has_quota, remaining = await check_chat_quota(tenant_id, plan_slug, db)
+    try:
+        plan = await _plan_row_by_slug(db, plan_slug)
+    except Exception:  # só o nome para a mensagem
+        plan = None
+    return has_quota, remaining, getattr(plan, "name", None), getattr(plan, "max_ai_calls_month", None)
+
+
+async def _travar_escritorio(db: AsyncSession, tenant_id, recurso: str) -> None:
+    """SEC-B7: trava por escritório até o fim da transação antes de contar.
+
+    Duas requisições simultâneas do mesmo escritório contavam o mesmo saldo e
+    as duas passavam do limite. No Postgres, pg_advisory_xact_lock serializa a
+    conferência; em outros bancos (SQLite dos testes) não há o que travar.
+    """
+    try:
+        dialeto = db.get_bind().dialect.name
+    except Exception:
+        return
+    if dialeto != "postgresql":
+        return
+    from sqlalchemy import text
+
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext(:chave))"),
+        {"chave": f"fiscwise:{recurso}:{tenant_id}"},
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -394,6 +500,7 @@ async def ensure_can_add_client(db: AsyncSession, tenant_id, user_email: Optiona
         limit = getattr(plan, "max_clients", None)
         if limit is None:
             return
+        await _travar_escritorio(db, tenant_id, "clientes")
         used = int(
             await db.scalar(
                 select(func.count()).select_from(AccountingClient).where(
@@ -445,6 +552,7 @@ async def ensure_can_add_team_member(db: AsyncSession, tenant_id, user_email: Op
         limit = getattr(plan, "max_users", None)
         if limit is None:
             return
+        await _travar_escritorio(db, tenant_id, "usuarios")
         used = await count_team_members(db, tenant_id)
     except Exception as exc:
         logger.exception("Checagem do limite de usuários falhou (tenant %s)", tenant_id)
@@ -468,6 +576,7 @@ async def ensure_can_add_document(
         limit = getattr(plan, "max_documents_per_client", None)
         if limit is None:
             return
+        await _travar_escritorio(db, tenant_id, "documentos")
         used = int(
             await db.scalar(
                 select(func.count()).select_from(ClientDocument).where(
@@ -515,9 +624,8 @@ async def ensure_feature(
 
 # ---------------------------------------------------------------------------
 # Uso de IA no mês = mensagens ao assistente (inclui resumos por IA) +
-# documentos classificados por IA. Mesmo saldo de plans.max_ai_calls_month.
-# O chat continua contando só as mensagens (o plano promete "N mensagens/mês");
-# a classificação automática usa o que sobra do saldo do mês.
+# documentos classificados por IA + análises por IA da calculadora. Um saldo
+# só: plans.max_ai_calls_month (SEC-M4 + IA-01, decisão D-05: contam juntos).
 # ---------------------------------------------------------------------------
 
 
@@ -527,7 +635,7 @@ def _month_start() -> datetime:
 
 
 async def count_ai_calls_this_month(db: AsyncSession, tenant_id) -> int:
-    from app.models.calculator import AssistantRole, FiscalAssistantMessage
+    from app.models.calculator import AssistantRole, CalculatorSimulation, FiscalAssistantMessage
     from app.models.operations import ClientDocument
 
     start = _month_start()
@@ -544,7 +652,15 @@ async def count_ai_calls_this_month(db: AsyncSession, tenant_id) -> int:
             ClientDocument.ai_classified_at >= start,
         )
     )
-    return int(chat or 0) + int(docs or 0)
+    # SEC-M4: análise por IA das simulações da calculadora também gasta o saldo.
+    simulacoes = await db.scalar(
+        select(func.count()).select_from(CalculatorSimulation).where(
+            CalculatorSimulation.tenant_id == tenant_id,
+            CalculatorSimulation.ai_recommendation.is_not(None),
+            CalculatorSimulation.created_at >= start,
+        )
+    )
+    return int(chat or 0) + int(docs or 0) + int(simulacoes or 0)
 
 
 async def ai_classification_allowed(db: AsyncSession, tenant_id) -> tuple[bool, Optional[str]]:
@@ -563,6 +679,7 @@ async def ai_classification_allowed(db: AsyncSession, tenant_id) -> tuple[bool, 
             return False, (
                 f"A classificação por IA não faz parte do plano {_plan_label(plan)}. {_UPGRADE_HINT}"
             )
+        await _travar_escritorio(db, tenant_id, "ia")
         used = await count_ai_calls_this_month(db, tenant_id)
     except Exception:
         logger.exception("Checagem da cota de IA falhou (tenant %s)", tenant_id)
@@ -573,3 +690,42 @@ async def ai_classification_allowed(db: AsyncSession, tenant_id) -> tuple[bool, 
             f"{_UPGRADE_HINT}"
         )
     return True, None
+
+
+# ---------------------------------------------------------------------------
+# SEC-B10: o portal do cliente segue o plano do escritório.
+# O usuário do portal (role client) não passa por ensure_acesso_ativo; sem
+# esta checagem ele enviava documentos com a conta do escritório vencida ou
+# num plano sem o portal.
+# ---------------------------------------------------------------------------
+
+
+async def ensure_portal_do_escritorio(db: AsyncSession, tenant_id) -> None:
+    """402 ACESSO_EXPIRADO com a conta vencida; 403 sem o portal no plano."""
+    from app.core.deps import ACESSO_EXPIRADO_CODE
+    from app.models.tenant import Tenant
+
+    try:
+        tenant = await db.scalar(select(Tenant).where(Tenant.id == tenant_id))
+    except Exception as exc:
+        logger.exception("Checagem do portal falhou (tenant %s)", tenant_id)
+        raise _plan_unavailable() from exc
+    if acesso_expirado(tenant):
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=(
+                "O portal do seu escritório contábil está temporariamente indisponível para "
+                "envios. Fale com o seu escritório."
+            ),
+            headers={"X-Error-Code": ACESSO_EXPIRADO_CODE},
+        )
+    await ensure_feature(db, tenant_id, FEATURE_PORTAL_CLIENTE)
+
+
+async def portal_liberado(db: AsyncSession, tenant_id) -> bool:
+    """Mesma regra, sem erro (pedido público de link: a resposta não muda)."""
+    try:
+        await ensure_portal_do_escritorio(db, tenant_id)
+    except HTTPException:
+        return False
+    return True

@@ -15,10 +15,13 @@ Two-Factor Authentication (2FA) setup and verification.
 import io
 import uuid
 import base64
+import hashlib
+import hmac
 import logging
 import secrets
 import string
 from datetime import datetime, timezone, timedelta
+from functools import lru_cache
 
 import pyotp
 import qrcode
@@ -27,9 +30,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from fastapi.security import OAuth2PasswordRequestForm
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
+from jose import jwt
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, Union
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import campo_cifrado
@@ -47,12 +51,19 @@ from app.core.security import (
     decode_password_reset_token,
     password_reset_token_matches_user,
 )
-from app.core.auth_rate_limiter import _redis as _otp_redis, auth_rate_limiter, get_client_ip
+from app.core.auth_rate_limiter import (
+    _redis as _otp_redis,
+    auth_rate_limiter,
+    get_client_ip,
+    login_email_key,
+)
+from app.core.validators import somente_digitos, validate_cpf_or_cnpj
 from app.models.tenant import Tenant
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.token import AuthResponse, UserInfo
 from app.services.audit import log_audit_event
 from app.services.email_service import (
+    _base_layout,
     email_delivery_available,
     render_otp_email,
     render_password_reset_email,
@@ -132,6 +143,137 @@ async def _send_login_otp_or_503(user: User) -> None:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=_EMAIL_2FA_SEND_FAILED,
         )
+
+
+_RESEND_QUOTA_MAX = 3
+_RESEND_QUOTA_MINUTES = 10
+_RESEND_QUOTA_DETAIL = "Muitos códigos enviados. Aguarde {min} minuto(s) e tente de novo."
+
+
+def _cota_envio_codigo(user: User) -> None:
+    """SEC-B3: no máximo 3 códigos por e-mail a cada 10 min por usuário
+    (reenvio no login e pedido de código para desligar o 2FA)."""
+    auth_rate_limiter.hit_quota(
+        f"send-otp:{user.id}", _RESEND_QUOTA_MAX, _RESEND_QUOTA_MINUTES, _RESEND_QUOTA_DETAIL
+    )
+
+
+@lru_cache(maxsize=1)
+def _hash_ficticio() -> str:
+    """Hash bcrypt fixo para o login de e-mail inexistente gastar o mesmo tempo
+    que o de e-mail existente (SEC-B1: o tempo não denuncia a conta)."""
+    return get_password_hash(secrets.token_urlsafe(24))
+
+
+async def _totp_aceito(db: AsyncSession, user: User, secret: str, code: str) -> bool:
+    """Confere o código TOTP (janela de ±1 período) e consome o período (SEC-B2).
+
+    O mesmo código (ou um de período já usado) não entra de novo: o UPDATE
+    condicional garante isso mesmo com duas requisições ao mesmo tempo.
+    """
+    totp = pyotp.TOTP(secret)
+    agora = totp.timecode(datetime.now(timezone.utc))
+    ultimo = getattr(user, "totp_last_period", None)
+    for periodo in (agora - 1, agora, agora + 1):
+        if ultimo is not None and periodo <= ultimo:
+            continue
+        if not secrets.compare_digest(totp.generate_otp(periodo), code):
+            continue
+        resultado = await db.execute(
+            update(User)
+            .where(
+                User.id == user.id,
+                or_(User.totp_last_period.is_(None), User.totp_last_period < periodo),
+            )
+            .values(totp_last_period=periodo)
+            .execution_options(synchronize_session=False)
+        )
+        if resultado.rowcount != 1:
+            return False
+        user.totp_last_period = periodo
+        await db.commit()
+        return True
+    return False
+
+
+# ─── Confirmação de e-mail (SEC-M5) ───────────────────────────────────────────
+#
+# Token: JWT de 3 dias, propósito único, com a impressão do e-mail (HMAC): se o
+# e-mail da conta mudar, o link antigo não confirma o novo. Confirmar é
+# idempotente. Também confirmam o e-mail: Google com e-mail verificado e link do
+# portal (provam acesso à caixa de entrada). A redefinição de senha NÃO confirma:
+# o token dela também sai no login com senha expirada, sem passar pelo e-mail.
+
+EMAIL_VERIFY_PURPOSE = "email_verify"
+EMAIL_VERIFY_EXPIRE_DAYS = 3
+# Liga o envio automático do e-mail de confirmação no cadastro por senha.
+# Desligado até o site ter a página /confirmar-email (o link cairia num 404);
+# o reenvio manual (/auth/verify-email/resend) e a confirmação já funcionam.
+ENVIAR_CONFIRMACAO_NO_CADASTRO = False
+
+
+def _email_fingerprint(email: str) -> str:
+    return hmac.new(
+        settings.JWT_SECRET_KEY.encode("utf-8"),
+        (email or "").strip().lower().encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:32]
+
+
+def create_email_verification_token(user_id: str, email: str) -> str:
+    issued_at = datetime.now(timezone.utc)
+    payload = {
+        "sub": user_id,
+        "purpose": EMAIL_VERIFY_PURPOSE,
+        "em": _email_fingerprint(email),
+        "exp": issued_at + timedelta(days=EMAIL_VERIFY_EXPIRE_DAYS),
+        "iat": issued_at,
+    }
+    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
+def _decode_email_verification_token(token: str) -> Optional[dict]:
+    try:
+        payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+    except Exception:
+        return None
+    if payload.get("purpose") != EMAIL_VERIFY_PURPOSE or not payload.get("sub") or not payload.get("em"):
+        return None
+    return payload
+
+
+def _render_email_verification(link: str) -> str:
+    return _base_layout(f"""\
+<h1 style="margin:0 0 12px 0;font-size:18px;">Confirme o seu e-mail</h1>
+<p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;">
+  Clique no botão abaixo para confirmar que este e-mail é seu. O link vale por
+  {EMAIL_VERIFY_EXPIRE_DAYS} dias.
+</p>
+<div style="text-align:center;margin:0 0 20px 0;">
+  <a href="{link}" style="display:inline-block;background-color:#0f766e;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 24px;border-radius:8px;">Confirmar e-mail</a>
+</div>
+<p style="margin:0;font-size:13px;line-height:1.6;">
+  Se você não criou uma conta no FiscWise, ignore este e-mail.
+</p>""")
+
+
+async def enviar_confirmacao_email(user_id: str, email: str) -> bool:
+    """Envia o link de confirmação (usado no cadastro, em background, e no reenvio)."""
+    token = create_email_verification_token(user_id, email)
+    link = f"{settings.APP_URL.rstrip('/')}/confirmar-email?token={token}"
+    sent = await send_email(
+        to=email,
+        subject="Confirme o seu e-mail — FiscWise",
+        html=_render_email_verification(link),
+    )
+    if not sent:
+        logger.warning("E-mail de confirmação NÃO enviado (user=%s)", user_id)
+    return sent
+
+
+def _marcar_email_confirmado(user: User) -> None:
+    if getattr(user, "email_verified_at", None) is None:
+        user.email_verified_at = datetime.now(timezone.utc)
 
 
 def _build_auth_response(user: User, tenant_id: str) -> AuthResponse:
@@ -229,6 +371,22 @@ def _segredo_totp(user: User) -> Optional[str]:
         return None
 
 
+async def _mfa_challenge(user: User) -> "MfaChallengeResponse":
+    method = getattr(user, "two_factor_method", "totp")
+    if method == "email":
+        await _send_login_otp_or_503(user)
+    return MfaChallengeResponse(
+        status="requires_2fa",
+        mfa_token=create_mfa_token(user_id=str(user.id)),
+        two_factor_method=method,
+        message=(
+            "Código enviado para seu e-mail."
+            if method == "email"
+            else "Abra o app autenticador e insira o código de 6 dígitos."
+        ),
+    )
+
+
 @router.post(
     "/login",
     summary="User Login",
@@ -246,15 +404,27 @@ async def login(
     Se 2FA ativo, retorna MfaChallengeResponse em vez do JWT definitivo.
     """
     client_ip = get_client_ip(request)
+    email = (form_data.username or "").strip().lower()
+    email_key = login_email_key(email)
 
-    # ── Rate limit check (IP) ───────────────────────────────────────────
+    # ── Rate limit: por IP e por e-mail-alvo (SEC-A4) ───────────────────
+    # O limite por e-mail vale somado entre IPs (botnet não testa senhas de
+    # uma conta à vontade) e conta também e-mail inexistente.
     auth_rate_limiter.check_login_ip(client_ip)
-    result = await db.execute(select(User).where(User.email == form_data.username))
+    auth_rate_limiter.check_login_ip(email_key)
+
+    def _registrar_falha() -> None:
+        auth_rate_limiter.record_login_failure(client_ip)
+        auth_rate_limiter.record_login_failure(email_key)
+
+    result = await db.execute(select(User).where(func.lower(User.email) == email))
     users = result.scalars().all()
 
     if len(users) != 1:
-        # Conta falha mesmo para emails inexistentes (evita user enumeration)
-        auth_rate_limiter.record_login_failure(client_ip)
+        # SEC-B1: bcrypt roda também aqui, para o tempo de resposta não
+        # denunciar se o e-mail tem conta. Conta como falha (evita enumeração).
+        verify_password(form_data.password, _hash_ficticio())
+        _registrar_falha()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="E-mail ou senha incorretos",
@@ -264,7 +434,7 @@ async def login(
     user = users[0]
 
     if not verify_password(form_data.password, user.hashed_password):
-        auth_rate_limiter.record_login_failure(client_ip)
+        _registrar_falha()
         await log_audit_event(
             db=db,
             tenant_id=user.tenant_id,
@@ -287,34 +457,21 @@ async def login(
             detail="Conta inativa. Entre em contato com o suporte.",
         )
 
+    # Senha certa: zera só o contador do e-mail-alvo. O do IP NÃO zera
+    # (SEC-A4): com uma conta própria, o atacante zerava o IP a cada 9
+    # tentativas e testava senhas alheias sem fim.
+    auth_rate_limiter.record_login_success(email_key)
+
+    # ── 2FA gate (antes da senha expirada: SEC-M7) ───────────────────────────
+    # Com 2FA, o token de troca de senha só sai depois do código.
+    if getattr(user, "two_factor_enabled", False):
+        return await _mfa_challenge(user)
+
     # ── Senha expirada: troca obrigatória antes de qualquer acesso ────────────
     if getattr(user, "password_expired", False):
-        auth_rate_limiter.record_login_success(client_ip)
         return _password_expired_response(user)
 
-    # ── 2FA gate ──────────────────────────────────────────────────────────────
-    if getattr(user, "two_factor_enabled", False):
-        method = getattr(user, "two_factor_method", "totp")
-
-        # For email OTP, generate and send the code now
-        if method == "email":
-            await _send_login_otp_or_503(user)
-
-        mfa_token = create_mfa_token(user_id=str(user.id))
-        return MfaChallengeResponse(
-            status="requires_2fa",
-            mfa_token=mfa_token,
-            two_factor_method=method,
-            message=(
-                "Código enviado para seu e-mail."
-                if method == "email"
-                else "Abra o app autenticador e insira o código de 6 dígitos."
-            ),
-        )
-
     # ── Normal login ───────────────────────────────────────────
-    # Login bem-sucedido — reseta contador de falhas
-    auth_rate_limiter.record_login_success(client_ip)
     await log_audit_event(
         db=db,
         tenant_id=user.tenant_id,
@@ -347,7 +504,7 @@ async def resend_2fa_code(
     """
     Re-generate and re-send the email OTP for users whose 2FA method is 'email'.
     Only valid for the email OTP method; TOTP codes are generated by authenticator apps.
-    Rate limiting is handled by the existing auth rate limiter at the route level.
+    Limite: 3 envios por usuário a cada 10 min (SEC-B3).
     """
     from app.core.security import verify_mfa_token
 
@@ -370,6 +527,7 @@ async def resend_2fa_code(
             detail="Reenvio de código não disponível para autenticação por app TOTP.",
         )
 
+    _cota_envio_codigo(user)
     otp_code = _generate_email_otp(str(user.id))
     sent = await send_email(
         to=user.email,
@@ -386,12 +544,16 @@ async def resend_2fa_code(
 
 # ─── Verify 2FA ───────────────────────────────────────────────────────────────
 
-@router.post("/login/verify-2fa", response_model=AuthResponse, summary="Complete 2FA Login")
+@router.post(
+    "/login/verify-2fa",
+    response_model=Union[AuthResponse, PasswordExpiredResponse],
+    summary="Complete 2FA Login",
+)
 async def verify_2fa(
     body: Verify2FARequest,
     request: Request,
     db: AsyncSession = Depends(get_db),
-) -> AuthResponse:
+) -> Union[AuthResponse, PasswordExpiredResponse]:
     """
     Segundo passo do fluxo de login 2FA.
 
@@ -425,8 +587,7 @@ async def verify_2fa(
         secret = _segredo_totp(user)
         if not secret:
             raise HTTPException(status_code=400, detail="2FA TOTP não configurado corretamente")
-        totp = pyotp.TOTP(secret)
-        if not totp.verify(otp_code, valid_window=1):
+        if not await _totp_aceito(db, user, secret, otp_code):
             auth_rate_limiter.record_otp_failure(user_id)
             remaining = auth_rate_limiter.get_otp_remaining_attempts(user_id)
             detail = "Código inválido. Verifique o app autenticador e tente novamente."
@@ -473,6 +634,9 @@ async def verify_2fa(
         ip_address=request.client.host if request and request.client else None,
         user_agent=request.headers.get("User-Agent") if request else None,
     )
+    # SEC-M7: senha expirada só recebe o token de troca depois do código.
+    if getattr(user, "password_expired", False):
+        return _password_expired_response(user)
     return _build_auth_response(user, str(user.tenant_id))
 
 
@@ -496,6 +660,10 @@ async def google_auth(
             detail="Google OAuth não está configurado neste servidor",
         )
 
+    # SEC-B3: mesmo limitador do login, por IP, em chave própria.
+    rl_key = f"google:{get_client_ip(request)}"
+    auth_rate_limiter.check_login_ip(rl_key)
+
     try:
         id_info = google_id_token.verify_oauth2_token(
             body.credential,
@@ -505,6 +673,7 @@ async def google_auth(
         )
     except ValueError as exc:
         logger.warning("Invalid Google token: %s", exc)
+        auth_rate_limiter.record_login_failure(rl_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token Google inválido ou expirado",
@@ -514,6 +683,7 @@ async def google_auth(
     google_name: str = id_info.get("name", "")
 
     if not google_email:
+        auth_rate_limiter.record_login_failure(rl_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Não foi possível obter o e-mail da conta Google",
@@ -521,37 +691,63 @@ async def google_auth(
     # O login casa pela conta existente com o mesmo e-mail: sem e-mail
     # verificado no Google, alguém entraria na conta de outra pessoa.
     if id_info.get("email_verified") is not True:
+        auth_rate_limiter.record_login_failure(rl_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Confirme o e-mail da sua conta Google antes de entrar",
         )
 
-    result = await db.execute(select(User).where(User.email == google_email))
-    existing_user = result.scalar_one_or_none()
+    # SEC-A3: .all() — o mesmo e-mail em dois escritórios (legado de antes do
+    # e-mail único) não pode virar 500 nem entrar na conta errada.
+    result = await db.execute(select(User).where(func.lower(User.email) == google_email))
+    users = result.scalars().all()
+    if len(users) > 1:
+        logger.warning("Login Google com e-mail em %d contas; recusado", len(users))
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Este e-mail está ligado a mais de uma conta no FiscWise. "
+                "Fale com o suporte para separar os acessos."
+            ),
+            headers={"X-Error-Code": "EMAIL_IN_MULTIPLE_ACCOUNTS"},
+        )
+    existing_user = users[0] if users else None
 
     if existing_user:
         if not existing_user.is_active:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Conta inativa.")
 
+        # SEC-M5: conta com e-mail não confirmado pode ter sido criada por
+        # outra pessoa com este e-mail (pré-sequestro). O Google prova que
+        # quem está aqui é o dono do e-mail: a senha antiga e o 2FA cadastrados
+        # sem essa prova deixam de valer e as sessões abertas caem.
+        if getattr(existing_user, "email_verified_at", None) is None:
+            agora = datetime.now(timezone.utc)
+            existing_user.hashed_password = get_password_hash(secrets.token_urlsafe(32))
+            existing_user.password_expired = False
+            existing_user.two_factor_enabled = False
+            existing_user.two_factor_secret = None
+            existing_user.two_factor_method = "none"
+            existing_user.tokens_valid_after = agora.replace(microsecond=0)
+            existing_user.email_verified_at = agora
+            await db.commit()
+            await log_audit_event(
+                db=db,
+                tenant_id=existing_user.tenant_id,
+                actor_user_id=existing_user.id,
+                actor_role=existing_user.role.value,
+                action="auth.google_confirmed_email_password_reset",
+                entity_type="auth",
+                ip_address=get_client_ip(request),
+                user_agent=request.headers.get("User-Agent") if request else None,
+            )
+
+        # ── 2FA gate (antes da senha expirada: SEC-M7) ────────────────────────
+        if getattr(existing_user, "two_factor_enabled", False):
+            return await _mfa_challenge(existing_user)
+
         if getattr(existing_user, "password_expired", False):
             return _password_expired_response(existing_user)
-
-        # ── 2FA gate ──────────────────────────────────────────────────────────
-        if getattr(existing_user, "two_factor_enabled", False):
-            method = getattr(existing_user, "two_factor_method", "totp")
-            if method == "email":
-                await _send_login_otp_or_503(existing_user)
-            mfa_token = create_mfa_token(user_id=str(existing_user.id))
-            return MfaChallengeResponse(
-                status="requires_2fa",
-                mfa_token=mfa_token,
-                two_factor_method=method,
-                message=(
-                    "Código enviado para seu e-mail."
-                    if method == "email"
-                    else "Abra o app autenticador e insira o código de 6 dígitos."
-                ),
-            )
 
         await log_audit_event(
             db=db,
@@ -750,7 +946,11 @@ async def disable_2fa(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Deactivate 2FA. Requires current password for security.
+    Desliga o 2FA. Exige a senha atual E o código do 2FA (SEC-M7): só a senha
+    (ou um token roubado + senha vazada) não basta para tirar o segundo fator.
+
+    Método e-mail: sem `otp_code`, envia o código e responde 400
+    TWO_FACTOR_CODE_REQUIRED; a tela pede o código e chama de novo.
     """
     rl_key = f"2fa-disable:{current_user.id}"
     auth_rate_limiter.check_login_ip(rl_key)
@@ -761,16 +961,44 @@ async def disable_2fa(
             detail="Senha atual incorreta",
         )
 
-    # If user also wants to validate OTP before disable (optional extra security)
-    if body.otp_code and getattr(current_user, "two_factor_method", "totp") == "totp":
+    method = getattr(current_user, "two_factor_method", "none")
+    otp_code = (body.otp_code or "").strip()
+    if getattr(current_user, "two_factor_enabled", False) and method == "totp":
         secret = _segredo_totp(current_user)
+        # Segredo ilegível (chave do cofre trocada): o 2FA já não funciona;
+        # a senha basta para desligar e cadastrar de novo.
         if secret:
-            totp = pyotp.TOTP(secret)
-            if not totp.verify(body.otp_code.strip(), valid_window=1):
+            if not otp_code:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Informe o código do app autenticador para desligar a verificação em duas etapas.",
+                    headers={"X-Error-Code": "TWO_FACTOR_CODE_REQUIRED"},
+                )
+            if not await _totp_aceito(db, current_user, secret, otp_code):
+                auth_rate_limiter.record_login_failure(rl_key)
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Código 2FA incorreto",
                 )
+    elif getattr(current_user, "two_factor_enabled", False) and method == "email":
+        if not otp_code:
+            _cota_envio_codigo(current_user)
+            await _send_login_otp_or_503(current_user)
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "Enviamos um código para o seu e-mail. Informe-o para desligar "
+                    "a verificação em duas etapas."
+                ),
+                headers={"X-Error-Code": "TWO_FACTOR_CODE_REQUIRED"},
+            )
+        auth_rate_limiter.check_otp_user(str(current_user.id))
+        if not _verify_email_otp(str(current_user.id), otp_code):
+            auth_rate_limiter.record_otp_failure(str(current_user.id))
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Código inválido ou expirado. Solicite um novo código.",
+            )
 
     current_user.two_factor_enabled = False
     current_user.two_factor_secret = None
@@ -819,6 +1047,7 @@ async def get_me(current_user: User = Depends(get_current_user)):
         "created_at": current_user.created_at.isoformat(),
         "two_factor_enabled": getattr(current_user, "two_factor_enabled", False),
         "two_factor_method": getattr(current_user, "two_factor_method", "none"),
+        "email_verified": getattr(current_user, "email_verified_at", None) is not None,
         "welcome_tour_seen": current_user.welcome_tour_seen_at is not None,
         "signup_complete": signup_complete(current_user.tenant),
         "equipe_fiscwise": bool(getattr(current_user, "equipe_fiscwise", False)),
@@ -837,15 +1066,28 @@ async def mark_welcome_tour_seen(
     return {"welcome_tour_seen": True}
 
 
+_ESCRITORIO_SO_EQUIPE = "Só a equipe do escritório acessa estes dados."
+_ESCRITORIO_SO_RESPONSAVEL = "Só o responsável ou um administrador pode alterar os dados do escritório."
+DOCUMENTO_IMUTAVEL_CODE = "DOCUMENT_IMMUTABLE"
+DOCUMENTO_IMUTAVEL_DETAIL = (
+    "O CNPJ/CPF do escritório não pode ser alterado depois do cadastro. "
+    "Se ele estiver errado, fale com o suporte."
+)
+
+
 @router.get("/tenant", summary="Get Current Tenant Info")
 async def get_tenant(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    # SEC-A2: cliente do portal não lê os dados do escritório (deps já barra
+    # pela lista de rotas; aqui é a segunda trava).
+    if current_user.role == UserRole.CLIENT:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_ESCRITORIO_SO_EQUIPE)
     result = await db.execute(select(Tenant).where(Tenant.id == current_user.tenant_id))
     tenant = result.scalar_one_or_none()
     if not tenant:
-        raise HTTPException(status_code=404, detail="Tenant not found")
+        raise HTTPException(status_code=404, detail="Escritório não encontrado")
     return {
         "id": str(tenant.id),
         "name": tenant.name,
@@ -907,14 +1149,33 @@ async def update_tenant(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    # SEC-A2: só dono ou administrador; membro e cliente do portal não.
+    if not current_user.is_admin_or_owner():
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_ESCRITORIO_SO_RESPONSAVEL)
     result = await db.execute(select(Tenant).where(Tenant.id == current_user.tenant_id))
     tenant = result.scalar_one_or_none()
     if not tenant:
-        raise HTTPException(status_code=404, detail="Tenant not found")
+        raise HTTPException(status_code=404, detail="Escritório não encontrado")
     if body.name is not None:
         tenant.name = body.name
-    if body.document is not None:
-        tenant.document = body.document
+    if body.document is not None and body.document.strip():
+        # SEC-A2/SEC-M2: o documento é a chave do "um teste grátis por
+        # CNPJ/CPF". Validado (só dígitos ASCII) e imutável depois do cadastro;
+        # conta antiga sem documento válido pode gravar um, se estiver livre.
+        from app.api.v1.endpoints.onboarding import _garantir_documento_livre, _normalizar_documento
+
+        novo = _normalizar_documento(body.document)
+        atual = somente_digitos(tenant.document)
+        if validate_cpf_or_cnpj(atual):
+            if novo != atual:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=DOCUMENTO_IMUTAVEL_DETAIL,
+                    headers={"X-Error-Code": DOCUMENTO_IMUTAVEL_CODE},
+                )
+        else:
+            await _garantir_documento_livre(db, novo, exceto_tenant_id=tenant.id)
+            tenant.document = novo
     if body.phone is not None:
         tenant.phone = body.phone
     if body.address is not None:
@@ -1120,3 +1381,85 @@ async def confirm_password_reset(
         user_agent=request.headers.get("User-Agent"),
     )
     return {"message": "Senha redefinida. Entre com a nova senha."}
+
+
+# ─── Confirmação de e-mail (SEC-M5) ───────────────────────────────────────────
+
+_VERIFY_INVALID = "Link de confirmação inválido ou expirado. Peça um novo na sua conta."
+
+
+class EmailVerifyRequest(BaseModel):
+    token: str = Field(..., min_length=1, max_length=2048)
+
+
+@router.post("/verify-email", summary="Confirmar e-mail pelo link")
+async def verify_email(
+    body: EmailVerifyRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Público: o token veio no e-mail. Idempotente (link aberto duas vezes não falha)."""
+    rl_key = f"verify-email:{get_client_ip(request)}"
+    auth_rate_limiter.check_login_ip(rl_key)
+
+    def _invalid() -> HTTPException:
+        auth_rate_limiter.record_login_failure(rl_key)
+        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_VERIFY_INVALID)
+
+    payload = _decode_email_verification_token(body.token)
+    if payload is None:
+        raise _invalid()
+    try:
+        user_id = uuid.UUID(str(payload["sub"]))
+    except (ValueError, TypeError):
+        raise _invalid()
+    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+    if (
+        user is None
+        or not user.is_active
+        or not hmac.compare_digest(str(payload["em"]), _email_fingerprint(user.email))
+    ):
+        raise _invalid()
+
+    if user.email_verified_at is None:
+        _marcar_email_confirmado(user)
+        await db.commit()
+        await log_audit_event(
+            db=db,
+            tenant_id=user.tenant_id,
+            actor_user_id=user.id,
+            actor_role=user.role.value,
+            action="auth.email_verified",
+            entity_type="auth",
+            ip_address=get_client_ip(request),
+            user_agent=request.headers.get("User-Agent"),
+        )
+    return {"email_verified": True, "message": "E-mail confirmado."}
+
+
+@router.post("/verify-email/resend", summary="Reenviar o link de confirmação de e-mail")
+async def resend_email_verification(
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.email_verified_at is not None:
+        return {"email_verified": True, "sent": False, "message": "Seu e-mail já está confirmado."}
+    auth_rate_limiter.hit_quota(
+        f"verify-email-send:{current_user.id}", _RESEND_QUOTA_MAX, _RESEND_QUOTA_MINUTES,
+        _RESEND_QUOTA_DETAIL,
+    )
+    if not email_delivery_available():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Envio de e-mail indisponível agora. Tente novamente mais tarde.",
+        )
+    sent = await enviar_confirmacao_email(str(current_user.id), current_user.email)
+    if not sent:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Não foi possível enviar o e-mail de confirmação agora. Tente novamente em instantes.",
+        )
+    return {
+        "email_verified": False,
+        "sent": True,
+        "message": "Enviamos um link de confirmação para o seu e-mail.",
+    }

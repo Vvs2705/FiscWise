@@ -32,7 +32,7 @@ class _FakeHttp:
     async def __aexit__(self, *exc):
         return False
 
-    async def post(self, url, content=None, headers=None):
+    async def post(self, url, content=None, headers=None, extensions=None):
         self.calls.append({"url": url, "content": content, "headers": headers})
         r = self.responses.pop(0)
         if isinstance(r, Exception):

@@ -100,7 +100,7 @@ class TestMultiTenantEmailCollision:
         }
         response2 = client.post("/api/v1/onboarding/register", json=payload2)
         assert response2.status_code == 400
-        assert "already registered" in response2.json()["detail"]
+        assert response2.json()["detail"] == "Este e-mail já tem conta. Entre ou recupere a senha."
 
 
 # ============================================================================

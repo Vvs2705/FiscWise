@@ -28,6 +28,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import safe_http
 from app.models.api_webhooks import WebhookSubscription, WebhookDeliveryLog
 from app.schemas.developer import WebhookSubscriptionCreate, WebhookSubscriptionUpdate, VALID_EVENTS
 
@@ -76,6 +77,14 @@ def decrypt_secret(stored: str) -> Optional[str]:
 # Subscription Management
 # ──────────────────────────────────────────────────────────
 
+async def _check_destination(url: str) -> None:
+    """Anti-SSRF com DNS: recusa (ValueError → 422) nome que resolve para IP interno."""
+    try:
+        await safe_http.resolve_public_ips(url)
+    except safe_http.UnsafeURL as exc:
+        raise ValueError(f"URL do webhook recusada: {exc}")
+
+
 def _generate_signing_secret() -> str:
     """Generate a cryptographically secure webhook signing secret."""
     return f"whsec_{secrets.token_hex(WEBHOOK_SECRET_BYTES)}"
@@ -96,6 +105,7 @@ async def create_webhook_subscription(
     invalid_events = [e for e in payload.events if e not in VALID_EVENTS]
     if invalid_events:
         raise ValueError(f"Eventos inválidos: {invalid_events}. Permitidos: {VALID_EVENTS}")
+    await _check_destination(payload.url)
 
     signing_secret = _generate_signing_secret()
 
@@ -142,6 +152,7 @@ async def update_webhook_subscription(
         return None
 
     if payload.url is not None:
+        await _check_destination(payload.url)
         sub.url = payload.url
     if payload.events is not None:
         invalid_events = [e for e in payload.events if e not in VALID_EVENTS]
@@ -237,10 +248,13 @@ def _should_retry(status_code: Optional[int]) -> bool:
 
 async def _log_attempt(target: _Target, event: str, body: str, status_code, response_body, duration_ms, success) -> None:
     """Grava a tentativa numa sessão própria (padrão de core/audit.py)."""
-    from app.core.deps import get_sessionmaker
+    from app.core.deps import _set_current_tenant_context, get_sessionmaker
 
     try:
         async with get_sessionmaker()() as db:
+            # Sessão de segundo plano: define o escritório (RLS), como a
+            # coleta do WhatsApp e o parser de documentos já fazem.
+            await _set_current_tenant_context(db, target.tenant_id)
             db.add(WebhookDeliveryLog(
                 id=uuid.uuid4(),
                 tenant_id=target.tenant_id,
@@ -296,13 +310,29 @@ async def _deliver(target: _Target, event: str, data: Dict[str, Any]) -> bool:
         status_code: Optional[int] = None
         response_body: Optional[str] = None
         start = time.monotonic()
+        # Anti-SSRF a cada tentativa: o DNS pode ter mudado desde a criação.
+        # A conexão vai para o IP validado aqui (sem nova resolução).
+        try:
+            _host, ips = await safe_http.resolve_public_ips(target.url)
+        except safe_http.UnsafeURL as exc:
+            await _log_attempt(
+                target, event, payload_bytes.decode(), None,
+                f"Destino recusado: {exc}. Corrija a URL do webhook.", 0, False,
+            )
+            logger.warning("Webhook com destino recusado: sub=%s motivo=%s", target.id, exc)
+            return False
+        url, pin_headers, extensions = safe_http.pinned(target.url, ips[0])
         try:
             async with httpx.AsyncClient(timeout=WEBHOOK_TIMEOUT_SECONDS, follow_redirects=False) as client:
-                resp = await client.post(target.url, content=payload_bytes, headers=headers)
+                resp = await client.post(
+                    url, content=payload_bytes, headers={**headers, **pin_headers}, extensions=extensions,
+                )
             status_code = resp.status_code
             response_body = (resp.text or "")[:4096]
         except Exception as exc:
-            response_body = f"{type(exc).__name__}: {exc}"[:4096]
+            # Só o tipo do erro: o texto da exceção pode trazer endereço e
+            # porta internos e volta ao usuário em /developer/webhooks/logs.
+            response_body = f"Falha de rede ({type(exc).__name__})"
         duration_ms = int((time.monotonic() - start) * 1000)
         success = status_code is not None and 200 <= status_code < 300
         await _log_attempt(target, event, payload_bytes.decode(), status_code, response_body, duration_ms, success)

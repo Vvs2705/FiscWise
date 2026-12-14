@@ -1,7 +1,9 @@
-"""Billing endpoints for FiscWise
+"""Cobrança do FiscWise: assinatura, checkout e webhook do Mercado Pago.
 
-Handles payment gateway webhooks and subscription management.
-Supports Asaas (primary) with Iugu stub for future.
+O único gateway é o Mercado Pago (Checkout Pro: assinatura mensal no cartão e
+cobrança única dos ciclos pré-pagos). A rota antiga do Asaas foi removida
+(SEC-B11 + PLA-07, decisão D-10). Enterprise é contrato manual, ativado pelo
+admin (set-plan-by-email), e nenhum aviso do gateway muda um contrato manual.
 """
 
 import logging
@@ -26,6 +28,7 @@ from app.models.user import User
 from app.core.pricing import CICLOS_VALIDOS, get_ciclo, preco_oferta, valores_aceitos
 from app.services.oferta import (
     STATUS_ACEITA,
+    STATUS_ENVIADA,
     oferta_vigente,
     planos_da_oferta,
     precos_da_oferta,
@@ -82,18 +85,85 @@ async def _refletir_plano_no_tenant(db: AsyncSession, sub: TenantSubscription) -
     O paywall lê tenants.plan_slug (plan_access); sem isso o cliente paga e
     continua no plano antigo. Suspensão NÃO mexe no tenant: o enforcement em
     plan_access.effective_plan_slug já degrada para free.
+
+    PLA-01: plano inativo ou sem preço nunca é gravado no escritório (um slug
+    sem nível no paywall deixava a conta só leitura).
     """
-    plan_slug = (
-        await db.execute(select(Plan.slug).where(Plan.id == sub.plan_id))
+    plano = (
+        await db.execute(select(Plan).where(Plan.id == sub.plan_id))
     ).scalar_one_or_none()
-    if not plan_slug:
+    if not _plano_pago_ativo(plano):
+        logger.warning("refletir_plano_ignorado sub=%s plano=%s", sub.id, getattr(plano, "slug", None))
         return
+    plan_slug = plano.slug
     tenant = (
         await db.execute(select(Tenant).where(Tenant.id == sub.tenant_id))
     ).scalar_one_or_none()
     if tenant is not None:
         tenant.plan_slug = plan_slug
         tenant.subscription_status = SubscriptionStatus.ACTIVE
+
+
+class _RevisaoManual(Exception):
+    """Aviso do gateway que não pode ser aplicado sozinho.
+
+    O webhook responde 200 (o Mercado Pago não precisa repetir), não muda a
+    assinatura e grava o motivo no evento (billing_webhook_events.error_message)
+    para a equipe conferir à mão.
+    """
+
+
+def _plano_pago_ativo(plano: Optional[Plan]) -> bool:
+    """PLA-01: só plano ativo e com preço maior que zero é vendido."""
+    return (
+        plano is not None
+        and bool(getattr(plano, "active", False))
+        and plano.price_monthly is not None
+        and Decimal(str(plano.price_monthly)) > 0
+    )
+
+
+def _moeda_ok(dados: dict) -> bool:
+    """SEC-B8: o FiscWise só cobra em real."""
+    return str((dados or {}).get("currency_id") or "").strip().upper() == "BRL"
+
+
+def _centavos(valor: object) -> int:
+    try:
+        return int(round(float(valor or 0) * 100))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _data_gateway(dados: dict, *chaves: str) -> datetime:
+    """Data informada pelo Mercado Pago (ISO-8601); sem ela, agora."""
+    for chave in chaves:
+        bruto = (dados or {}).get(chave)
+        if not bruto:
+            continue
+        try:
+            return _aware(datetime.fromisoformat(str(bruto).replace("Z", "+00:00")))
+        except ValueError:
+            continue
+    return datetime.now(timezone.utc)
+
+
+def _oferta_valida(oferta: Optional[RetentionOffer], momento: datetime,
+                   preapproval_id: Optional[str] = None) -> bool:
+    """SEC-B9: desconto de reconquista só vale se ainda estava vigente.
+
+    Vigente = enviada e não usada, com `expires_at` depois do momento do
+    pagamento (data do gateway). Uma oferta já aceita só vale de novo para a
+    mesma recorrência (aviso repetido da autorização).
+    """
+    if oferta is None:
+        return False
+    if oferta.accepted_at is not None:
+        return bool(preapproval_id) and oferta.preapproval_id == preapproval_id
+    if oferta.status != STATUS_ENVIADA:
+        return False
+    fim = _aware(oferta.expires_at)
+    return fim is not None and momento <= fim
 
 
 def _sub_out(sub: TenantSubscription) -> SubscriptionOut:
@@ -320,57 +390,6 @@ async def cancelar_assinatura(
     return _sub_out(sub)
 
 
-# ─── Webhook endpoints ────────────────────────────────────────────────────────
-
-@router.post("/webhooks/asaas", status_code=status.HTTP_200_OK)
-async def asaas_webhook(
-    request: Request,
-    asaas_access_token: Optional[str] = Header(default=None, alias="asaas-access-token"),
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    """
-    Receive Asaas webhook events (public — no JWT).
-
-    Idempotent: duplicate events return 200 silently.
-    Configure BILLING_WEBHOOK_SECRET for signature verification.
-    """
-    from app.services.billing_service import (
-        verify_asaas_signature,
-        record_webhook_event,
-        mark_event_processed,
-        dispatch_asaas_event,
-    )
-
-    raw_body = await request.body()
-
-    if not verify_asaas_signature(raw_body, asaas_access_token or ""):
-        logger.warning("Asaas webhook signature mismatch")
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid signature")
-
-    try:
-        payload = await request.json()
-    except Exception:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON")
-
-    event_type = payload.get("event", "UNKNOWN")
-    payment = payload.get("payment", {})
-    event_id = payment.get("id") or str(uuid.uuid4())
-
-    event = await record_webhook_event(db, "asaas", event_id, event_type, payload)
-    if event is None:
-        return {"status": "already_processed"}
-
-    try:
-        result = await dispatch_asaas_event(db, event_type, payload)
-        await mark_event_processed(db, event)
-    except Exception as exc:
-        await mark_event_processed(db, event, error=str(exc))
-        logger.error("Asaas event %s error: %s", event_id, exc, exc_info=True)
-        return {"status": "error_logged"}
-
-    return {"status": result, "event_type": event_type}
-
-
 # ─── Mercado Pago: config + checkout + webhook ────────────────────────────────
 
 class CheckoutRequest(BaseModel):
@@ -482,8 +501,10 @@ async def criar_checkout(
     plan = (
         await db.execute(select(Plan).where(Plan.slug == body.plan_slug))
     ).scalar_one_or_none()
-    if not plan or plan.price_monthly is None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Plano inválido")
+    # PLA-01: só plano ativo e pago (o Gratuito antigo, os anuais legados e o
+    # Enterprise, que é por contrato, ficam fora do checkout).
+    if not _plano_pago_ativo(plan):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Plano indisponível para assinatura")
 
     sub = (
         await db.execute(
@@ -623,6 +644,10 @@ async def mercadopago_webhook(
     if processar is not None:
         try:
             await processar(db, recurso_id, event_id)
+        except _RevisaoManual as exc:
+            # Nada aplicado; o motivo fica no evento para a equipe conferir.
+            logger.warning("webhook_revisao_manual evento=%s: %s", event_id, exc)
+            evento.error_message = f"Para revisão manual: {exc}"
         except GatewayPagamentoError as exc:
             if exc.status_code == 404 and body.get("live_mode") is False:
                 # Simulação do painel com id inventado (ex.: "123456"): o recurso
@@ -654,12 +679,17 @@ async def mercadopago_webhook(
 
 
 async def _processar_preapproval(db: AsyncSession, recurso_id: str, event_id: str) -> None:
-    """Assinatura mensal (preapproval): autorizada ativa; cancelada/pausada suspende."""
+    """Assinatura mensal (preapproval).
+
+    Autorizada: confere plano, moeda e valor e LIGA a recorrência à assinatura
+    (id, plano, valor), mas não ativa nada. SEC-M3: o acesso só é liberado ou
+    estendido pela cobrança aprovada (subscription_authorized_payment).
+    Cancelada/pausada: suspende (proteção de receita).
+    """
     pre = await gateway.obter_preapproval(recurso_id)
     pre_status = (pre.get("status") or "").lower()
-    valor_mensal = int(
-        round(float((pre.get("auto_recurring") or {}).get("transaction_amount") or 0) * 100)
-    )
+    recorrente = pre.get("auto_recurring") or {}
+    valor_mensal = _centavos(recorrente.get("transaction_amount"))
     sub_ref, plano_ref, _ = ler_referencia(pre.get("external_reference"))
     sub = (
         await db.execute(
@@ -675,60 +705,61 @@ async def _processar_preapproval(db: AsyncSession, recurso_id: str, event_id: st
         return
 
     agora = datetime.now(timezone.utc)
-    sub.last_event_id = event_id
-    sub.last_event_at = agora
     eh_a_atual = sub.provider_subscription_id == recurso_id
 
     if pre_status == "authorized":
+        if sub.billing_provider == "manual":
+            raise _RevisaoManual(f"assinatura {sub.id} é contrato manual; recorrência {recurso_id} não aplicada")
         plano = await _plano_por_slug(db, plano_ref)
+        if plano_ref and not _plano_pago_ativo(plano):
+            raise _RevisaoManual(f"plano '{plano_ref}' inativo ou sem preço (sub {sub.id})")
+        if not _moeda_ok(recorrente):
+            raise _RevisaoManual(f"moeda '{recorrente.get('currency_id')}' na recorrência {recurso_id}")
         preco = plano.price_monthly if plano is not None else sub.amount
-        if valor_mensal and preco is not None and valor_mensal != valor_centavos(preco):
+        if valor_mensal <= 0 or preco is None:
+            raise _RevisaoManual(f"valor ausente na recorrência {recurso_id} (sub {sub.id})")
+        sub.last_event_id = event_id
+        sub.last_event_at = agora
+        if valor_mensal != valor_centavos(preco):
             # Valor promocional só vale com a oferta de reconquista da referência
-            # (do mesmo escritório, ainda não usada por outra assinatura).
+            # (do mesmo escritório, ainda vigente e não usada por outra assinatura).
             oferta = await _oferta_da_referencia(db, pre.get("external_reference"), sub.tenant_id)
             precos = preco_oferta(preco)
             oferta_ok = (
-                oferta is not None
-                and (oferta.accepted_at is None or oferta.preapproval_id == recurso_id)
-                and valor_mensal == int(round(precos["mensal_promo"] * 100))
+                _oferta_valida(oferta, _data_gateway(pre, "date_created"), recurso_id)
+                and valor_mensal == _centavos(precos["mensal_promo"])
             )
             if not oferta_ok:
                 logger.warning(
                     "webhook_valor_divergente sub=%s esperado=%s pago=%s",
                     sub.id, valor_centavos(preco), valor_mensal,
                 )
-                return
+                raise _RevisaoManual(
+                    f"valor divergente na recorrência {recurso_id}: esperado "
+                    f"{valor_centavos(preco)} centavos, autorizado {valor_mensal}"
+                )
             _aceitar_oferta(
                 oferta, ciclo="mensal", plano=plano, promo=precos["mensal_promo"],
                 cheio=precos["mensal_cheio"], preapproval_id=recurso_id,
             )
         if not eh_a_atual:
-            # Nova recorrência (1ª assinatura ou troca de plano/ciclo): para a antiga.
+            # Nova recorrência (1ª assinatura ou troca de plano/ciclo): para a
+            # antiga e liga esta. O plano do escritório só muda com o pagamento.
             await _cancelar_recorrencia_antiga(sub, recurso_id)
             sub.provider_subscription_id = recurso_id
             sub.billing_provider = "mercadopago"
             sub.billing_cycle = "mensal"
+            sub.cancelled_at = None
             if plano is not None:
                 sub.plan_id = plano.id
                 sub.amount = plano.price_monthly
-        fim_atual = _aware(sub.current_period_end)
-        ja_ativa = sub.status == "active" and fim_atual is not None and fim_atual > agora
-        if not ja_ativa or not eh_a_atual:
-            # Recorrência nova vale por cima de um cancelamento anterior.
-            sub.cancelled_at = None
-        if not ja_ativa:
-            # Primeira autorização (ou reativação). Renovações do
-            # mês vêm pelo tópico subscription_authorized_payment;
-            # outras atualizações do preapproval não esticam o período.
-            sub.status = "active"
-            sub.current_period_start = agora
-            sub.current_period_end = agora + timedelta(days=30)
-        await _refletir_plano_no_tenant(db, sub)
     elif pre_status in ("cancelled", "paused"):
         if not eh_a_atual:
             # Aviso de uma recorrência que já foi trocada (ou nunca foi paga):
             # não mexe na assinatura que está valendo.
             return
+        sub.last_event_id = event_id
+        sub.last_event_at = agora
         fim = _aware(sub.current_period_end)
         if (
             pre_status == "cancelled" and sub.cancelled_at is not None
@@ -742,33 +773,58 @@ async def _processar_preapproval(db: AsyncSession, recurso_id: str, event_id: st
                 sub.cancelled_at = agora
 
 
-async def _processar_cobranca_mensal(db: AsyncSession, recurso_id: str, event_id: str) -> None:
-    """Cobrança mensal da assinatura (todo mês).
-
-    Aprovada e com o valor certo → fim do período passa a ser hoje + 30 dias.
-    Isso mantém o "cancelar mantém o período pago" correto a partir do 2º mês.
-    """
-    aut = await gateway.obter_pagamento_autorizado(recurso_id)
-    pre_id = str(aut.get("preapproval_id") or "")
-    pagamento = aut.get("payment") if isinstance(aut.get("payment"), dict) else {}
-    pag_status = (pagamento.get("status") or aut.get("status") or "").lower()
-    if not pre_id:
-        return
-    sub = (
+async def _assinatura_da_recorrencia(db: AsyncSession, pre_id: str) -> Optional[TenantSubscription]:
+    return (
         await db.execute(
             select(TenantSubscription).where(TenantSubscription.provider_subscription_id == pre_id)
         )
     ).scalar_one_or_none()
+
+
+async def _processar_cobranca_mensal(db: AsyncSession, recurso_id: str, event_id: str) -> None:
+    """Cobrança mensal da assinatura (todo mês, inclusive a 1ª).
+
+    SEC-M3: só a cobrança APROVADA, em real e com o valor certo ativa e
+    estende o período (hoje + 30 dias). Cobrança recusada no fim do período
+    vira past_due; o acesso continua até o fim do período mais a tolerância
+    de plan_access (TOLERANCIA_MENSAL_DIAS), enquanto o Mercado Pago tenta de novo.
+    """
+    aut = await gateway.obter_pagamento_autorizado(recurso_id)
+    pre_id = str(aut.get("preapproval_id") or "")
+    pagamento = aut.get("payment") if isinstance(aut.get("payment"), dict) else {}
+    pag_status = (pagamento.get("status") or "").lower()
+    if not pre_id:
+        return
+    sub = await _assinatura_da_recorrencia(db, pre_id)
+    if sub is None:
+        # A cobrança chegou antes do aviso da autorização: liga a recorrência
+        # agora (mesmas conferências do preapproval) e segue.
+        await _processar_preapproval(db, pre_id, event_id)
+        await db.flush()
+        sub = await _assinatura_da_recorrencia(db, pre_id)
     if sub is None:
         return
     agora = datetime.now(timezone.utc)
     sub.last_event_id = event_id
     sub.last_event_at = agora
-    pago_cent = int(round(float(aut.get("transaction_amount") or 0) * 100))
-    if pag_status not in ("approved", "processed"):
+
+    if pag_status != "approved":
+        fim = _aware(sub.current_period_end)
+        recusada = pag_status in ("rejected", "cancelled") or (aut.get("status") or "").lower() == "recycling"
+        # Só no fim do período: um aviso velho de tentativa recusada que chega
+        # depois de uma cobrança aprovada (período já estendido) não rebaixa.
+        if recusada and sub.status == "active" and fim is not None and fim <= agora + timedelta(days=2):
+            sub.status = "past_due"
+            logger.warning("cobranca_mensal_recusada sub=%s pre=%s", sub.id, pre_id)
         return
+
+    pago_cent = _centavos(aut.get("transaction_amount"))
+    if not _moeda_ok(aut) or pago_cent <= 0 or sub.amount is None:
+        raise _RevisaoManual(
+            f"cobrança {recurso_id} com moeda '{aut.get('currency_id')}' ou valor {pago_cent} inválido"
+        )
     oferta = None
-    if sub.amount is not None and pago_cent and pago_cent != valor_centavos(sub.amount):
+    if pago_cent != valor_centavos(sub.amount):
         # Oferta de reconquista: a cobrança com o valor promo desta assinatura vale.
         oferta = (
             await db.execute(select(RetentionOffer).where(RetentionOffer.preapproval_id == pre_id))
@@ -778,7 +834,10 @@ async def _processar_cobranca_mensal(db: AsyncSession, recurso_id: str, event_id
                 "webhook_valor_divergente sub=%s esperado=%s pago=%s",
                 sub.id, valor_centavos(sub.amount), pago_cent,
             )
-            return
+            raise _RevisaoManual(
+                f"valor divergente na cobrança {recurso_id}: esperado "
+                f"{valor_centavos(sub.amount)} centavos, pago {pago_cent}"
+            )
     if sub.status in ("cancelled", "suspended"):
         return
     if not await _aplicar_uma_vez(db, f"aplicado:authorized_payment:{recurso_id}:aprovado"):
@@ -795,8 +854,7 @@ async def _processar_cobranca_mensal(db: AsyncSession, recurso_id: str, event_id
             oferta.promo_charged_at = agora
         oferta.price_bumped_at = None
         await reajustar_para_preco_cheio(db, oferta)
-    # max(): a 1ª cobrança chega junto com o preapproval
-    # autorizado e não pode virar 60 dias.
+    # max(): dois avisos da mesma época não viram 60 dias.
     fim_atual = _aware(sub.current_period_end)
     novo_fim = agora + timedelta(days=30)
     if fim_atual is None or fim_atual < novo_fim:
@@ -827,27 +885,41 @@ async def _processar_pagamento_avulso(db: AsyncSession, recurso_id: str, event_i
     sub.last_event_at = agora
 
     if pag_status == "approved":
+        if sub.billing_provider == "manual":
+            raise _RevisaoManual(f"assinatura {sub.id} é contrato manual; pagamento {recurso_id} não aplicado")
         plano = await _plano_por_slug(db, plano_ref)
+        if plano_ref and not _plano_pago_ativo(plano):
+            raise _RevisaoManual(f"plano '{plano_ref}' inativo ou sem preço (sub {sub.id}, pagamento {recurso_id})")
         preco = plano.price_monthly if plano is not None else sub.amount
         ciclo = ciclo_ref or sub.billing_cycle
-        pago_cent = int(round(float(pag.get("transaction_amount") or 0) * 100))
-        aceitos_cent = {int(round(v * 100)) for v in valores_aceitos(preco or 0, ciclo)}
+        pago_cent = _centavos(pag.get("transaction_amount"))
+        if not _moeda_ok(pag) or pago_cent <= 0 or preco is None:
+            raise _RevisaoManual(
+                f"pagamento {recurso_id} com moeda '{pag.get('currency_id')}' ou valor {pago_cent} inválido"
+            )
+        aceitos_cent = {_centavos(v) for v in valores_aceitos(preco, ciclo)}
         oferta = None
         if pago_cent not in aceitos_cent and ciclo == "anual":
-            # Anual da oferta de reconquista (25% no total).
+            # Anual da oferta de reconquista (25% no total), só se ainda vigente.
             oferta = await _oferta_da_referencia(db, pag.get("external_reference"), sub.tenant_id)
-            precos = preco_oferta(preco or 0)
-            if oferta is not None and oferta.accepted_at is None and pago_cent == int(round(precos["anual_promo"] * 100)):
+            precos = preco_oferta(preco)
+            momento = _data_gateway(pag, "date_approved", "date_created")
+            if (
+                oferta is not None and oferta.accepted_at is None
+                and _oferta_valida(oferta, momento)
+                and pago_cent == _centavos(precos["anual_promo"])
+            ):
                 aceitos_cent.add(pago_cent)
             else:
                 oferta = None
         if pago_cent not in aceitos_cent:
-            # Valor divergente → NÃO ativa (revisão manual via evento).
             logger.warning(
                 "webhook_valor_divergente sub=%s ciclo=%s aceitos=%s pago=%s",
                 sub.id, ciclo, aceitos_cent, pago_cent,
             )
-            return
+            raise _RevisaoManual(
+                f"valor divergente no pagamento {recurso_id} ({ciclo}): pago {pago_cent} centavos"
+            )
         if not await _aplicar_uma_vez(db, f"aplicado:payment:{recurso_id}:aprovado"):
             return  # mesmo pagamento, outro formato de aviso: já aplicado
         if oferta is not None:

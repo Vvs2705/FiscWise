@@ -12,7 +12,7 @@ from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile, status
 from pydantic import AliasChoices, BaseModel, EmailStr, Field
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db, get_current_user
@@ -124,7 +124,7 @@ async def invite_client(
         select(ClientPortalInvite).where(
             and_(
                 ClientPortalInvite.client_id == request.client_id,
-                ClientPortalInvite.email == request.email,
+                func.lower(ClientPortalInvite.email) == str(request.email).lower(),
                 ClientPortalInvite.status == InviteStatus.PENDING
             )
         )
@@ -141,7 +141,7 @@ async def invite_client(
     invite = ClientPortalInvite(
         tenant_id=current_user.tenant_id,
         client_id=request.client_id,
-        email=request.email,
+        email=str(request.email).strip().lower(),
         status=InviteStatus.PENDING,
         invited_by=current_user.id,
         expires_at=_now() + timedelta(days=30)
@@ -236,27 +236,34 @@ async def accept_invite(
     # Convite feito antes de o escritório perder o recurso não cria acesso novo.
     await ensure_feature(db, invite.tenant_id, FEATURE_PORTAL_CLIENTE)
 
-    # Check if user with this email already exists
-    result = await db.execute(
-        select(User).where(
-            and_(
-                User.email == invite.email,
-                User.tenant_id == invite.tenant_id
-            )
-        )
-    )
-    existing_user = result.scalar_one_or_none()
+    # SEC-A3: e-mail que já tem conta em QUALQUER escritório não ganha outra.
+    # Duas contas com o mesmo e-mail travavam o login da conta original (o
+    # login recusa e-mail ambíguo) e confundiam o link do portal.
+    invite_email = invite.email.strip().lower()
+    await _garantir_email_livre(db, invite_email)
 
-    if existing_user:
+    # SEC-B4: marca o convite como aceito com UPDATE condicional ANTES de criar
+    # o acesso; duas requisições simultâneas não criam duas contas.
+    marcado = await db.execute(
+        update(ClientPortalInvite)
+        .where(
+            ClientPortalInvite.id == invite.id,
+            ClientPortalInvite.status == InviteStatus.PENDING,
+        )
+        .values(status=InviteStatus.ACCEPTED, accepted_at=_now())
+        .execution_options(synchronize_session=False)
+    )
+    if marcado.rowcount != 1:
+        await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="User with this email already exists"
+            detail="Este convite já foi usado.",
         )
 
     # Create client user
     client_user = User(
         tenant_id=invite.tenant_id,
-        email=invite.email,
+        email=invite_email,
         hashed_password=get_password_hash(request.password),
         full_name=request.full_name,
         role=UserRole.CLIENT,
@@ -279,13 +286,9 @@ async def accept_invite(
     ).scalar_one()
     client.portal_user_id = client_user.id
 
-    # Mark invitation as accepted
-    invite.status = InviteStatus.ACCEPTED
-    invite.accepted_at = _now()
-
+    # O convite já foi marcado como aceito no UPDATE condicional acima.
     db.add(client_user)
     db.add(client)
-    db.add(invite)
     await db.commit()
 
     # Generate access token
@@ -663,6 +666,10 @@ async def upload_my_document(
 
     client = await _my_client(db, current_user)
     tenant_id = current_user.tenant_id
+    # SEC-B10: conta do escritório vencida (402) ou plano sem portal (403).
+    from app.core.plan_access import ensure_portal_do_escritorio
+
+    await ensure_portal_do_escritorio(db, tenant_id)
 
     if request_id is not None and kind not in ("checklist", "document"):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "kind deve ser 'checklist' ou 'document'")
@@ -726,9 +733,8 @@ async def upload_my_document(
 
     storage_path = f"{tenant_id}/{uuid.uuid4().hex}{file_ext}"
     try:
-        await _storage.upload_bytes(
-            DOCUMENTS_BUCKET, storage_path, content, file.content_type or "application/octet-stream"
-        )
+        # Tipo pelo mapa fixo de extensão, não pelo navegador (SEC-M8).
+        await _storage.upload_bytes(DOCUMENTS_BUCKET, storage_path, content)
     except Exception:  # noqa: BLE001
         logger.exception("Portal: upload do cliente falhou (%s)", storage_path)
         raise HTTPException(
@@ -847,6 +853,25 @@ async def _issue_magic_token(
     return f"{settings.portal_url}/login?token={raw_token}", magic
 
 
+EMAIL_DE_OUTRA_CONTA = (
+    "Este e-mail já tem uma conta no FiscWise (em outro escritório ou na equipe). "
+    "Use outro e-mail para o acesso deste cliente ao portal."
+)
+
+
+async def _garantir_email_livre(
+    db: AsyncSession, email: str, exceto_user_id: Optional[uuid.UUID] = None
+) -> None:
+    """SEC-A3: e-mail de acesso é único no sistema inteiro (sem diferenciar
+    maiúsculas). Dois usuários com o mesmo e-mail travavam o login da conta
+    original, que recusa e-mail ambíguo. 409 se já houver outra conta."""
+    consulta = select(User.id).where(func.lower(User.email) == email.strip().lower())
+    if exceto_user_id is not None:
+        consulta = consulta.where(User.id != exceto_user_id)
+    if (await db.execute(consulta.limit(1))).first() is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, EMAIL_DE_OUTRA_CONTA)
+
+
 async def _ensure_portal_user(
     db: AsyncSession, tenant_id: uuid.UUID, client: AccountingClient, email: Optional[str]
 ) -> User:
@@ -887,10 +912,11 @@ async def _ensure_portal_user(
                         status.HTTP_409_CONFLICT,
                         "Este e-mail já é usado por outro acesso deste escritório",
                     )
-                logger.info(
-                    "E-mail do portal trocado: cliente=%s de %s para %s", client.id, user.email, email
-                )
-                user.email = email
+                await _garantir_email_livre(db, email, exceto_user_id=user.id)
+                logger.info("E-mail do portal trocado: cliente=%s", client.id)
+                user.email = email.strip().lower()
+                # E-mail novo ainda não provou a caixa de entrada (SEC-M5).
+                user.email_verified_at = None
                 user.updated_at = _now()
                 db.add(user)
             return user
@@ -931,9 +957,12 @@ async def _ensure_portal_user(
                 "Este e-mail já dá acesso ao portal de outro cliente",
             )
     else:
+        # SEC-A3: e-mail de conta de outro escritório (ou da equipe) não vira
+        # acesso de portal aqui. Gravado sempre em minúsculas.
+        await _garantir_email_livre(db, email)
         user = User(
             tenant_id=tenant_id,
-            email=email,
+            email=email.strip().lower(),
             hashed_password=get_password_hash(secrets.token_urlsafe(32)),
             full_name=client.name,
             role=UserRole.CLIENT,
@@ -1094,7 +1123,13 @@ async def self_request_magic_link(
     ).scalars().all()
 
     links = []
+    # SEC-B10: sem link com a conta do escritório vencida ou sem o portal no
+    # plano (a resposta continua igual, sem revelar nada).
+    from app.core.plan_access import portal_liberado
+
     for user in users:
+        if not await portal_liberado(db, user.tenant_id):
+            continue
         link, _ = await _issue_magic_token(db, user, ip)
         links.append((user.email, link))
     if links:
@@ -1122,45 +1157,59 @@ async def verify_magic_link(
     The client receives this token via the link emailed by their accounting office.
     """
     token_hash = _hash_token(body.token)
+    now = _now()
 
-    result = await db.execute(
-        select(PortalMagicToken).where(PortalMagicToken.token_hash == token_hash)
-    )
-    magic = result.scalar_one_or_none()
-
-    if not magic:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido ou expirado",
+    # SEC-B4: consome o link com UPDATE condicional (used=false → true) ANTES
+    # de emitir o JWT. Ler, conferir e só depois gravar deixava duas
+    # requisições simultâneas entrarem com o mesmo link de uso único.
+    consumido = (
+        await db.execute(
+            update(PortalMagicToken)
+            .where(
+                PortalMagicToken.token_hash == token_hash,
+                PortalMagicToken.used == False,  # noqa: E712
+            )
+            .values(used=True, used_at=now)
+            .returning(PortalMagicToken.user_id, PortalMagicToken.expires_at)
+            .execution_options(synchronize_session=False)
         )
+    ).first()
 
-    now = datetime.now(timezone.utc)
-
-    if magic.used:
+    if consumido is None:
+        await db.rollback()
+        existe = (
+            await db.execute(select(PortalMagicToken.id).where(PortalMagicToken.token_hash == token_hash))
+        ).first()
+        if existe is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token inválido ou expirado",
+            )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Este link já foi utilizado. Peça um novo link na página de acesso do portal.",
         )
 
-    if now > _as_utc(magic.expires_at):
+    user_id, expires_at = consumido
+    if now > _as_utc(expires_at):
+        await db.commit()  # link vencido fica inutilizado
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Link expirado. Peça um novo link na página de acesso do portal.",
         )
 
-    # Fetch the associated user
-    user_result = await db.execute(select(User).where(User.id == magic.user_id))
-    user = user_result.scalar_one_or_none()
+    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
 
     if not user or not user.is_active:
+        await db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Conta de portal inativa. Entre em contato com o escritório.",
         )
 
-    # Mark token as used
-    magic.used = True
-    magic.used_at = now
+    # O link chegou à caixa de entrada do cliente: e-mail confirmado (SEC-M5).
+    if getattr(user, "email_verified_at", None) is None:
+        user.email_verified_at = now
     await db.commit()
 
     access_token = create_access_token(

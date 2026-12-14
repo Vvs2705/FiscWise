@@ -11,6 +11,8 @@ Comportamento por ambiente (mesma filosofia do webhook fail-closed):
 """
 import logging
 import os
+from pathlib import PurePosixPath
+from urllib.parse import quote
 
 from app.core.config import settings
 from app.core.http_client import raise_for_upstream_status, request_with_retry
@@ -19,6 +21,56 @@ logger = logging.getLogger(__name__)
 
 _ENVIRONMENT = os.getenv("ENVIRONMENT", "development").lower().strip()
 _IS_PROD = _ENVIRONMENT in ("production", "prod", "staging")
+
+
+# Tipo servido pelo Storage: SEMPRE deste mapa fixo, pela extensão do path
+# (SEC-M8). O tipo declarado pelo navegador é ignorado. HTML, SVG e tudo que
+# o navegador executaria não entram: viram application/octet-stream. XML,
+# OFX e texto vão como text/plain (XML servido como XML pode trazer script
+# via XHTML). Confirmar em staging como o Supabase devolve o Content-Type.
+CONTENT_TYPES: dict[str, str] = {
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".xml": "text/plain; charset=utf-8",
+    ".ofx": "text/plain; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+    ".md": "text/plain; charset=utf-8",
+    ".csv": "text/csv; charset=utf-8",
+    ".zip": "application/zip",
+    ".doc": "application/msword",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".xls": "application/vnd.ms-excel",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+# Abrem no navegador sem risco (visualização de PDF e imagem na tela); o
+# resto sai com ?download= (Content-Disposition: attachment).
+INLINE_SAFE_EXTS = frozenset({".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp"})
+_FALLBACK_TYPE = "application/octet-stream"
+
+
+def extension_of(path: str) -> str:
+    return PurePosixPath(path or "").suffix.lower()
+
+
+def content_type_for(path: str) -> str:
+    """Content-Type do objeto, só pelo mapa fixo de extensão."""
+    return CONTENT_TYPES.get(extension_of(path), _FALLBACK_TYPE)
+
+
+def force_download(signed_url: str) -> str:
+    """Pede ao Supabase Content-Disposition: attachment na URL assinada."""
+    sep = "&" if "?" in signed_url else "?"
+    return f"{signed_url}{sep}download="
+
+
+def _object_url(kind: str, bucket: str, path: str) -> str:
+    """URL REST do objeto com o path escapado (SEC-B16): espaço, #, ? e %
+    no nome não mudam o objeto nem viram query string."""
+    return f"{settings.SUPABASE_URL}/storage/v1/object/{kind}{bucket}/{quote(path, safe='/')}"
 
 
 def _storage_configured() -> bool:
@@ -49,14 +101,18 @@ def _headers(content_type: str | None = None) -> dict[str, str]:
 
 
 async def upload_bytes(
-    bucket: str, path: str, file_bytes: bytes, content_type: str = "application/octet-stream",
+    bucket: str, path: str, file_bytes: bytes, content_type: str | None = None,
     *, upsert: bool = False,
 ) -> str:
-    """Sobe bytes para `{bucket}/{path}`. Retorna o path salvo. Levanta em falha (prod)."""
+    """Sobe bytes para `{bucket}/{path}`. Retorna o path salvo. Levanta em falha (prod).
+
+    `content_type` é ignorado (mantido por compatibilidade): o tipo sai de
+    `content_type_for(path)`, nunca do que o cliente declarou (SEC-M8).
+    """
     if not _config_or_degrade(f"upload {bucket}/{path}"):
         return path  # dev: não persiste, mas mantém o fluxo
-    url = f"{settings.SUPABASE_URL}/storage/v1/object/{bucket}/{path}"
-    headers = _headers(content_type)
+    url = _object_url("", bucket, path)
+    headers = _headers(content_type_for(path))
     headers["x-upsert"] = "true" if upsert else "false"
     # Não idempotente: só repete se a conexão nem abriu (com x-upsert=false, um
     # reenvio depois de gravado daria 409).
@@ -75,7 +131,7 @@ async def get_signed_url(bucket: str, path: str, ttl: int = 300) -> str:
     """URL assinada temporária para um objeto privado. TTL em segundos."""
     if not _config_or_degrade(f"signed url {bucket}/{path}"):
         return f"https://storage.local.dev/{bucket}/{path}?dev=1"
-    url = f"{settings.SUPABASE_URL}/storage/v1/object/sign/{bucket}/{path}"
+    url = _object_url("sign/", bucket, path)
     # Assinar URL não altera nada no servidor: pode repetir.
     resp = await request_with_retry(
         "POST", url, service="supabase_storage", idempotent=True,
@@ -97,7 +153,7 @@ async def download_bytes(bucket: str, path: str) -> bytes | None:
     está configurado (dev/test) — o chamador decide como degradar."""
     if not _config_or_degrade(f"download {bucket}/{path}"):
         return None
-    url = f"{settings.SUPABASE_URL}/storage/v1/object/{bucket}/{path}"
+    url = _object_url("", bucket, path)
     resp = await request_with_retry(
         "GET", url, service="supabase_storage", read_timeout=30.0, headers=_headers(),
     )

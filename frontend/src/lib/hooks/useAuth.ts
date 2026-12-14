@@ -181,6 +181,12 @@ export function useAuth() {
     setIsLoading(true);
     try {
       const response = await authVerify2FA(mfaChallenge.mfa_token, otpCode);
+      if (isPasswordExpired(response)) {
+        setMfaChallenge(null);
+        toast(response.message, { icon: '🔑' });
+        navigate(passwordExpiredPath(response));
+        return;
+      }
       setUser(response.user);
       setMfaChallenge(null);
       toast.success('Login realizado com sucesso!');

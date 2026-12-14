@@ -5,7 +5,19 @@ Pydantic schemas for the WhatsApp integration.
 import uuid
 from datetime import date, datetime
 from typing import Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+def _so_https(v: Optional[str]) -> Optional[str]:
+    """media_url só https (SEC-B17): nada de javascript:, data: ou http:."""
+    if v is None:
+        return None
+    v = v.strip()
+    if not v:
+        return None
+    if not v.lower().startswith("https://"):
+        raise ValueError("media_url precisa começar com https://")
+    return v
 
 
 class WhatsAppMessageOut(BaseModel):
@@ -51,6 +63,11 @@ class SendWhatsAppRequest(BaseModel):
     media_url: Optional[str] = Field(None, description="URL opcional de arquivo anexo")
     message_type: str = Field("text", description="text | document | image")
 
+    @field_validator("media_url")
+    @classmethod
+    def _media_https(cls, v: Optional[str]) -> Optional[str]:
+        return _so_https(v)
+
 
 class LinkInboxRequest(BaseModel):
     client_id: Optional[uuid.UUID] = Field(None, description="ID do Cliente a vincular (NULL para desvincular)")
@@ -72,3 +89,8 @@ class WhatsAppWebhookPayload(BaseModel):
     message_type: str = Field("text", description="text | document | image | audio")
     media_url: Optional[str] = Field(None, description="URL do arquivo de mídia associado")
     external_message_id: Optional[str] = Field(None, description="ID único do gateway")
+
+    @field_validator("media_url")
+    @classmethod
+    def _media_https(cls, v: Optional[str]) -> Optional[str]:
+        return _so_https(v)

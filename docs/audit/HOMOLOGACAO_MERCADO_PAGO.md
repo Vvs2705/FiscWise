@@ -68,9 +68,11 @@ resultado. Os itens marcados **[banco]** se conferem na tabela
 |---|---|---|
 | 2.1 | Configurações → Assinar plano Premium, ciclo **mensal** | Redireciona para o checkout do MP |
 | 2.2 | Pagar com cartão de teste aprovado (painel → **Cartões de teste**; ex.: Mastercard `5480 8328 0103 3311`, CVV `123`, validade `11/30`, titular `APRO`, CPF `12345678909`) | Volta para `/configuracoes?assinatura=ok` |
-| 2.3 | Esperar o webhook `subscription_preapproval` | **[banco]** `status=active`, `current_period_end` ≈ hoje + 30 dias, plano Premium liberado na tela |
-| 2.4 | Esperar o webhook `subscription_authorized_payment` (1ª cobrança) | **[banco]** `current_period_end` continua ≈ hoje + 30 (não vira 60) |
+| 2.3 | Esperar o webhook `subscription_preapproval` | **[banco]** `provider_subscription_id` = id do preapproval, status **ainda** `trialing` (SEC-M3, 14/12/2026: autorizar não é pagar; antes desta data a autorização já ativava) |
+| 2.4 | Esperar o webhook `subscription_authorized_payment` (1ª cobrança aprovada) | **[banco]** `status=active`, `current_period_end` ≈ hoje + 30 dias, plano Premium liberado na tela. A ordem dos avisos pode vir trocada (cobrança antes do preapproval): o resultado tem de ser o mesmo |
 | 2.5 | Repetir 2.1–2.2 com titular `OTHE` (recusado) num segundo escritório | Plano **não** é liberado |
+| 2.6 | Num escritório com mensal ativo perto do fim do período, cobrança do mês recusada (titular `OTHE` ao trocar o cartão, ou simular no painel) | **[banco]** `status=past_due`; a conta segue liberada até o fim do período + 7 dias (`TOLERANCIA_MENSAL_DIAS`); depois, só leitura com "O pagamento da assinatura não foi aprovado." |
+| 2.7 | Conferir moeda e valor no aviso | Aviso com `currency_id` diferente de `BRL` ou valor zero não ativa: `billing_webhook_events.error_message` começa com "Para revisão manual" |
 
 ## 3. Avulso Pix (ciclo pré-pago)
 

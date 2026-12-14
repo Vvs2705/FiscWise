@@ -85,6 +85,7 @@ class _FakeGatewayAutorizado:
             "preapproval_id": self.preapproval_id,
             "status": "processed",
             "transaction_amount": self.valor,
+            "currency_id": "BRL",
             "payment": {"status": self.status},
         }
 

@@ -29,8 +29,24 @@ _CLIENT_PORTAL_PATHS = frozenset({
 })
 
 
+# SEC-A2: o cliente do portal alcança só a própria conta, em lista exata. O
+# prefixo /auth/ inteiro deixava o JWT do portal ler e alterar o escritório
+# (/auth/tenant) e marcar coisas da equipe.
+_CLIENT_AUTH_PATHS = frozenset({
+    "/api/v1/auth/me",
+    "/api/v1/auth/change-password",
+    "/api/v1/auth/logout",
+})
+_CLIENT_AUTH_PREFIXES = ("/api/v1/auth/2fa/",)
+
+
 def _client_path_allowed(path: str) -> bool:
-    return path.startswith("/api/v1/auth/") or path.rstrip("/") in _CLIENT_PORTAL_PATHS
+    p = path.rstrip("/")
+    return (
+        p in _CLIENT_AUTH_PATHS
+        or p in _CLIENT_PORTAL_PATHS
+        or path.startswith(_CLIENT_AUTH_PREFIXES)
+    )
 
 
 # Cadastro incompleto (escritório sem aceite dos Termos — p.ex. conta criada
@@ -71,6 +87,31 @@ ACESSO_EXPIRADO_DETAIL = (
     "Seu teste grátis acabou. Assine um plano para voltar a cadastrar e editar. "
     "Seus dados continuam disponíveis para consulta e exportação."
 )
+# PLA-05: o texto do bloqueio diz a causa (plan_access.motivo_bloqueio).
+_DADOS_DISPONIVEIS = "Seus dados continuam disponíveis para consulta e exportação."
+_ACESSO_EXPIRADO_POR_MOTIVO = {
+    "teste_encerrado": ACESSO_EXPIRADO_DETAIL,
+    "pagamento_em_atraso": (
+        "O pagamento da sua assinatura não foi aprovado. Atualize o pagamento ou assine "
+        f"de novo para voltar a cadastrar e editar. {_DADOS_DISPONIVEIS}"
+    ),
+    "assinatura_suspensa": (
+        "Sua assinatura está suspensa. Assine de novo para voltar a cadastrar e editar. "
+        f"{_DADOS_DISPONIVEIS}"
+    ),
+    "periodo_encerrado": (
+        "O período pago da sua assinatura terminou. Assine de novo para voltar a "
+        f"cadastrar e editar. {_DADOS_DISPONIVEIS}"
+    ),
+}
+
+
+def acesso_expirado_detail(tenant: Optional[Tenant], user_email: Optional[str] = None) -> str:
+    from app.core.plan_access import motivo_bloqueio
+
+    return _ACESSO_EXPIRADO_POR_MOTIVO.get(motivo_bloqueio(tenant, user_email) or "", ACESSO_EXPIRADO_DETAIL)
+
+
 _METODOS_ESCRITA = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _ESCRITA_LIBERADA_PREFIXOS = (
     "/api/v1/auth/",
@@ -94,7 +135,7 @@ def ensure_acesso_ativo(tenant: Optional[Tenant], request: Request, user_email: 
     if acesso_expirado(tenant, user_email):
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail=ACESSO_EXPIRADO_DETAIL,
+            detail=acesso_expirado_detail(tenant, user_email),
             headers={"X-Error-Code": ACESSO_EXPIRADO_CODE},
         )
 

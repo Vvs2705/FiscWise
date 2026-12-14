@@ -120,7 +120,7 @@ async def test_prepago_pago_troca_ciclo_e_para_o_mensal(test_db, premium_setup, 
     sub = await _mensal_ativo(test_db, plan, tenant)
     valor = sorted(valores_aceitos(plan.price_monthly, "trimestral"))[0]
     fake.pagamento = {
-        "status": "approved", "transaction_amount": valor,
+        "status": "approved", "transaction_amount": valor, "currency_id": "BRL",
         "external_reference": montar_referencia(sub.id, "premium", "trimestral"),
     }
 
@@ -147,7 +147,7 @@ async def test_mesmo_pagamento_em_dois_formatos_aplica_uma_vez(test_db, premium_
     await test_db.commit()
     valor = sorted(valores_aceitos(plan.price_monthly, "trimestral"))[0]
     fake.pagamento = {
-        "status": "approved", "transaction_amount": valor,
+        "status": "approved", "transaction_amount": valor, "currency_id": "BRL",
         "external_reference": montar_referencia(sub.id, "premium", "trimestral"),
     }
 
@@ -194,7 +194,7 @@ async def test_preapproval_novo_achado_pela_referencia(test_db, premium_setup, r
     await test_db.commit()
     fake.preapproval = {
         "status": "authorized",
-        "auto_recurring": {"transaction_amount": float(plan.price_monthly)},
+        "auto_recurring": {"transaction_amount": float(plan.price_monthly), "currency_id": "BRL"},
         "external_reference": montar_referencia(sub.id, "premium", "mensal"),
     }
 
@@ -204,7 +204,8 @@ async def test_preapproval_novo_achado_pela_referencia(test_db, premium_setup, r
     )
     assert resp.status_code == 200, resp.text
     await test_db.refresh(sub)
-    assert sub.status == "active"
+    # SEC-M3: a autorização liga a recorrência; quem ativa é a cobrança aprovada.
+    assert sub.status == "trialing"
     assert sub.provider_subscription_id == "pre_novo"
     assert sub.billing_cycle == "mensal"
 
@@ -217,7 +218,7 @@ async def test_cancelamento_de_recorrencia_trocada_nao_suspende(test_db, premium
     await test_db.commit()
     fake.preapproval = {
         "status": "cancelled",
-        "auto_recurring": {"transaction_amount": float(plan.price_monthly)},
+        "auto_recurring": {"transaction_amount": float(plan.price_monthly), "currency_id": "BRL"},
         "external_reference": montar_referencia(sub.id, "premium", "mensal"),
     }
 

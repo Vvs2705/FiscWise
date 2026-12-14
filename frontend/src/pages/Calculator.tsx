@@ -5,6 +5,7 @@ import { FiscalCalculatorSection } from '../components/FiscalCalculatorSection';
 import { fetchTenant } from '../lib/auth';
 import { normalizeCalculatorPlan } from '../lib/fiscwise-calculator-api';
 import type { CalculatorPlan } from '../lib/types/calculator';
+import { useSubscriptionUsage } from '@/lib/hooks/useSubscription';
 
 const highlights = [
   {
@@ -32,6 +33,8 @@ const highlights = [
 export function CalculatorPage() {
   const [userPlan, setUserPlan] = useState<CalculatorPlan>('FREE');
   const [loading, setLoading] = useState(true);
+  // IA-02: o nome do plano vem do uso (usage.plan_name); Enterprise não vira "Premium".
+  const { data: usage } = useSubscriptionUsage();
 
   useEffect(() => {
     fetchTenant()
@@ -96,7 +99,9 @@ export function CalculatorPage() {
                     : 'bg-muted-foreground'
                 }`}
               />
-              {userPlan === 'FREE' ? 'Sem plano ativo' : `Plano ${userPlan === 'INTERMEDIARIO' ? 'Intermediário' : 'Premium'}`}
+              {userPlan === 'FREE'
+                ? 'Sem plano ativo'
+                : `Plano ${usage?.plan_name ?? (userPlan === 'INTERMEDIARIO' ? 'Intermediário' : 'Premium')}`}
             </span>
           </div>
         </motion.div>

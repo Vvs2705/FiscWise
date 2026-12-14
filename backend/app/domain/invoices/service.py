@@ -75,7 +75,10 @@ class InvoiceService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="An issuer with this CNPJ already exists for this tenant."
             )
-            
+
+        # SEC-B13: client_id do payload precisa ser cliente deste escritório.
+        await ensure_client_in_tenant(self.repo.db, tenant_id, payload.client_id)
+
         issuer = InvoiceIssuer(
             tenant_id=tenant_id,
             client_id=payload.client_id,

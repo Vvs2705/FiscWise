@@ -103,7 +103,7 @@ class TestRegistration:
         response2 = client.post("/api/v1/onboarding/register", json=payload2)
 
         assert response2.status_code == 400
-        assert response2.json()["detail"] == "Email 'duplicate@test.com' is already registered"
+        assert response2.json()["detail"] == "Este e-mail já tem conta. Entre ou recupere a senha."
         assert response2.headers.get("X-Error-Code") == "EMAIL_ALREADY_EXISTS"
 
     @pytest.mark.asyncio

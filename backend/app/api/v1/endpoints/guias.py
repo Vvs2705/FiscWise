@@ -12,6 +12,19 @@ from app.domain.guias.schemas import TaxGuideCreate, TaxGuideUpdate, TaxGuideRes
 
 router = APIRouter(prefix="/guias", tags=["Guias de Impostos"])
 
+GUIA_UPLOAD_MAX_BYTES = 20 * 1024 * 1024
+
+
+async def _ler_com_teto(file: UploadFile) -> bytes:
+    """Lê no máximo 20 MB + 1 byte: arquivo maior vira 413 sem ocupar a memória."""
+    conteudo = await file.read(GUIA_UPLOAD_MAX_BYTES + 1)
+    if len(conteudo) > GUIA_UPLOAD_MAX_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Arquivo maior que {GUIA_UPLOAD_MAX_BYTES // (1024 * 1024)} MB",
+        )
+    return conteudo
+
 def _tenant_id(current_user: User) -> uuid.UUID:
     return current_user.tenant_id
 
@@ -94,7 +107,7 @@ async def upload_pdf(
 ):
     repo = TaxGuideRepository(db)
     service = TaxGuideService(repo)
-    file_bytes = await file.read()
+    file_bytes = await _ler_com_teto(file)
     return await service.save_pdf_path(id, _tenant_id(current_user), file.filename, file.content_type, file_bytes)
 
 @router.post("/{id}/upload-comprovante", response_model=TaxGuideResponse)
@@ -106,7 +119,7 @@ async def upload_comprovante(
 ):
     repo = TaxGuideRepository(db)
     service = TaxGuideService(repo)
-    file_bytes = await file.read()
+    file_bytes = await _ler_com_teto(file)
     return await service.save_receipt_path(id, _tenant_id(current_user), file.filename, file.content_type, file_bytes)
 
 @router.get("/{id}/pdf")

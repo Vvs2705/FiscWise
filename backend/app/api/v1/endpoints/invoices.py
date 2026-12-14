@@ -25,7 +25,7 @@ from app.domain.invoices.schemas import (
     InvoiceRejectionResponse,
     InvoiceCancelRequest
 )
-from app.core.deps import get_sessionmaker
+from app.core.deps import _set_current_tenant_context, get_sessionmaker
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/invoices", tags=["Invoices"])
@@ -42,6 +42,9 @@ def _provider_or_503():
 async def process_emission_background(invoice_id: uuid.UUID, tenant_id: uuid.UUID):
     async_session = get_sessionmaker()
     async with async_session() as db:
+        # SEC-B12: sessão fora da requisição nasce sem escritório; define antes
+        # de qualquer consulta para a RLS valer também aqui.
+        await _set_current_tenant_context(db, tenant_id)
         repo = InvoiceRepository(db)
         service = InvoiceService(repo)
         try:

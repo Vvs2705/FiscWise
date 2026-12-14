@@ -193,6 +193,7 @@ openssl rand -hex 32 | tr -d '\n' | gcloud secrets create CRON_SECRET --data-fil
 
 Opcionais (crie quando for usar e liste em `CLOUD_RUN_EXTRA_SECRETS`, passo 6):
 `REDIS_URL` (só quando o serviço passar de uma instância; sem ele o rate limit da API inteira conta em memória do processo), `OPENAI_API_KEY`, `SENTRY_DSN`, `RESEND_API_KEY`, `WHATSAPP_WEBHOOK_SECRET`.
+`WHATSAPP_WEBHOOK_SECRET` é o segredo-mestre (crie um novo com `openssl rand -hex 32`): cada escritório configura no provedor o segredo próprio que aparece em `GET /api/v1/whatsapp/webhook-secret` (o mestre sozinho é recusado).
 Os três do Mercado Pago (`MERCADO_PAGO_ACCESS_TOKEN`, `MERCADO_PAGO_PUBLIC_KEY`,
 `MERCADO_PAGO_WEBHOOK_SECRET`) não precisam entrar na lista: ver passo 10.
 
@@ -484,6 +485,62 @@ dia, e a última consulta deve dar o número de tabelas com RLS (47 em
 - Better Stack: monitor HTTP em `<URL do Cloud Run>/ready`. Com a instância
   desligando sem uso, o primeiro acesso leva alguns segundos; configure o
   timeout do monitor para 30 s.
+
+### 13. Ativar um contrato Enterprise (rota de admin, PLA-06)
+
+O Enterprise não passa pelo checkout: é contrato com a equipe e o escritório é
+ligado à mão pela rota `POST /api/v1/admin/set-plan-by-email`. Ela grava o plano
+e deixa a assinatura como contrato manual ativo (`billing_provider=manual`, sem
+data de fim), que nenhum aviso do Mercado Pago nem o cancelamento em um clique
+derrubam. Escritório com cobrança ainda ativa no Mercado Pago é recusado (409):
+cancele essa cobrança antes. As rotas de admin ficam **desligadas** por padrão
+(403) e só devem ficar ligadas durante a operação.
+
+1. Criar o token (uma vez; passo seu, ninguém mais lê o valor):
+
+   ```bash
+   openssl rand -hex 32 | tr -d '\n' | gcloud secrets create ADMIN_EMERGENCY_TOKEN --data-file=-
+   ```
+
+2. Ligar a rota por um tempo (gera uma revisão nova do serviço):
+
+   ```bash
+   gcloud run services update fiscwise-api --region southamerica-east1 \
+     --update-secrets ADMIN_EMERGENCY_TOKEN=ADMIN_EMERGENCY_TOKEN:latest \
+     --update-env-vars ADMIN_OPERATIONS_ALLOWED=true
+   ```
+
+3. Ativar o escritório pelo e-mail de um usuário dele (maiúsculas e espaços nas
+   pontas não importam). O token vai numa variável do seu terminal, nunca no
+   histórico nem em arquivo:
+
+   ```bash
+   read -rs ADMIN_TOKEN   # cole o valor do segredo e Enter
+   curl -sS -X POST "<URL do Cloud Run>/api/v1/admin/set-plan-by-email" \
+     -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+     -d '{"email": "<e-mail do dono do escritório>", "plan_slug": "enterprise"}'
+   ```
+
+   Resposta esperada: `"status": "updated"` com `"new_plan": "enterprise"`. Para
+   conferir: `GET /api/v1/admin/tenant-by-email?email=...` com o mesmo token.
+   Na aba Plano o escritório passa a ver "Contrato ativo", sem preço.
+
+4. Desligar logo depois:
+
+   ```bash
+   gcloud run services update fiscwise-api --region southamerica-east1 \
+     --remove-env-vars ADMIN_OPERATIONS_ALLOWED --remove-secrets ADMIN_EMERGENCY_TOKEN
+   unset ADMIN_TOKEN
+   ```
+
+   O próximo deploy pelo workflow também volta ao estado desligado (ele usa só
+   o `cloudrun.env.yaml` e a lista de segredos do passo 6).
+
+Encerrar ou trocar um contrato: mesma rota com outro `plan_slug`. Enquanto a
+assinatura for contrato manual, pagamento do Mercado Pago ligado a ela não é
+aplicado sozinho: fica em `billing_webhook_events.error_message` como "Para
+revisão manual". Toda chamada fica no log (`[ADMIN] plano do escritório ...`,
+com o IP).
 
 ## Quando houver clientes
 

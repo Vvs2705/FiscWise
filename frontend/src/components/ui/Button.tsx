@@ -36,7 +36,7 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
   lg: 'h-11 gap-2 px-5 text-base',
 };
 
-function buttonVariants({
+export function buttonVariants({
   variant = 'default',
   size = 'md',
   className,

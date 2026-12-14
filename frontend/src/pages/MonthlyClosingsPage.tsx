@@ -109,8 +109,9 @@ export function MonthlyClosingsPage() {
               <button
                 onClick={() => refetch()}
                 className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Atualizar fechamentos"
               >
-                <RefreshCw className="h-4 w-4" />
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 onClick={() => generateRoutine.mutate()}

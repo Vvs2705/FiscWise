@@ -193,8 +193,9 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
                       onClick={() => openTaskModal(msg)}
                       title="Converter em Tarefa"
                       className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-6 opacity-0 group-hover:opacity-100 flex h-5 w-5 items-center justify-center rounded-full bg-card text-primary hover:bg-muted border border-border transition-colors shadow"
+                      aria-label="Converter em Tarefa"
                     >
-                      <CalendarPlus className="h-3 w-3" />
+                      <CalendarPlus className="h-3 w-3" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -219,8 +220,9 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
             type="submit"
             disabled={!replyText.trim() || sendMutation.isPending}
             className="rounded-lg h-8 w-8 p-0 bg-success text-background hover:bg-success/90 shrink-0"
+            aria-label="Enviar resposta"
           >
-            <SendHorizontal className="h-3.5 w-3.5" />
+            <SendHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
         </form>
       </div>

@@ -1,11 +1,11 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { toast } from 'sonner';
 import { Building2 } from 'lucide-react';
-import { Logo } from '@/components/Logo';
+import { AuthPage } from '@/features/auth/components/LoginShell';
+import { TermsConsent, TERMS_REQUIRED_MESSAGE } from '@/features/auth/components/TermsConsent';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { FormField } from '@/components/ui/FormField';
@@ -42,6 +42,7 @@ export function CompleteSignupPage() {
   const { user, isAuthenticated, updateUser, logout } = useAuthStore();
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [termsError, setTermsError] = useState('');
   const [saving, setSaving] = useState(false);
   const isOwner = user?.role === 'owner';
 
@@ -72,9 +73,10 @@ export function CompleteSignupPage() {
 
   const onSubmit = async (values: FormValues) => {
     if (!termsAccepted) {
-      setError('Você deve aceitar os Termos de Uso e a Política de Privacidade para continuar.');
+      setTermsError(TERMS_REQUIRED_MESSAGE);
       return;
     }
+    setTermsError('');
     setError(null);
     setSaving(true);
     try {
@@ -84,7 +86,6 @@ export function CompleteSignupPage() {
         terms_accepted: true,
       });
       updateUser({ signup_complete: true });
-      toast.success('Cadastro concluído!');
       navigate('/painel', { replace: true });
     } catch (err) {
       const erroDocumento = axios.isAxiosError(err)
@@ -101,22 +102,16 @@ export function CompleteSignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted px-4 py-10 text-foreground">
-      <div className="w-full max-w-[440px] space-y-6">
-        <div className="flex justify-center">
-          <Logo variant="full" theme="auto" size={32} />
-        </div>
+    <AuthPage>
+      <div className="animate-fade-in-up [animation-duration:200ms]">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Concluir cadastro</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Antes de usar o FiscWise, informe o seu escritório e aceite os Termos de Uso. A conta
+          começa com 14 dias de teste grátis do Premium, sem cartão; depois, assine o plano que
+          preferir.
+        </p>
 
-        <div className="rounded-[24px] border border-border bg-card p-6 text-card-foreground shadow-token sm:p-8">
-          <div className="mb-6 space-y-1.5">
-            <h1 className="text-2xl font-bold tracking-[-0.02em]">Concluir cadastro</h1>
-            <p className="text-sm text-muted-foreground">
-              Antes de usar o FiscWise, informe o seu escritório e aceite os Termos de Uso. A conta
-              começa com 14 dias de teste grátis do Premium, sem cartão; depois, assine o plano que
-              preferir.
-            </p>
-          </div>
-
+        <div className="mt-8">
           {!isOwner ? (
             <div role="alert" className="space-y-4 text-sm">
               <p>
@@ -136,9 +131,10 @@ export function CompleteSignupPage() {
                 required
               >
                 <div className="relative">
-                  <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                   <Input
                     id="company_name"
+                    autoComplete="organization"
                     className="pl-9"
                     placeholder="Seu nome profissional ou marca contábil"
                     {...form.register('company_name')}
@@ -165,49 +161,31 @@ export function CompleteSignupPage() {
                 />
               </FormField>
 
-              <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={termsAccepted}
-                  onChange={(e) => {
-                    setTermsAccepted(e.target.checked);
-                    if (e.target.checked) setError(null);
-                  }}
-                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary"
-                />
-                <span className="text-xs leading-relaxed text-muted-foreground">
-                  Li e aceito os{' '}
-                  <Link to="/termos" target="_blank" className="font-medium text-primary hover:underline">
-                    Termos de Uso
-                  </Link>{' '}
-                  e a{' '}
-                  <Link to="/privacidade" target="_blank" className="font-medium text-primary hover:underline">
-                    Política de Privacidade
-                  </Link>{' '}
-                  do FiscWise, conforme exigido pela LGPD.
-                </span>
-              </label>
+              <TermsConsent
+                checked={termsAccepted}
+                onChange={(checked) => {
+                  setTermsAccepted(checked);
+                  if (checked) setTermsError('');
+                }}
+                error={termsError}
+              />
 
               {error && (
-                <p role="alert" className="text-xs text-destructive">
+                <p role="alert" className="text-sm text-destructive">
                   {error}
                 </p>
               )}
 
-              <Button type="submit" className="w-full" disabled={saving}>
+              <Button type="submit" size="lg" className="h-11 w-full" disabled={saving}>
                 {saving ? 'Salvando...' : 'Concluir cadastro'}
               </Button>
-              <button
-                type="button"
-                onClick={() => logout('/login')}
-                className="w-full text-center text-sm text-muted-foreground hover:text-foreground"
-              >
+              <Button type="button" variant="ghost" className="w-full" onClick={() => logout('/login')}>
                 Sair
-              </button>
+              </Button>
             </form>
           )}
         </div>
       </div>
-    </div>
+    </AuthPage>
   );
 }

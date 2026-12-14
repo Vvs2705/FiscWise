@@ -1,5 +1,6 @@
 import { type InputHTMLAttributes, type TextareaHTMLAttributes, forwardRef } from 'react';
 import { cn } from '@/lib/utils';
+import { useFormFieldAria } from './formFieldContext';
 
 /** Classes compartilhadas por Input, Select e Textarea (SISTEMA_DE_DESIGN.md §8). */
 export const fieldBaseClasses =
@@ -12,6 +13,8 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, type, invalid, ...props }, ref) => {
+    // Dentro de um FormField com o mesmo id: liga a mensagem ao campo (CAD-03).
+    const fieldAria = useFormFieldAria(props.id);
     return (
       <input
         type={type}
@@ -23,7 +26,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
         ref={ref}
         {...props}
-        aria-invalid={invalid || props['aria-invalid'] || undefined}
+        aria-describedby={props['aria-describedby'] ?? fieldAria['aria-describedby']}
+        aria-invalid={invalid || props['aria-invalid'] || fieldAria['aria-invalid'] || undefined}
       />
     );
   },

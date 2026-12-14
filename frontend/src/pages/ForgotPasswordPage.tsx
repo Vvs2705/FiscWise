@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertTriangle, ArrowLeft, Mail, MailCheck } from 'lucide-react';
-import { Logo } from '@/components/Logo';
+import { AlertTriangle, Mail, MailCheck } from 'lucide-react';
+import { AuthPage, BackToLogin } from '@/features/auth/components/LoginShell';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { FormField } from '@/components/ui/FormField';
@@ -45,26 +44,20 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted px-4 py-10 text-foreground">
-      <div className="w-full max-w-[440px] space-y-6">
-        <div className="flex justify-center">
-          <Logo variant="full" theme="auto" size={32} />
-        </div>
+    <AuthPage>
+      <div className="animate-fade-in-up [animation-duration:200ms]">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Esqueci minha senha</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.
+        </p>
 
-        <div className="rounded-[24px] border border-border bg-card p-6 text-card-foreground shadow-token sm:p-8">
-          <div className="mb-6 space-y-1.5">
-            <h1 className="text-2xl font-bold tracking-[-0.02em]">Esqueci minha senha</h1>
-            <p className="text-sm text-muted-foreground">
-              Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.
-            </p>
-          </div>
-
+        <div className="mt-8">
           {available === false && (
             <div
               role="alert"
-              className="mb-5 flex gap-2.5 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm"
+              className="mb-5 flex gap-2.5 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"
             >
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
               <p>
                 A recuperação de senha por e-mail está indisponível nesta instalação. Fale com o suporte
                 para redefinir o seu acesso.
@@ -74,8 +67,8 @@ export function ForgotPasswordPage() {
 
           {sentMessage ? (
             <div role="status" className="space-y-4">
-              <div className="flex gap-2.5 rounded-xl border border-success/40 bg-success/10 p-3 text-sm">
-                <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              <div className="flex gap-2.5 rounded-lg border border-success/40 bg-success/10 p-3 text-sm">
+                <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                 <p>{sentMessage} Confira também a caixa de spam. O link vale por 1 hora.</p>
               </div>
               <Button variant="outline" className="w-full" onClick={() => setSentMessage(null)}>
@@ -86,13 +79,14 @@ export function ForgotPasswordPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <FormField label="E-mail" htmlFor="email" error={form.formState.errors.email?.message} required>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                   <Input
                     id="email"
                     type="email"
                     autoComplete="email"
+                    inputMode="email"
                     placeholder="voce@escritorio.com.br"
-                    className="pl-9"
+                    className="h-11 pl-9"
                     {...form.register('email')}
                   />
                 </div>
@@ -104,21 +98,15 @@ export function ForgotPasswordPage() {
                 </p>
               )}
 
-              <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+              <Button type="submit" size="lg" className="h-11 w-full" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting ? 'Enviando...' : 'Enviar link de redefinição'}
               </Button>
             </form>
           )}
         </div>
 
-        <Link
-          to="/login"
-          className="mx-auto flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Voltar para o login
-        </Link>
+        <BackToLogin />
       </div>
-    </div>
+    </AuthPage>
   );
 }

@@ -22,7 +22,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
 
   return (
     <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()} direction="right">
-      <DrawerContent className="fixed inset-y-0 right-0 bottom-0 top-0 mt-0 h-full w-full max-w-4xl rounded-t-none border-l border-border bg-card shadow-token flex flex-col">
+      <DrawerContent className="fixed inset-y-0 right-0 bottom-0 top-0 mt-0 h-full w-full max-w-4xl rounded-t-none border-l border-border bg-card shadow-md flex flex-col">
         <DrawerHeader className="border-b border-border/80 px-6 py-5 flex items-center justify-between shrink-0">
           <div>
             <DrawerTitle className="text-xl font-semibold text-foreground flex items-center gap-2">
@@ -78,14 +78,14 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
                   />
                 </div>
               ) : (
-                <div className="text-center py-16 px-6 max-w-md border border-dashed rounded-card bg-card">
+                <div className="text-center py-16 px-6 max-w-md border border-dashed rounded-lg bg-card">
                   <FileText className="h-16 w-16 text-muted-foreground/60 mx-auto mb-4" />
                   <h4 className="font-semibold text-foreground mb-1">Pré-visualização não disponível</h4>
                   <p className="text-sm text-muted-foreground mb-6">
                     O formato deste arquivo não suporta visualização direta no navegador. Faça o download para abrir localmente.
                   </p>
                   <a href={document.file_url} download>
-                    <Button className="gap-1.5 shadow-glow-sm">
+                    <Button className="gap-1.5 shadow-sm">
                       <Download className="h-4 w-4" />
                       Baixar Arquivo
                     </Button>
@@ -93,7 +93,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
                 </div>
               )
             ) : (
-              <div className="text-center py-16 px-6 max-w-md border border-dashed rounded-card bg-card">
+              <div className="text-center py-16 px-6 max-w-md border border-dashed rounded-lg bg-card">
                 <FileText className="h-16 w-16 text-muted-foreground/60 mx-auto mb-4" />
                 <h4 className="font-semibold text-foreground mb-1">Nenhum arquivo anexado</h4>
                 <p className="text-sm text-muted-foreground">
@@ -106,7 +106,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
           {/* AI Info & Details Panel */}
           <div className="w-full md:w-80 shrink-0 p-6 overflow-y-auto space-y-6 scrollbar">
             {/* AI Insights Card */}
-            <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-4 shadow-glow-sm">
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <Sparkles className="h-4 w-4 text-primary" />

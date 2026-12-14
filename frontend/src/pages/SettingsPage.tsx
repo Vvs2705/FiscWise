@@ -918,7 +918,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
           return (
             <Card
               key={plan.slug}
-              className={cn('flex flex-col', isActive ? 'border-primary shadow-token-sm' : 'border-border')}
+              className={cn('flex flex-col', isActive ? 'border-primary shadow-sm' : 'border-border')}
             >
               <CardHeader className="pb-3 pt-5">
                 <div className="flex items-center justify-between gap-2">

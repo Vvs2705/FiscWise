@@ -775,7 +775,7 @@ FiscWise`,
         {activeTab === 'resumo' && (
           <div className="space-y-6">
             {/* AI Summary Block */}
-            <div className="rounded-card border border-primary/20 bg-primary/5 p-5 space-y-4 shadow-glow-sm">
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-5 space-y-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4.5 w-4.5 text-primary" />
@@ -917,7 +917,7 @@ FiscWise`,
             {showPartnerForm && (
               <form
                 onSubmit={handleSubmitPartner(onPartnerSubmit)}
-                className="fiscwise-surface rounded-lg border border-primary/20 bg-card p-5 space-y-4"
+                className="bg-card text-card-foreground rounded-lg border border-primary/20 bg-card p-5 space-y-4"
               >
                 <h4 className="text-xs font-semibold text-primary uppercase">
                   {partnerToEdit ? 'Editar Sócio' : 'Cadastrar Sócio'}
@@ -986,7 +986,7 @@ FiscWise`,
                 partners.map((partner) => (
                   <div
                     key={partner.id}
-                    className="fiscwise-surface flex items-center justify-between p-4 rounded-lg border border-border/80"
+                    className="bg-card text-card-foreground flex items-center justify-between p-4 rounded-lg border border-border/80"
                   >
                     <div>
                       <div className="flex items-center gap-2 mb-1">
@@ -1054,7 +1054,7 @@ FiscWise`,
                   {parsedClientDocs.map((doc) => {
                     const aiView = buildDocumentAiView(doc);
                     return (
-                      <div key={doc.id} className="fiscwise-surface rounded-lg border p-4 space-y-3">
+                      <div key={doc.id} className="bg-card text-card-foreground rounded-lg border p-4 space-y-3">
                         <div className="flex justify-between items-start">
                           <div>
                             <h4 className="font-semibold text-sm text-foreground truncate max-w-[200px]" title={doc.name}>
@@ -1084,7 +1084,7 @@ FiscWise`,
             </div>
 
             {/* Upload Document */}
-            <div className="fiscwise-surface border rounded-lg p-5 space-y-4">
+            <div className="bg-card text-card-foreground border rounded-lg p-5 space-y-4">
               <h3 className="text-xs font-semibold text-foreground">
                 Upload de Documento Oficial
               </h3>
@@ -1125,7 +1125,7 @@ FiscWise`,
                 <div className="text-center py-8 text-muted-foreground text-sm">Nenhum documento oficial.</div>
               ) : (
                 companyDocs.map((doc) => (
-                  <div key={doc.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-lg border border-border/80">
+                  <div key={doc.id} className="bg-card text-card-foreground flex items-center justify-between p-4 rounded-lg border border-border/80">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-semibold text-foreground">{docTypeLabel(doc.document_type)}</span>
@@ -1199,7 +1199,7 @@ FiscWise`,
             ) : (
               <div className="space-y-3">
                 {clientDeadlines.map((dl) => (
-                  <div key={dl.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-lg border border-border/80">
+                  <div key={dl.id} className="bg-card text-card-foreground flex items-center justify-between p-4 rounded-lg border border-border/80">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-semibold text-foreground">{dl.title}</span>
@@ -1237,7 +1237,7 @@ FiscWise`,
             ) : (
               <div className="space-y-3">
                 {dasPayments.map((das) => (
-                  <div key={das.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-lg border border-border/80">
+                  <div key={das.id} className="bg-card text-card-foreground flex items-center justify-between p-4 rounded-lg border border-border/80">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-semibold text-foreground">Competência {das.period}</span>
@@ -1388,7 +1388,7 @@ FiscWise`,
               ) : (
                 <div className="space-y-2">
                   {billingHistory.map((invoice) => (
-                    <div key={invoice.id} className="fiscwise-surface flex items-center justify-between p-3 rounded-lg border border-border/80 text-xs">
+                    <div key={invoice.id} className="bg-card text-card-foreground flex items-center justify-between p-3 rounded-lg border border-border/80 text-xs">
                       <div>
                         <p className="font-semibold text-foreground">{invoice.description}</p>
                         <p className="text-muted-foreground">Vencimento: {dateBR(invoice.due_date)}</p>
@@ -1528,7 +1528,7 @@ FiscWise`,
                     toast.error(getApiErrorMessage(err, 'Erro ao consultar a situação cadastral.'));
                   }
                 }}
-                className="gap-2 shrink-0 bg-primary hover:bg-primary/95 text-primary-foreground font-semibold shadow-glow-sm"
+                className="gap-2 shrink-0 bg-primary hover:bg-primary/95 text-primary-foreground font-semibold shadow-sm"
               >
                 <RefreshCw
                   className={cn(

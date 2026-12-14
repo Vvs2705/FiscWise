@@ -38,7 +38,7 @@ export function ClientAttentionList({ clients, isLoading }: ClientAttentionListP
 
   if (isLoading) {
     return (
-      <div className="bg-card border border-border rounded-card shadow-token-sm p-6">
+      <div className="bg-card border border-border rounded-lg shadow-sm p-6">
         <div className="h-6 w-48 bg-muted animate-pulse rounded mb-4" />
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
@@ -53,7 +53,7 @@ export function ClientAttentionList({ clients, isLoading }: ClientAttentionListP
     return (
       <motion.div
         variants={fadeIn}
-        className="bg-card border border-border rounded-card shadow-token-sm p-8 text-center"
+        className="bg-card border border-border rounded-lg shadow-sm p-8 text-center"
       >
         <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-success/10 flex items-center justify-center">
           <Shield className="w-8 h-8 text-success" />
@@ -73,7 +73,7 @@ export function ClientAttentionList({ clients, isLoading }: ClientAttentionListP
       variants={staggerContainer}
       initial="initial"
       animate="animate"
-      className="bg-card border border-border rounded-card shadow-token-sm p-6"
+      className="bg-card border border-border rounded-lg shadow-sm p-6"
     >
       <h2 className="text-lg font-semibold text-foreground mb-4">
         Clientes que precisam de atenção

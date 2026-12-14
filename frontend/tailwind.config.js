@@ -69,9 +69,6 @@ export default {
         sm: 'var(--radius-sm)',
         md: 'var(--radius)',
         lg: 'var(--radius-lg)',
-        // Aliases legados → 12px
-        card: 'var(--radius-lg)',
-        panel: 'var(--radius-lg)',
       },
       fontFamily: {
         // SISTEMA_DE_DESIGN.md §3: Geist (interface) + JetBrains Mono (dados)
@@ -87,13 +84,6 @@ export default {
         lg: 'var(--shadow-lg)',
         xl: 'var(--shadow-lg)',
         '2xl': 'var(--shadow-lg)',
-        // Aliases legados (sem glow, sem cor)
-        'glow-sm': 'var(--shadow-sm)',
-        glow: 'var(--shadow-sm)',
-        'card-hover': 'var(--shadow-md)',
-        'token-sm': 'var(--shadow-sm)',
-        token: 'var(--shadow-md)',
-        'token-glow': 'var(--shadow-sm)',
       },
       transitionTimingFunction: {
         spring: 'cubic-bezier(0.2, 0, 0, 1)',

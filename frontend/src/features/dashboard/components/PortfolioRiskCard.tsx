@@ -38,7 +38,7 @@ export function PortfolioRiskCard({ factors, isLoading }: PortfolioRiskCardProps
   return (
     <section
       aria-labelledby="portfolio-health-title"
-      className="space-y-4 rounded-card border border-border bg-card p-5 shadow-token-sm"
+      className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-sm"
     >
       <div>
         <h2 id="portfolio-health-title" className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -57,7 +57,7 @@ export function PortfolioRiskCard({ factors, isLoading }: PortfolioRiskCardProps
           ))}
         </div>
       ) : active.length === 0 ? (
-        <div className="flex items-start gap-2.5 rounded-card border border-success/20 bg-success/5 p-4 text-sm">
+        <div className="flex items-start gap-2.5 rounded-lg border border-success/20 bg-success/5 p-4 text-sm">
           <CheckCircle className="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
           <div>
             <p className="font-medium text-foreground">Nada pendente na carteira</p>

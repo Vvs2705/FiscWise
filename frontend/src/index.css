@@ -54,7 +54,6 @@
     --shadow-lg: 0 16px 40px -12px hsl(215 30% 14% / 0.18);
     /* Aliases legados */
     --shadow: var(--shadow-md);
-    --shadow-glow: var(--shadow-sm);
 
     /* Sidebar navy, fixa nos dois temas */
     --sidebar-bg: 215 50% 11%;
@@ -130,6 +129,12 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Pesos do sistema: 400, 500 e 600 (SISTEMA_DE_DESIGN.md §3) */
+  b,
+  strong {
+    font-weight: 600;
+  }
+
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -148,24 +153,7 @@
   }
 }
 
-/* ─── Componentes legados (camada components: utilitários sobrescrevem) ─ */
-@layer components {
-  /* Legados de superfície: agora planos */
-  .fiscwise-shell {
-    background-color: hsl(var(--background));
-  }
-
-  .fiscwise-surface {
-    background-color: hsl(var(--card));
-    color: hsl(var(--card-foreground));
-  }
-
-  .fiscwise-grid {
-    background-image: none;
-  }
-}
-
-/* ─── Movimento (SISTEMA_DE_SISTEMA_DE_DESIGN.md §7) ───────────────────────────────────── */
+/* ─── Movimento (SISTEMA_DE_DESIGN.md §7) ───────────────────────────────────── */
 @layer utilities {
   @keyframes fade-in {
     from { opacity: 0; }
@@ -205,12 +193,6 @@
   .animate-slide-in-left {
     animation: fade-in 0.2s cubic-bezier(0.2, 0, 0, 1) both;
   }
-
-  /* Stagger: passo de 40 ms (máx. 4 itens) */
-  .animation-delay-75  { animation-delay: 40ms; }
-  .animation-delay-150 { animation-delay: 80ms; }
-  .animation-delay-225 { animation-delay: 120ms; }
-  .animation-delay-300 { animation-delay: 160ms; }
 
   /* Entrada de página: fade + 6px, 250 ms, uma vez */
   .page-enter {

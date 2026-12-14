@@ -168,7 +168,7 @@ export function ClientStatusReportModal({
           </div>
 
           {/* HEALTH SCORE CARD */}
-          <div className="bg-muted border border-border print:border print:bg-slate-50 rounded-card p-4 flex flex-col items-center justify-center text-center space-y-2">
+          <div className="bg-muted border border-border print:border print:bg-slate-50 rounded-lg p-4 flex flex-col items-center justify-center text-center space-y-2">
             <span className="text-xs font-semibold text-muted-foreground">Saúde da Carteira</span>
             <div className={`text-4xl font-semibold ${getScoreColor(healthScore)}`}>
               {healthScore}

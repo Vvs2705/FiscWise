@@ -164,7 +164,7 @@ export function MinicursoPage() {
           <div
             ref={playerRef}
             data-testid="minicurso-player"
-            className="relative overflow-hidden rounded-lg border border-border bg-black shadow-token-sm [&:fullscreen]:flex [&:fullscreen]:items-center [&:fullscreen]:rounded-none [&:fullscreen]:border-0"
+            className="relative overflow-hidden rounded-lg border border-border bg-black shadow-sm [&:fullscreen]:flex [&:fullscreen]:items-center [&:fullscreen]:rounded-none [&:fullscreen]:border-0"
             style={{ containerType: 'inline-size' }}
           >
             <video

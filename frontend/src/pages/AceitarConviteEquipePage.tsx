@@ -78,7 +78,7 @@ export function AceitarConviteEquipePage() {
           <Logo variant="full" theme="auto" size={32} />
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-6 text-card-foreground shadow-token sm:p-8">
+        <div className="rounded-lg border border-border bg-card p-6 text-card-foreground shadow-md sm:p-8">
           <div className="mb-6 space-y-1.5">
             <h1 className="text-2xl font-semibold tracking-[-0.02em]">Entrar na equipe</h1>
             {convite && (

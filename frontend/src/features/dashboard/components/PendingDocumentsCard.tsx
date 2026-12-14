@@ -56,7 +56,7 @@ export function PendingDocumentsCard({
   const navigate = useNavigate();
   if (isLoading) {
     return (
-      <div className="bg-card border border-border rounded-card shadow-token-sm p-6">
+      <div className="bg-card border border-border rounded-lg shadow-sm p-6">
         <div className="h-6 w-48 bg-muted animate-pulse rounded mb-4" />
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
@@ -71,7 +71,7 @@ export function PendingDocumentsCard({
     return (
       <motion.div
         variants={fadeIn}
-        className="bg-card border border-border rounded-card shadow-token-sm p-8 text-center"
+        className="bg-card border border-border rounded-lg shadow-sm p-8 text-center"
       >
         <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-success/10 flex items-center justify-center">
           <CheckCircle2 className="w-8 h-8 text-success" />
@@ -89,7 +89,7 @@ export function PendingDocumentsCard({
   return (
     <motion.div
       variants={fadeIn}
-      className="bg-card border border-border rounded-card shadow-token-sm p-6"
+      className="bg-card border border-border rounded-lg shadow-sm p-6"
     >
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">

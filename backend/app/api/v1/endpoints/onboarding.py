@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth_rate_limiter import auth_rate_limiter, get_client_ip
-from app.core.deps import get_current_user, get_db, signup_complete
+from app.core.deps import executar_sem_escritorio, get_current_user, get_db, signup_complete
 from app.core.plan_access import TRIAL_DAYS
 from app.core.security import create_access_token, get_password_hash, verify_google_signup_token
 from app.core.validators import somente_digitos, validate_cpf_or_cnpj
@@ -100,7 +100,8 @@ async def _garantir_documento_livre(
     consulta = select(Tenant.id).where(_documento_sem_mascara() == digitos)
     if exceto_tenant_id is not None:
         consulta = consulta.where(Tenant.id != exceto_tenant_id)
-    if (await db.execute(consulta.limit(1))).scalar_one_or_none() is not None:
+    # Sem o filtro de RLS: o documento é único no sistema inteiro.
+    if (await executar_sem_escritorio(db, consulta.limit(1))).scalar_one_or_none() is not None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=DOCUMENTO_EM_USO_DETAIL,

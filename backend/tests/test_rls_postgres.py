@@ -152,3 +152,46 @@ async def test_toda_tabela_com_tenant_id_tem_rls_forcada_e_policy():
         assert faltando == [], f"tabelas com tenant_id sem RLS/FORCE/policy: {faltando}"
     finally:
         await admin.dispose()
+
+
+async def test_checagem_global_enxerga_outros_escritorios_com_contexto_ligado():
+    """Revisão da leva 1: com o escritório A no contexto, a checagem de e-mail e
+    de documento únicos (executar_sem_escritorio) precisa ver o escritório B, e o
+    contexto volta a valer logo depois."""
+    from sqlalchemy import select
+
+    from app.core.deps import _set_current_tenant_context, executar_sem_escritorio
+
+    admin_url = make_url(os.environ["DATABASE_URL"])
+    admin = create_async_engine(admin_url)
+    async with admin.begin() as c:
+        await c.execute(
+            text(
+                f"DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{PROBE}') "
+                f"THEN CREATE ROLE {PROBE} LOGIN PASSWORD '{PROBE}' NOBYPASSRLS; END IF; END $$"
+            )
+        )
+        await c.execute(text(f"GRANT USAGE ON SCHEMA public TO {PROBE}"))
+        await c.execute(text(f"GRANT SELECT ON tenants TO {PROBE}"))
+
+    ta, tb = uuid.uuid4(), uuid.uuid4()
+    async with AsyncSession(admin) as s:
+        s.add_all([Tenant(id=ta, name="Escritório A"), Tenant(id=tb, name="Escritório B")])
+        await s.commit()
+
+    probe = create_async_engine(admin_url.set(username=PROBE, password=PROBE))
+    try:
+        async with AsyncSession(probe) as s:
+            await _set_current_tenant_context(s, ta)
+            consulta = select(Tenant.id).where(Tenant.id == tb)
+            antes = (await s.execute(consulta)).first()
+            global_ = (await executar_sem_escritorio(s, consulta)).first()
+            depois = (await s.execute(consulta)).first()
+        assert antes is None  # a RLS esconde o escritório B
+        assert global_ is not None  # a checagem global enxerga
+        assert depois is None  # e o contexto volta a valer
+    finally:
+        await probe.dispose()
+        async with admin.begin() as c:
+            await c.execute(text("DELETE FROM tenants WHERE id IN (:a, :b)"), {"a": ta, "b": tb})
+        await admin.dispose()

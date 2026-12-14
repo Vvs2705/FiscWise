@@ -15,7 +15,7 @@ from pydantic import AliasChoices, BaseModel, EmailStr, Field
 from sqlalchemy import and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_db, get_current_user
+from app.core.deps import executar_sem_escritorio, get_db, get_current_user
 from app.core.plan_access import FEATURE_PORTAL_CLIENTE, ensure_can_add_document, ensure_feature
 from app.models.portal import PortalMagicToken
 from app.models.user import User, UserRole
@@ -868,7 +868,8 @@ async def _garantir_email_livre(
     consulta = select(User.id).where(func.lower(User.email) == email.strip().lower())
     if exceto_user_id is not None:
         consulta = consulta.where(User.id != exceto_user_id)
-    if (await db.execute(consulta.limit(1))).first() is not None:
+    # Sem o filtro de RLS: a checagem é contra o sistema inteiro.
+    if (await executar_sem_escritorio(db, consulta.limit(1))).first() is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, EMAIL_DE_OUTRA_CONTA)
 
 

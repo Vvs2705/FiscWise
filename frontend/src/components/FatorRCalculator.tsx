@@ -11,7 +11,6 @@ import {
   Copy,
   Upload,
 } from 'lucide-react';
-import { readSheet } from 'read-excel-file/universal';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { formatBRL, maskBRLInput } from '@/lib/format';
@@ -317,6 +316,8 @@ export function FatorRCalculator() {
     const toastId = toast.loading('Lendo planilha...');
 
     try {
+      // PERF-03: a leitura de planilha só baixa quando alguém importa um arquivo.
+      const { readSheet } = await import('read-excel-file/universal');
       let excelRows;
       try {
         excelRows = await readSheet(file, 'Lancamentos');

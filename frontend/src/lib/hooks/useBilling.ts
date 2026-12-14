@@ -15,6 +15,13 @@ export interface SubscriptionData {
   billing_cycle?: string;
   /** Preenchido quando o dono cancelou: o acesso vale até current_period_end. */
   cancelled_at?: string | null;
+  /** Troca para um plano mais barato, agendada para o fim do período pago. */
+  pending_plan_slug?: string | null;
+  pending_plan_name?: string | null;
+  pending_billing_cycle?: string | null;
+  pending_change_at?: string | null;
+  /** true: troca no mensal, que ainda pode ser desfeita. */
+  pending_cancelavel?: boolean;
 }
 
 export function useSubscription() {
@@ -86,6 +93,33 @@ export function useCancelSubscription() {
       queryClient.invalidateQueries({ queryKey: ['subscription-usage'] });
       queryClient.invalidateQueries({ queryKey: ['tenant'] });
     },
+  });
+}
+
+/**
+ * Agenda a troca do mensal para um plano mais barato: vale no fim do período
+ * pago, sem cobrança agora (a recorrência passa a cobrar o valor novo).
+ */
+export function useAgendarTroca() {
+  const queryClient = useQueryClient();
+  return useMutation<SubscriptionData, Error, { plan_slug: string }>({
+    mutationFn: async (data) => {
+      const res = await api.post<SubscriptionData>('/api/v1/billing/subscription/troca', data);
+      return res.data;
+    },
+    onSuccess: (data) => queryClient.setQueryData(['subscription'], data),
+  });
+}
+
+/** Desfaz a troca agendada no mensal: continua no plano atual. */
+export function useDesfazerTroca() {
+  const queryClient = useQueryClient();
+  return useMutation<SubscriptionData, Error, void>({
+    mutationFn: async () => {
+      const res = await api.delete<SubscriptionData>('/api/v1/billing/subscription/troca');
+      return res.data;
+    },
+    onSuccess: (data) => queryClient.setQueryData(['subscription'], data),
   });
 }
 

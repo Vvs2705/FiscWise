@@ -18,21 +18,21 @@ def _utc(*args):
     [
         # Horários de negócio em Brasília (UTC-3): 02h BRT = 05h UTC.
         # 1º do mês, 02h: cobrança mensal + limpeza
-        (_utc(2026, 11, 1, 5, 0), {"generate_monthly_billing", "cleanup_auth_rate_limiter", "process_job_queue"}),
+        (_utc(2026, 11, 1, 5, 0), {"generate_monthly_billing", "cleanup_auth_rate_limiter", "process_job_queue", "aplicar_trocas_de_plano"}),
         # 1º do mês, 03h17 (tick atrasado ainda pega a hora): obrigações
-        (_utc(2026, 11, 1, 6, 17), {"generate_obligations", "excluir_dados_vencidos", "cleanup_auth_rate_limiter", "process_job_queue"}),
+        (_utc(2026, 11, 1, 6, 17), {"generate_obligations", "excluir_dados_vencidos", "cleanup_auth_rate_limiter", "process_job_queue", "aplicar_trocas_de_plano"}),
         # todo dia 03h30: exclusão automática de contas vencidas (aviso 72 h antes)
-        (_utc(2026, 11, 4, 6, 0), {"excluir_dados_vencidos", "cleanup_auth_rate_limiter", "process_job_queue"}),
+        (_utc(2026, 11, 4, 6, 0), {"excluir_dados_vencidos", "cleanup_auth_rate_limiter", "process_job_queue", "aplicar_trocas_de_plano"}),
         # segunda-feira 09h: documentos pendentes
-        (_utc(2026, 11, 2, 12, 0), {"notify_pending_documents", "avisar_fim_do_teste", "cleanup_auth_rate_limiter", "process_job_queue"}),
+        (_utc(2026, 11, 2, 12, 0), {"notify_pending_documents", "avisar_fim_do_teste", "cleanup_auth_rate_limiter", "process_job_queue", "aplicar_trocas_de_plano"}),
         # todo dia 09h: avisos do teste grátis
-        (_utc(2026, 11, 4, 12, 0), {"avisar_fim_do_teste", "cleanup_auth_rate_limiter", "process_job_queue"}),
+        (_utc(2026, 11, 4, 12, 0), {"avisar_fim_do_teste", "cleanup_auth_rate_limiter", "process_job_queue", "aplicar_trocas_de_plano"}),
         # todo dia 10h: oferta de reconquista
-        (_utc(2026, 11, 4, 13, 0), {"oferta_reconquista", "cleanup_auth_rate_limiter", "process_job_queue"}),
+        (_utc(2026, 11, 4, 13, 0), {"oferta_reconquista", "cleanup_auth_rate_limiter", "process_job_queue", "aplicar_trocas_de_plano"}),
         # todo dia 08h: lembretes de pagamento e aviso de certificados
-        (_utc(2026, 11, 4, 11, 0), {"send_payment_reminders", "avisar_certificados_vencendo", "cleanup_auth_rate_limiter", "process_job_queue"}),
+        (_utc(2026, 11, 4, 11, 0), {"send_payment_reminders", "avisar_certificados_vencendo", "cleanup_auth_rate_limiter", "process_job_queue", "aplicar_trocas_de_plano"}),
         # hora comum: só a limpeza
-        (_utc(2026, 11, 4, 15, 0), {"cleanup_auth_rate_limiter", "process_job_queue"}),
+        (_utc(2026, 11, 4, 15, 0), {"cleanup_auth_rate_limiter", "process_job_queue", "aplicar_trocas_de_plano"}),
     ],
 )
 def test_due_job_ids_matches_cron_definitions(now, expected):
@@ -75,8 +75,9 @@ async def test_run_due_jobs_runs_only_due_jobs_and_survives_errors(monkeypatch):
         "avisar_certificados_vencendo": "ok",
         "cleanup_auth_rate_limiter": "ok",
         "process_job_queue": "ok",
+        "aplicar_trocas_de_plano": "ok",
     }
-    assert calls == ["ok", "ok", "ok"]
+    assert calls == ["ok", "ok", "ok", "ok"]
 
 
 def test_tick_is_hidden_when_cron_secret_not_set(client, monkeypatch):

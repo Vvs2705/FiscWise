@@ -58,6 +58,10 @@ def _job_definitions():
         ("process_job_queue", "Process Background Job Queue",
          process_job_queue,
          CronTrigger(minute=0, timezone=pytz.UTC)),
+        # Troca para plano mais barato que chegou ao fim do período pago — toda hora
+        ("aplicar_trocas_de_plano", "Apply Scheduled Plan Changes",
+         aplicar_trocas_de_plano_scheduled,
+         CronTrigger(minute=0, timezone=pytz.UTC)),
         # Payment reminders daily at 8:00 (Brasília)
         ("send_payment_reminders", "Send Payment Reminders",
          send_payment_reminders_scheduled,
@@ -578,6 +582,17 @@ async def oferta_reconquista_scheduled(now: datetime | None = None) -> dict:
                 logger.error("Retention offer step %s failed: %s", nome, exc, exc_info=True)
                 resultado[nome] = "error"
     logger.info("Retention offer job: %s", resultado)
+    return resultado
+
+
+async def aplicar_trocas_de_plano_scheduled(now: datetime | None = None) -> dict:
+    """Aplica as trocas de plano agendadas cuja data chegou (services/troca_plano.py)."""
+    from app.core.deps import get_sessionmaker
+    from app.services.troca_plano import aplicar_trocas_vencidas
+
+    async with get_sessionmaker()() as db:
+        resultado = await aplicar_trocas_vencidas(db, now)
+    logger.info("Scheduled plan changes: %s", resultado)
     return resultado
 
 

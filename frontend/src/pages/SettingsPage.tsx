@@ -79,7 +79,7 @@ import {
   type Setup2FAResponse,
 } from '@/lib/auth';
 import { useSubscriptionUsage, useAvailablePlans, type Plan } from '@/lib/hooks/useSubscription';
-import { useSubscription, useCancelSubscription } from '@/lib/hooks/useBilling';
+import { useSubscription, useCancelSubscription, useDesfazerTroca } from '@/lib/hooks/useBilling';
 import { UpgradePlanoModal } from '@/features/subscription/components/UpgradePlanoModal';
 import { OfertaReconquista } from '@/features/subscription/components/OfertaReconquista';
 import {
@@ -650,6 +650,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
   const { data: dbPlans, isLoading: loadingPlans } = useAvailablePlans();
   const { data: subscription } = useSubscription();
   const cancelSubscription = useCancelSubscription();
+  const desfazerTroca = useDesfazerTroca();
   const { user } = useAuthStore();
   const isOwner = user?.role === 'owner';
   const [searchParams, setSearchParams] = useSearchParams();
@@ -715,6 +716,19 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
   const fimDoTeste = tenant?.trial_ends_at ?? subscription?.trial_ends_at ?? null;
   // Assinatura paga confirmada vale mais que o status gravado no escritório.
   const statusKey = subscription?.status === 'active' ? 'active' : tenant?.subscription_status ?? 'trial';
+
+  // Troca para plano mais barato: vale no fim do período pago (mais de 2 dias pela frente).
+  const fimPago = subscription?.current_period_end ? new Date(subscription.current_period_end).getTime() : 0;
+  const periodoEmCurso =
+    hasPaidPlan && !cancelScheduled && !contratoManual && fimPago > Date.now() + 2 * 24 * 60 * 60 * 1000;
+  const trocaAgendada = subscription?.pending_plan_slug ? subscription : null;
+
+  const handleDesfazerTroca = () => {
+    desfazerTroca.mutate(undefined, {
+      onSuccess: () => toast.success(`Troca desfeita. Você continua no plano ${currentPlanName}.`),
+      onError: (err) => toast.error(getApiErrorMessage(err, 'Não foi possível desfazer a troca agora. Tente de novo.')),
+    });
+  };
 
   function getPlanIntent(plan: Plan) {
     if (plan.slug === currentSlug) return 'current';
@@ -819,6 +833,21 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
               <strong>{formatLocalDate(subscription?.current_period_end ?? null)}</strong>, e nenhuma nova
               cobrança será feita. Depois disso a conta fica só para leitura: seus dados continuam
               disponíveis para consulta e exportação.
+            </div>
+          )}
+
+          {trocaAgendada && !cancelScheduled && (
+            <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 text-sm text-foreground">
+              <p>
+                Troca agendada: a partir de <strong>{formatLocalDate(trocaAgendada.pending_change_at ?? null)}</strong>{' '}
+                você passa para o plano {trocaAgendada.pending_plan_name}. Até lá, continua com tudo do{' '}
+                {currentPlanName}.
+              </p>
+              {isOwner && trocaAgendada.pending_cancelavel && (
+                <Button size="sm" variant="outline" onClick={handleDesfazerTroca} loading={desfazerTroca.isPending}>
+                  Manter o {currentPlanName}
+                </Button>
+              )}
             </div>
           )}
 
@@ -972,6 +1001,10 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
                   >
                     Falar com a equipe
                   </a>
+                ) : trocaAgendada && plan.slug === trocaAgendada.pending_plan_slug ? (
+                  <Button size="lg" className="w-full" variant="outline" disabled>
+                    Troca agendada
+                  </Button>
                 ) : (
                   <Button
                     size="lg"
@@ -1004,6 +1037,11 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
         open={selectedPlan !== null}
         onClose={() => setSelectedPlan(null)}
         selectedPlan={selectedPlan}
+        descer={
+          selectedPlan && subscription && periodoEmCurso && getPlanIntent(selectedPlan) === 'downgrade'
+            ? { atual: activeDbPlan, subscription, usage }
+            : null
+        }
       />
 
       <Dialog

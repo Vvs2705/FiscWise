@@ -6,6 +6,7 @@ import { useLocalDb } from '@/lib/offline/hooks';
 import { decryptRows, encryptFields, encryptRows } from '@/lib/offline/fieldCrypto';
 import * as localRepo from '@/lib/offline/repositories';
 import type { ClientAiSummary, ClientDocument as AiClientDocument } from '@/lib/aiDocuments';
+import { formatBRL } from '@/lib/format';
 
 export type ClientStatus = 'active' | 'inactive' | 'onboarding';
 export type EntityType = 'pj' | 'pf';
@@ -693,11 +694,9 @@ export function useUploadDocument() {
   });
 }
 
+/** @deprecated use `formatBRL` de `@/lib/format` (ou `<Money>` na tela). */
 export function moneyBRL(value: string | number | null | undefined) {
-  return Number(value ?? 0).toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  });
+  return formatBRL(value);
 }
 
 export function dateBR(value: string | null | undefined) {

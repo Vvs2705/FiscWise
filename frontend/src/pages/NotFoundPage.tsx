@@ -5,8 +5,10 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Logo } from '@/components/Logo';
+import { useAuthStore } from '@/stores/authStore';
 
 export function NotFoundPage() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   useEffect(() => {
     document.title = 'Página não encontrada · FiscWise';
   }, []);
@@ -18,18 +20,21 @@ export function NotFoundPage() {
         <p className="text-sm font-semibold text-primary">Erro 404</p>
         <h1 className="mt-2 text-2xl font-bold">Página não encontrada</h1>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          O endereço que você abriu não existe ou foi movido. Volte ao painel ou entre na sua conta.
+          O endereço que você abriu não existe ou foi movido.
         </p>
       </div>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap justify-center gap-3">
         <Link
-          to="/painel"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+          to="/"
+          className="inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
-          Ir para o painel
+          Ir para a página inicial
         </Link>
-        <Link to="/login" className="rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted">
-          Entrar
+        <Link
+          to={isAuthenticated ? '/painel' : '/login'}
+          className="inline-flex min-h-10 items-center rounded-md border border-border px-4 text-sm font-medium transition-colors duration-150 hover:bg-muted"
+        >
+          {isAuthenticated ? 'Ir para o painel' : 'Entrar'}
         </Link>
       </div>
     </div>

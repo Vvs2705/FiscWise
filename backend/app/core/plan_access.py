@@ -6,6 +6,7 @@ Raises HTTPException with clear error messages when access is denied.
 
 Plan slugs (stored in tenants.plan_slug):
   - None / "free"    → FREE plan
+  - "essencial"      → ESSENCIAL plan (entrada: sem portal, sem IA, sem PDF)
   - "intermediario"  → INTERMEDIARIO plan
   - "premium"        → PREMIUM plan
   - "enterprise"     → ENTERPRISE plan (contrato; tudo do Premium)
@@ -256,6 +257,10 @@ def info_teste(tenant: object, user_email: Optional[str] = None) -> dict:
 # ---------------------------------------------------------------------------
 
 PLAN_FREE = "free"
+# Faixa de entrada (14/12/2026). Fica acima do FREE (rank 0 = conta só leitura)
+# e abaixo do Intermediário: o que exige o Intermediário (IA, resumo por IA)
+# continua fora dela; portal e PDF ficam de fora pelas flags do plano.
+PLAN_ESSENCIAL = "essencial"
 PLAN_INTERMEDIARIO = "intermediario"
 PLAN_PREMIUM = "premium"
 # Enterprise é vendido por contrato (sem preço no catálogo) e libera tudo o que
@@ -266,14 +271,15 @@ PLAN_ENTERPRISE = "enterprise"
 _PLAN_RANK: dict[Optional[str], int] = {
     None: 0,
     PLAN_FREE: 0,
-    PLAN_INTERMEDIARIO: 1,
-    PLAN_PREMIUM: 2,
-    PLAN_ENTERPRISE: 3,
+    PLAN_ESSENCIAL: 1,
+    PLAN_INTERMEDIARIO: 2,
+    PLAN_PREMIUM: 3,
+    PLAN_ENTERPRISE: 4,
     # PLA-01: planos anuais antigos (desativados, k5e378d05cg2). Escritório que
     # ainda tenha um desses slugs gravados mantém o nível do plano; sem estas
     # linhas o slug caía no rank 0 e a conta virava só leitura.
-    "intermediario_anual": 1,
-    "premium_anual": 2,
+    "intermediario_anual": 2,
+    "premium_anual": 3,
 }
 
 
@@ -296,6 +302,7 @@ def require_plan(
     """
     if _rank(current_plan) < _rank(required_plan):
         plan_labels = {
+            PLAN_ESSENCIAL: "Essencial",
             PLAN_INTERMEDIARIO: "Intermediário",
             PLAN_PREMIUM: "Premium",
             PLAN_ENTERPRISE: "Enterprise",

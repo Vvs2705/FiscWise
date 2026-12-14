@@ -80,7 +80,7 @@ async def verify_admin_token(
 
 class SetPlanRequest(PydanticBaseModel):
     email: str
-    plan_slug: str  # "free" | "intermediario" | "premium" | "enterprise"
+    plan_slug: str  # "free" | "essencial" | "intermediario" | "premium" | "enterprise"
 
 
 async def _usuario_por_email(db: AsyncSession, email: str):
@@ -166,7 +166,7 @@ async def set_plan_by_email(
     Enterprise. Sem isso o teste grátis vencia e o escritório virava só leitura
     mesmo com o contrato assinado.
     """
-    VALID_PLANS = {"free", "intermediario", "premium", "enterprise"}
+    VALID_PLANS = {"free", "essencial", "intermediario", "premium", "enterprise"}
     if body.plan_slug not in VALID_PLANS:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

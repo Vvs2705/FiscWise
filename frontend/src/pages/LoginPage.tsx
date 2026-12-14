@@ -174,7 +174,7 @@ const LINK_CLASS =
 
 /** Texto do 2FA conforme a decisão D-08 (a regra fica no backend, LOG-07). */
 export const TWO_FACTOR_NOTE =
-  'Verificação em 2 etapas: opcional nos planos Intermediário e Premium, obrigatória no Enterprise.';
+  'Verificação em 2 etapas: opcional nos planos Essencial, Intermediário e Premium, obrigatória no Enterprise.';
 
 function LoginForm({
   login,

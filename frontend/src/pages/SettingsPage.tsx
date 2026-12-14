@@ -813,7 +813,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
                   , até <strong>{formatLocalDate(fimDoTeste)}</strong>
                 </>
               ) : null}
-              . Assine o Intermediário ou o Premium antes do fim para continuar cadastrando e editando.
+              . Assine um dos planos antes do fim para continuar cadastrando e editando.
               Sem assinatura, a conta fica só para leitura e seus dados continuam disponíveis para
               consulta e exportação.
             </div>

@@ -94,7 +94,7 @@ export function MonthlyClosingCard({
           <span className="text-sm font-medium text-foreground">
             Progresso geral
           </span>
-          <span className="text-2xl font-bold text-foreground">
+          <span className="text-2xl font-semibold text-foreground">
             {stats.completionPercentage}%
           </span>
         </div>
@@ -126,7 +126,7 @@ export function MonthlyClosingCard({
                   {item.label}
                 </span>
               </div>
-              <p className={`text-2xl font-bold ${item.color}`}>
+              <p className={`text-2xl font-semibold ${item.color}`}>
                 {item.value}
               </p>
             </div>

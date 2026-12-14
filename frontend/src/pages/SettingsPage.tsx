@@ -312,7 +312,7 @@ function ProfileTab({
       {/* Avatar + identity */}
       <Card>
         <CardContent className="flex items-center gap-5 pt-6">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-2xl font-bold text-primary">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-2xl font-semibold text-primary">
             {initials}
           </div>
           <div>
@@ -744,7 +744,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Plano atual</p>
-              <p className="mt-0.5 text-2xl font-bold">
+              <p className="mt-0.5 text-2xl font-semibold">
                 {acessoExpirado ? 'Sem plano' : emTeste ? `${currentPlanName} (teste grátis)` : currentPlanName}
               </p>
               {activeDbPlan && !emTeste && !acessoExpirado && !contratoAtivo && (
@@ -927,7 +927,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
                   {isActive && emTeste && !acessoExpirado && <Badge variant="warning">Em teste</Badge>}
                 </div>
                 {!(isActive && contratoAtivo) && (
-                  <p className="text-2xl font-bold">{formatPlanPrice(plan.price_monthly)}</p>
+                  <p className="text-2xl font-semibold">{formatPlanPrice(plan.price_monthly)}</p>
                 )}
                 {pixAnual && pixAnual.desconto_pix_pct > 0 && (
                   <p className="text-sm text-muted-foreground">
@@ -1065,7 +1065,7 @@ function OtpInput6({ value, onChange, disabled }: {
           onKeyDown={(e) => handleKey(idx, e)}
           disabled={disabled}
           className={cn(
-            'h-12 w-10 rounded-lg border-2 bg-background text-center text-lg font-bold',
+            'h-12 w-10 rounded-lg border-2 bg-background text-center text-lg font-semibold',
             'text-foreground transition-all outline-none',
             'border-border focus:border-primary focus:ring-2 focus:ring-primary/20',
             disabled && 'cursor-not-allowed opacity-50',
@@ -1611,7 +1611,7 @@ function PagamentoTab({ onNavigateToPlans }: { onNavigateToPlans: () => void }) 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="rounded-lg bg-muted/40 p-3">
                   <p className="text-xs text-muted-foreground">Valor Mensal</p>
-                  <p className="mt-1 text-lg font-bold text-foreground">{amountFormatted}</p>
+                  <p className="mt-1 text-lg font-semibold text-foreground">{amountFormatted}</p>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-3">
                   <p className="text-xs text-muted-foreground">Provedor de Pagamento</p>
@@ -1682,7 +1682,7 @@ function PagamentoTab({ onNavigateToPlans }: { onNavigateToPlans: () => void }) 
               <Sparkles className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-foreground">Nenhuma assinatura ativa</h3>
+              <h3 className="text-lg font-semibold text-foreground">Nenhuma assinatura ativa</h3>
               <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
                 Durante o teste grátis de 14 dias não há cobrança. Assine um plano para continuar usando o
                 FiscWise depois do teste; sem assinatura, a conta fica só para leitura.
@@ -1772,7 +1772,7 @@ function NotificacoesTab() {
                 { label: 'Total', value: stats?.total ?? 0, color: 'text-foreground' },
               ].map((s) => (
                 <div key={s.label} className="rounded-lg border p-3 text-center">
-                  <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
+                  <p className={`text-2xl font-semibold ${s.color}`}>{s.value}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">{s.label}</p>
                 </div>
               ))}
@@ -2079,7 +2079,7 @@ function BaseConhecimentoTab({
               <BookOpen className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">Base de Conhecimento do Escritório</h2>
+              <h2 className="text-lg font-semibold">Base de Conhecimento do Escritório</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Suba leis, normas e regras fiscais que você usa. Os arquivos são só do seu escritório;
                 quando anexados a uma solicitação de ajuste, nossa equipe consegue ler para analisar.
@@ -2311,7 +2311,7 @@ function BaseConhecimentoTab({
                           </button>
                         </div>
                       </div>
-                      <CardTitle className="mt-2 text-sm font-bold line-clamp-1">{doc.title}</CardTitle>
+                      <CardTitle className="mt-2 text-sm font-semibold line-clamp-1">{doc.title}</CardTitle>
                     </CardHeader>
                     <CardContent className="pb-3 text-xs flex-1 flex flex-col justify-between">
                       <div className="space-y-2">

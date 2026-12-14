@@ -110,7 +110,7 @@ export function PortalClientePage() {
             {/* Client preview banner */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-card p-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold text-sm">
                   {initials(preview.client.name)}
                 </div>
                 <div>
@@ -145,7 +145,7 @@ export function PortalClientePage() {
                   <tab.icon className="h-3.5 w-3.5" />
                   {tab.label}
                   {tab.key === 'pending' && pendencies.length > 0 && (
-                    <span className="ml-1 rounded-full bg-destructive/10 px-1.5 text-[10px] font-bold text-destructive">
+                    <span className="ml-1 rounded-full bg-destructive/10 px-1.5 text-[10px] font-semibold text-destructive">
                       {pendencies.length}
                     </span>
                   )}

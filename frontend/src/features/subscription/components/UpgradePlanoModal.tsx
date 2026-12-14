@@ -97,7 +97,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
             {/* 1. Ciclo */}
             <div>
               <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">1</span>
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
                 Ciclo de cobrança
               </h3>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -113,7 +113,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                     }`}
                   >
                     <p className="text-xs font-semibold text-foreground">{l.label}</p>
-                    <p className="mt-1 text-sm font-bold text-foreground">
+                    <p className="mt-1 text-sm font-semibold text-foreground">
                       {l.ciclo === 'mensal' ? `${formatBRL(l.preco_cheio)}/mês` : formatBRL(l.pix_total)}
                     </p>
                     {l.desconto_pix_pct > 0 && (
@@ -129,7 +129,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
             {/* 2. Método */}
             <div>
               <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">2</span>
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">2</span>
                 Forma de pagamento
               </h3>
               {linha && (
@@ -153,7 +153,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                         Indisponível no mensal — assinatura recorrente é só no cartão.
                       </p>
                     ) : (
-                      <p className="mt-1 text-sm font-bold text-foreground">
+                      <p className="mt-1 text-sm font-semibold text-foreground">
                         {formatBRL(linha.pix_total)}{' '}
                         {linha.desconto_pix_pct > 0 && (
                           <span className="text-xs font-semibold text-success">
@@ -178,14 +178,14 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                       <CreditCard className="h-4 w-4" /> Cartão de crédito
                     </p>
                     {ciclo === 'mensal' ? (
-                      <p className="mt-1 text-sm font-bold text-foreground">
+                      <p className="mt-1 text-sm font-semibold text-foreground">
                         {formatBRL(linha.cartao_total)}/mês{' '}
                         <span className="text-xs font-normal text-muted-foreground">
                           (assinatura recorrente)
                         </span>
                       </p>
                     ) : (
-                      <p className="mt-1 text-sm font-bold text-foreground">
+                      <p className="mt-1 text-sm font-semibold text-foreground">
                         {formatBRL(linha.cartao_total)}{' '}
                         <span className="text-xs font-normal text-muted-foreground">
                           em até {linha.cartao_max_parcelas}x de {formatBRL(linha.cartao_parcela)} sem juros
@@ -210,7 +210,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                     {selectedPlan.name} · {linha.label} ·{' '}
                     {metodoEfetivo === 'pix' ? 'Pix' : 'Cartão'}
                   </p>
-                  <p className="text-lg font-extrabold text-foreground">
+                  <p className="text-lg font-semibold text-foreground">
                     {formatBRL(metodoEfetivo === 'pix' ? linha.pix_total : linha.cartao_total)}
                     {ciclo === 'mensal' && <span className="text-sm font-normal">/mês</span>}
                   </p>

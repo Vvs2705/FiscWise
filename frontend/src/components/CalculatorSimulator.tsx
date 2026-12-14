@@ -230,7 +230,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
                     }`}
                   >
                     {isRecommended && (
-                      <div className="absolute -top-2.5 left-4 flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[10px] font-bold text-success-foreground">
+                      <div className="absolute -top-2.5 left-4 flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[10px] font-semibold text-success-foreground">
                         <Star className="h-2.5 w-2.5" />
                         Recomendado
                       </div>
@@ -238,7 +238,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
                     <p className="text-xs font-semibold text-muted-foreground mb-2">
                       {scenario.regime}
                     </p>
-                    <p className={`text-xl font-bold ${isRecommended ? 'text-success' : 'text-foreground'}`}>
+                    <p className={`text-xl font-semibold ${isRecommended ? 'text-success' : 'text-foreground'}`}>
                       {formatBRL(scenario.annual_tax)}
                     </p>
                     <p className="text-xs text-muted-foreground">imposto anual</p>

@@ -348,15 +348,15 @@ export function ModoFocoModal({ isOpen, onClose }: ModoFocoModalProps) {
               {/* Stats Grid */}
               <div className="grid grid-cols-3 gap-3 max-w-md mx-auto bg-muted border border-border rounded-card p-4 text-xs font-semibold">
                 <div>
-                  <span className="text-success block text-lg font-bold">{resolvedCount}</span>
+                  <span className="text-success block text-lg font-semibold">{resolvedCount}</span>
                   <span className="text-muted-foreground">Resolvidos</span>
                 </div>
                 <div>
-                  <span className="text-warning block text-lg font-bold">{snoozedCount}</span>
+                  <span className="text-warning block text-lg font-semibold">{snoozedCount}</span>
                   <span className="text-muted-foreground">Adiados</span>
                 </div>
                 <div>
-                  <span className="text-foreground block text-lg font-bold">{skippedCount}</span>
+                  <span className="text-foreground block text-lg font-semibold">{skippedCount}</span>
                   <span className="text-muted-foreground">Pulados</span>
                 </div>
               </div>
@@ -404,7 +404,7 @@ export function ModoFocoModal({ isOpen, onClose }: ModoFocoModalProps) {
                           <User className="h-3.5 w-3.5" />
                           {currentTask.clientName}
                         </span>
-                        <h3 className="text-xl font-bold text-foreground tracking-tight leading-snug">
+                        <h3 className="text-xl font-semibold text-foreground tracking-tight leading-snug">
                           {currentTask.title}
                         </h3>
                       </div>
@@ -427,7 +427,7 @@ export function ModoFocoModal({ isOpen, onClose }: ModoFocoModalProps) {
                 <button
                   onClick={handleResolve}
                   disabled={busy}
-                  className="disabled:opacity-60 inline-flex items-center justify-center gap-1.5 rounded-card bg-success text-success-foreground py-3 text-xs font-bold hover:bg-success/90 active:scale-98 transition shadow-token-sm"
+                  className="disabled:opacity-60 inline-flex items-center justify-center gap-1.5 rounded-card bg-success text-success-foreground py-3 text-xs font-semibold hover:bg-success/90 active:scale-98 transition shadow-token-sm"
                 >
                   <CheckCircle className="h-4 w-4" />
                   {taskTypeConfig[currentTask.type].actionLabel}
@@ -437,7 +437,7 @@ export function ModoFocoModal({ isOpen, onClose }: ModoFocoModalProps) {
                   <button
                     onClick={handleSnooze}
                     disabled={busy}
-                    className="disabled:opacity-60 inline-flex items-center justify-center gap-1.5 rounded-card border border-warning/20 bg-warning/10 text-warning py-3 text-xs font-bold hover:bg-warning/15 active:scale-98 transition"
+                    className="disabled:opacity-60 inline-flex items-center justify-center gap-1.5 rounded-card border border-warning/20 bg-warning/10 text-warning py-3 text-xs font-semibold hover:bg-warning/15 active:scale-98 transition"
                   >
                     <Clock className="h-4 w-4" />
                     Adiar 7 dias
@@ -446,14 +446,14 @@ export function ModoFocoModal({ isOpen, onClose }: ModoFocoModalProps) {
                 <button
                   onClick={handleWaitingClient}
                   disabled={busy}
-                  className="disabled:opacity-60 inline-flex items-center justify-center gap-1.5 rounded-card border border-primary/20 bg-primary/10 text-primary py-3 text-xs font-bold hover:bg-primary/15 active:scale-98 transition"
+                  className="disabled:opacity-60 inline-flex items-center justify-center gap-1.5 rounded-card border border-primary/20 bg-primary/10 text-primary py-3 text-xs font-semibold hover:bg-primary/15 active:scale-98 transition"
                 >
                   <Send className="h-4 w-4" />
                   {currentTask.type === 'deadline' ? 'Aguardar cliente' : 'Lembrar por e-mail'}
                 </button>
                 <button
                   onClick={handleSkip}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-card border border-border bg-muted text-foreground py-3 text-xs font-bold hover:bg-muted/80 active:scale-98 transition"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-card border border-border bg-muted text-foreground py-3 text-xs font-semibold hover:bg-muted/80 active:scale-98 transition"
                 >
                   Pular
                   <ChevronRight className="h-4 w-4" />

@@ -18,7 +18,7 @@ export function FiscalSituationPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-foreground">Situação Fiscal do Contribuinte</h2>
+        <h2 className="text-xl font-semibold text-foreground">Situação Fiscal do Contribuinte</h2>
         <p className="text-sm text-muted-foreground">
           Consulte e acompanhe débitos ativos e pendências cadastrais na Receita Federal
         </p>

@@ -76,7 +76,7 @@ export function DailyFocusCard({ focusItems, totalCount, isLoading, onStartFocus
           <button
             type="button"
             onClick={onStartFocusMode}
-            className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-md bg-primary py-2.5 text-xs font-bold text-primary-foreground transition-[background-color,transform] duration-100 hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground transition-[background-color,transform] duration-100 hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             Iniciar Modo Foco ({totalCount} pendências)
           </button>

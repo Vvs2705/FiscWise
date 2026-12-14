@@ -103,7 +103,7 @@ export function InvoiceEmitPage() {
       </div>
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Revisar e Transmitir NFS-e
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -140,7 +140,7 @@ export function InvoiceEmitPage() {
               <div className="border-t border-border/40 pt-3 grid grid-cols-3 gap-4">
                 <div>
                   <span className="text-xs text-muted-foreground block">Valor Total</span>
-                  <span className="text-lg font-bold text-foreground block mt-0.5">
+                  <span className="text-lg font-semibold text-foreground block mt-0.5">
                     <Money value={invoice.valor_servico} />
                   </span>
                 </div>

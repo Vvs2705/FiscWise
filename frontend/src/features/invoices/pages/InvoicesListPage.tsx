@@ -109,7 +109,7 @@ export function InvoicesListPage() {
             <DollarSign className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-foreground">
+            <p className="text-2xl font-semibold text-foreground">
               <Money value={totalInvoicesValue} />
             </p>
             <p className="text-[10px] text-muted-foreground mt-1">
@@ -126,7 +126,7 @@ export function InvoicesListPage() {
             <FileCheck className="h-4 w-4 text-info" />
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-foreground">{issuedCount}</p>
+            <p className="text-2xl font-semibold text-foreground">{issuedCount}</p>
             <p className="text-[10px] text-muted-foreground mt-1">
               Notas autorizadas pela prefeitura ou pela Receita
             </p>
@@ -141,7 +141,7 @@ export function InvoicesListPage() {
             <AlertCircle className="h-4 w-4 text-warning" />
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-foreground">{draftCount}</p>
+            <p className="text-2xl font-semibold text-foreground">{draftCount}</p>
             <p className="text-[10px] text-muted-foreground mt-1">
               Rascunhos aguardando revisão e transmissão
             </p>

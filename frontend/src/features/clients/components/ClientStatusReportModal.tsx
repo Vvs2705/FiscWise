@@ -135,45 +135,45 @@ export function ClientStatusReportModal({
         {/* GENERAL PROFILE */}
         <div className="grid gap-6 md:grid-cols-[1.5fr_0.5fr]">
           <div className="space-y-4">
-            <h2 className="text-sm font-extrabold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
+            <h2 className="text-sm font-semibold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
               <Users className="w-4.5 h-4.5 text-inherit" />
               Dados Cadastrais
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
               <div>
                 <span className="text-muted-foreground block font-medium">Razão Social:</span>
-                <span className="font-bold text-foreground print:text-slate-900">{client.name}</span>
+                <span className="font-semibold text-foreground print:text-slate-900">{client.name}</span>
               </div>
               <div>
                 <span className="text-muted-foreground block font-medium">CNPJ/CPF:</span>
-                <span className="font-bold text-foreground print:text-slate-900">{client.document || 'Não informado'}</span>
+                <span className="font-semibold text-foreground print:text-slate-900">{client.document || 'Não informado'}</span>
               </div>
               <div>
                 <span className="text-muted-foreground block font-medium">Regime Tributário:</span>
-                <span className="font-bold text-foreground print:text-slate-900">{client.tax_regime || 'Não informado'}</span>
+                <span className="font-semibold text-foreground print:text-slate-900">{client.tax_regime || 'Não informado'}</span>
               </div>
               <div>
                 <span className="text-muted-foreground block font-medium">E-mail:</span>
-                <span className="font-bold text-foreground print:text-slate-900">{client.email || 'Não informado'}</span>
+                <span className="font-semibold text-foreground print:text-slate-900">{client.email || 'Não informado'}</span>
               </div>
               <div>
                 <span className="text-muted-foreground block font-medium">Telefone:</span>
-                <span className="font-bold text-foreground print:text-slate-900">{client.phone || 'Não informado'}</span>
+                <span className="font-semibold text-foreground print:text-slate-900">{client.phone || 'Não informado'}</span>
               </div>
               <div>
                 <span className="text-muted-foreground block font-medium">Responsável Legal:</span>
-                <span className="font-bold text-foreground print:text-slate-900">{client.responsible_name || 'Não informado'}</span>
+                <span className="font-semibold text-foreground print:text-slate-900">{client.responsible_name || 'Não informado'}</span>
               </div>
             </div>
           </div>
 
           {/* HEALTH SCORE CARD */}
           <div className="bg-muted border border-border print:border print:bg-slate-50 rounded-card p-4 flex flex-col items-center justify-center text-center space-y-2">
-            <span className="text-[10px] font-extrabold text-muted-foreground">Saúde da Carteira</span>
-            <div className={`text-4xl font-extrabold ${getScoreColor(healthScore)}`}>
+            <span className="text-[10px] font-semibold text-muted-foreground">Saúde da Carteira</span>
+            <div className={`text-4xl font-semibold ${getScoreColor(healthScore)}`}>
               {healthScore}
             </div>
-            <span className={`text-xs font-bold px-2 py-0.5 rounded bg-muted border border-border ${getScoreColor(healthScore)}`}>
+            <span className={`text-xs font-semibold px-2 py-0.5 rounded bg-muted border border-border ${getScoreColor(healthScore)}`}>
               {getScoreLabel(healthScore)}
             </span>
           </div>
@@ -182,7 +182,7 @@ export function ClientStatusReportModal({
         {/* PARTNERS (QSA) */}
         {partners.length > 0 && (
           <div className="space-y-3">
-            <h2 className="text-sm font-extrabold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
+            <h2 className="text-sm font-semibold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
               <Users className="w-4.5 h-4.5 text-inherit" />
               Quadro de Sócios (QSA)
             </h2>
@@ -201,7 +201,7 @@ export function ClientStatusReportModal({
                     <tr key={partner.id} className="text-foreground print:text-slate-800">
                       <td className="p-3 font-semibold">{partner.name}</td>
                       <td className="p-3 font-mono">{partner.cpf}</td>
-                      <td className="p-3 text-right font-bold">{partner.participation_percentage}%</td>
+                      <td className="p-3 text-right font-semibold">{partner.participation_percentage}%</td>
                       <td className="p-3 capitalize">{partner.status === 'active' ? 'Ativo' : 'Inativo'}</td>
                     </tr>
                   ))}
@@ -213,7 +213,7 @@ export function ClientStatusReportModal({
 
         {/* PENDING DEADLINES & TASKS */}
         <div className="space-y-3">
-          <h2 className="text-sm font-extrabold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
+          <h2 className="text-sm font-semibold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
             <Calendar className="w-4.5 h-4.5 text-inherit" />
             Compromissos & Prazos Ativos
           </h2>
@@ -258,7 +258,7 @@ export function ClientStatusReportModal({
 
         {/* OFFICIAL DOCUMENTS */}
         <div className="space-y-3">
-          <h2 className="text-sm font-extrabold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
+          <h2 className="text-sm font-semibold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
             <FileText className="w-4.5 h-4.5 text-inherit" />
             Documentos Arquivados & Alvarás
           </h2>
@@ -283,7 +283,7 @@ export function ClientStatusReportModal({
                       <td className="p-3 font-mono">{doc.expiration_date ? dateBR(doc.expiration_date) : 'Inexistente'}</td>
                       <td className="p-3">
                         {isExpired(doc.expiration_date) ? (
-                          <span className="text-destructive font-bold">Expirado</span>
+                          <span className="text-destructive font-semibold">Expirado</span>
                         ) : (
                           <span className="text-success">Regular</span>
                         )}
@@ -299,7 +299,7 @@ export function ClientStatusReportModal({
         {/* DIGITAL CERTIFICATES */}
         {certificates.length > 0 && (
           <div className="space-y-3">
-            <h2 className="text-sm font-extrabold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
+            <h2 className="text-sm font-semibold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
               <Key className="w-4.5 h-4.5 text-inherit" />
               Certificados Digitais
             </h2>
@@ -321,9 +321,9 @@ export function ClientStatusReportModal({
                       <td className="p-3 font-mono">{dateBR(cert.valid_until)}</td>
                       <td className="p-3">
                         {cert.status === 'expired' ? (
-                          <span className="text-destructive font-bold">Vencido</span>
+                          <span className="text-destructive font-semibold">Vencido</span>
                         ) : cert.status === 'expiring' ? (
-                          <span className="text-warning font-bold">Vencendo</span>
+                          <span className="text-warning font-semibold">Vencendo</span>
                         ) : (
                           <span className="text-success">Válido</span>
                         )}
@@ -339,7 +339,7 @@ export function ClientStatusReportModal({
         {/* RECENT INVOICES */}
         {billingHistory.length > 0 && (
           <div className="space-y-3">
-            <h2 className="text-sm font-extrabold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
+            <h2 className="text-sm font-semibold uppercase text-primary print:text-slate-800 flex items-center gap-1.5 border-b border-border pb-1">
               <DollarSign className="w-4.5 h-4.5 text-inherit" />
               Faturamento e Honorários Recorrentes
             </h2>
@@ -358,7 +358,7 @@ export function ClientStatusReportModal({
                     <tr key={invoice.id} className="text-foreground print:text-slate-800">
                       <td className="p-3">{invoice.description}</td>
                       <td className="p-3 font-mono">{dateBR(invoice.due_date)}</td>
-                      <td className="p-3 text-right font-bold">{formatBRL(invoice.amount)}</td>
+                      <td className="p-3 text-right font-semibold">{formatBRL(invoice.amount)}</td>
                       <td className="p-3 uppercase font-semibold">
                         {invoice.status === 'paid' ? (
                           <span className="text-success">Pago</span>

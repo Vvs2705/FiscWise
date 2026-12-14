@@ -16,7 +16,7 @@ export function TermsPage() {
 
       {/* Content */}
       <main className="mx-auto max-w-3xl px-4 py-10 pb-20">
-        <h1 className="mb-2 text-3xl font-bold">Termos de Uso</h1>
+        <h1 className="mb-2 text-3xl font-semibold">Termos de Uso</h1>
         <p className="mb-8 text-sm text-muted-foreground">
           Versão 1.6 (v1.6) — Última atualização: 21/11/2026
         </p>

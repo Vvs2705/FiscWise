@@ -429,7 +429,7 @@ export function FinancePage() {
               <Card key={r.id} className="relative group hover:border-primary/30 p-5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-start justify-between mb-3 gap-2">
-                    <h4 className="font-bold text-foreground text-base leading-snug line-clamp-2">
+                    <h4 className="font-semibold text-foreground text-base leading-snug line-clamp-2">
                       {r.description}
                       <SyncRowMarker status={r._sync_status} error={r._sync_error} className="ml-1.5" />
                     </h4>
@@ -647,7 +647,7 @@ export function FinancePage() {
                 <TrendingDown className="h-4 w-4 text-destructive" />
               </div>
               <div>
-                <CardTitle className="text-base font-bold text-foreground">Relatório de inadimplência</CardTitle>
+                <CardTitle className="text-base font-semibold text-foreground">Relatório de inadimplência</CardTitle>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {inadimplencia.total_clients} cliente{inadimplencia.total_clients !== 1 ? 's' : ''} com recebíveis vencidos
                   &nbsp;·&nbsp;Total: <Money value={inadimplencia.total_overdue_amount} className="font-semibold text-destructive" />
@@ -676,7 +676,7 @@ export function FinancePage() {
                       <Money value={c.overdue_total} />
                     </TableCell>
                     <TableCell className="text-right">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
                         c.days_overdue > 90
                           ? 'bg-destructive/10 text-destructive border-destructive/20'
                           : c.days_overdue > 30

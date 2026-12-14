@@ -346,7 +346,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
         </span>
       </TableCell>
       <TableCell>
-        <div className="font-bold text-foreground">
+        <div className="font-semibold text-foreground">
           {client.name}
           <SyncRowMarker status={client._sync_status} error={client._sync_error} className="ml-1.5" />
         </div>
@@ -392,7 +392,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
             title="Gerenciar empresa"
           >
             <Briefcase className="h-4 w-4" />
-            <span className="sr-only sm:not-sr-only text-[10px] font-bold">Gerenciar</span>
+            <span className="sr-only sm:not-sr-only text-[10px] font-semibold">Gerenciar</span>
           </Button>
           {client.status !== 'inactive' && (
             <Button
@@ -403,7 +403,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
               title="Desativar cliente"
             >
               <Archive className="h-4 w-4" />
-              <span className="sr-only sm:not-sr-only text-[10px] font-bold">Desativar</span>
+              <span className="sr-only sm:not-sr-only text-[10px] font-semibold">Desativar</span>
             </Button>
           )}
           {client.status === 'inactive' && (
@@ -415,7 +415,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
               title="Reativar cliente"
             >
               <RotateCcw className="h-4 w-4" />
-              <span className="sr-only sm:not-sr-only text-[10px] font-bold">Reativar</span>
+              <span className="sr-only sm:not-sr-only text-[10px] font-semibold">Reativar</span>
             </Button>
           )}
         </div>
@@ -455,7 +455,7 @@ function ClientGridCard({ client, deadlines, onManage, onDeactivate, onReactivat
           <span className="font-mono text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
             #{client.client_code}
           </span>
-          <h4 className="font-bold text-foreground text-base leading-tight mt-2 truncate" title={client.name}>
+          <h4 className="font-semibold text-foreground text-base leading-tight mt-2 truncate" title={client.name}>
             {client.name}
             <SyncRowMarker status={client._sync_status} error={client._sync_error} className="ml-1.5" />
           </h4>
@@ -839,7 +839,7 @@ export function ClientsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : total}</div>
+            <div className="text-2xl font-semibold">{isLoading ? '...' : total}</div>
           </CardContent>
         </Card>
         <Card>
@@ -849,7 +849,7 @@ export function ClientsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : operationalCount}</div>
+            <div className="text-2xl font-semibold">{isLoading ? '...' : operationalCount}</div>
           </CardContent>
         </Card>
         <Card>
@@ -859,7 +859,7 @@ export function ClientsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : onboardingCount}</div>
+            <div className="text-2xl font-semibold">{isLoading ? '...' : onboardingCount}</div>
           </CardContent>
         </Card>
         <Card>
@@ -869,7 +869,7 @@ export function ClientsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : inactiveCount}</div>
+            <div className="text-2xl font-semibold">{isLoading ? '...' : inactiveCount}</div>
           </CardContent>
         </Card>
       </div>
@@ -886,7 +886,7 @@ export function ClientsPage() {
               role="tab"
               aria-selected={clientView === 'operational'}
               onClick={() => setClientView('operational')}
-              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 clientView === 'operational'
                   ? 'bg-primary text-primary-foreground shadow-glow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -906,7 +906,7 @@ export function ClientsPage() {
                 setClientView('inactive');
                 setStatusFilter('');
               }}
-              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 clientView === 'inactive'
                   ? 'bg-primary text-primary-foreground shadow-glow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -1015,7 +1015,7 @@ export function ClientsPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'list'
                     ? 'bg-primary text-primary-foreground shadow-glow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -1029,7 +1029,7 @@ export function ClientsPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('card')}
-                className={`p-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'card'
                     ? 'bg-primary text-primary-foreground shadow-glow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -1048,7 +1048,7 @@ export function ClientsPage() {
       {/* Main clients content (Table vs Grid) */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
-          <CardTitle className="text-base font-bold">
+          <CardTitle className="text-base font-semibold">
             {clientView === 'operational' ? 'Carteira ativa' : 'Clientes desativados'}
           </CardTitle>
           {!isLoading && !isError && clients && (
@@ -1092,7 +1092,7 @@ export function ClientsPage() {
                 <UserX className="h-8 w-8 text-muted-foreground/50" aria-hidden="true" />
               )}
               <div>
-                <p className="font-bold text-foreground">
+                <p className="font-semibold text-foreground">
                   {clientView === 'operational' ? 'Nenhum cliente ativo' : 'Nenhum cliente desativado'}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -1106,7 +1106,7 @@ export function ClientsPage() {
             <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
               <Search className="h-8 w-8 text-muted-foreground/50" aria-hidden="true" />
               <div>
-                <p className="font-bold text-foreground">Nenhum cliente encontrado</p>
+                <p className="font-semibold text-foreground">Nenhum cliente encontrado</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Nenhum cliente corresponde aos filtros aplicados.{' '}
                   <button

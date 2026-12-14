@@ -2,6 +2,9 @@ name: Security Scan
 
 on:
   pull_request:
+  # CI-02: também em push direto na main (merge fast-forward não abre PR).
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -13,5 +16,5 @@ jobs:
     container:
       image: semgrep/semgrep
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: semgrep scan --config p/security-audit --config p/secrets --error

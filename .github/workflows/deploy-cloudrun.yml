@@ -4,13 +4,13 @@ name: Deploy backend (Cloud Run)
 # Só roda depois que o projeto no Google Cloud estiver configurado
 # (variável GCP_PROJECT_ID no repositório) — ver DEPLOY.md.
 
+# CI-01: o deploy só roda depois do CI verde na main. Antes, um push em
+# backend/** publicava a API mesmo com o pytest vermelho.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'backend/**'
-      - 'cloudrun.env.yaml'
-      - '.github/workflows/deploy-cloudrun.yml'
   workflow_dispatch:
 
 concurrency:
@@ -30,13 +30,20 @@ env:
 jobs:
   deploy:
     name: Build, migrate and deploy
-    if: vars.GCP_PROJECT_ID != ''
+    # Só com o CI verde de um push na main (ou disparo manual).
+    if: >-
+      vars.GCP_PROJECT_ID != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     environment: production
 
     env:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-      IMAGE: southamerica-east1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/fiscwise/fiscwise-api:${{ github.sha }}
+      # Publica exatamente o commit que o CI aprovou (head_sha), não o topo da main.
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      IMAGE: southamerica-east1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/fiscwise/fiscwise-api:${{ github.event.workflow_run.head_sha || github.sha }}
       RUNTIME_SA: fiscwise-api@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
       # Segredos obrigatórios (precisam existir no Secret Manager).
       REQUIRED_SECRETS: DATABASE_URL=DATABASE_URL:latest,JWT_SECRET_KEY=JWT_SECRET_KEY:latest,SUPABASE_SECRET_KEY=SUPABASE_SECRET_KEY:latest,CRON_SECRET=CRON_SECRET:latest,RESEND_API_KEY=RESEND_API_KEY:latest
@@ -45,24 +52,48 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
-
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          fetch-depth: 0
       - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
       - name: Set up gcloud
-        uses: google-github-actions/setup-gcloud@v2
+        uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
+      # O CI roda em todo push na main; o deploy só segue se o commit aprovado
+      # mudou o backend desde a revisão que está no ar (tag da imagem = SHA).
+      - name: Detect backend changes
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          ATUAL=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" \
+            --format 'value(spec.template.spec.containers[0].image)' 2>/dev/null | sed 's/.*://')
+          if [ -z "$ATUAL" ] || ! git cat-file -e "$ATUAL^{commit}" 2>/dev/null; then
+            echo "Revisão atual desconhecida ($ATUAL): publica."
+            echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if git diff --quiet "$ATUAL" "$DEPLOY_SHA" -- backend cloudrun.env.yaml .github/workflows/deploy-cloudrun.yml; then
+            echo "Nada de backend mudou desde $ATUAL: sem deploy."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build and push image
+        if: steps.changes.outputs.deploy == 'true'
         run: |
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
           docker build -f backend/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: Prepare runtime config
+        if: steps.changes.outputs.deploy == 'true'
         run: |
           cp cloudrun.env.yaml /tmp/env.yaml
           echo "SUPABASE_URL: \"${{ vars.SUPABASE_URL }}\"" >> /tmp/env.yaml
@@ -110,6 +141,7 @@ jobs:
           echo "SECRETS=$SECRETS" >> "$GITHUB_ENV"
 
       - name: Run database migrations (Cloud Run Job)
+        if: steps.changes.outputs.deploy == 'true'
         run: |
           gcloud run jobs deploy "$MIGRATE_JOB" \
             --project "$PROJECT_ID" --region "$REGION" \
@@ -124,6 +156,7 @@ jobs:
             --project "$PROJECT_ID" --region "$REGION" --wait
 
       - name: Deploy service
+        if: steps.changes.outputs.deploy == 'true'
         # min-instances 0 e nenhum probe periódico em /ready: no Fly.io a máquina
         # sempre ligada + health check em /ready (SELECT 1 a cada 15 s) impedia o
         # Neon de suspender e consumia a cota sem ninguém usar. Probe, se um dia
@@ -143,6 +176,7 @@ jobs:
             --quiet
 
       - name: Smoke test
+        if: steps.changes.outputs.deploy == 'true'
         run: |
           URL=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
           curl --fail --retry 5 --retry-delay 5 --retry-all-errors "$URL/ready"

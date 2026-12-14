@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -21,11 +21,12 @@ import {
   UserX,
   LayoutList,
   LayoutGrid,
-  BookOpen,
   RotateCcw,
   FileSpreadsheet,
+  ChevronDown,
 } from 'lucide-react';
-import { startTour } from '@/lib/tours';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -35,7 +36,9 @@ import { Dialog } from '@/components/ui/Dialog';
 import { SecureNotesDrawer } from '@/components/SecureNotesDrawer';
 import { ClientDetailsDrawer } from '@/features/clients/components/ClientDetailsDrawer';
 import { FormField } from '@/components/ui/FormField';
-import { EmptyState, ErrorState, PageSpinner } from '@/components/ui/StateViews';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { SkeletonTable } from '@/components/ui/LoadingSkeleton';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import {
   Table,
@@ -78,7 +81,7 @@ const schema = z.object({
   document: z.string().optional(),
   entity_type: z.enum(['pj', 'pf']),
   tax_regime: z.string().optional(),
-  email: z.string().email('E-mail invalido').optional().or(z.literal('')),
+  email: z.string().email('E-mail inválido').optional().or(z.literal('')),
   phone: z.string().optional(),
   municipal_registration: z.string().optional(),
   state_registration: z.string().optional(),
@@ -95,7 +98,7 @@ type FormValues = z.infer<typeof schema>;
 const statusLabel: Record<ClientStatus, string> = {
   active: 'Ativo',
   inactive: 'Inativo',
-  onboarding: 'Onboarding',
+  onboarding: 'Em implantação',
 };
 
 const statusVariant: Record<ClientStatus, 'success' | 'warning' | 'default'> = {
@@ -113,7 +116,7 @@ interface BrasilApiCnpj {
 
 async function fetchCnpj(cnpj: string): Promise<BrasilApiCnpj> {
   const response = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`);
-  if (!response.ok) throw new Error('CNPJ nao encontrado ou inativo');
+  if (!response.ok) throw new Error('CNPJ não encontrado ou inativo');
   return response.json() as Promise<BrasilApiCnpj>;
 }
 
@@ -149,7 +152,7 @@ function CnpjWatcher({ control, setValue }: CnpjWatcherProps) {
         setFilled(true);
         setTimeout(() => setFilled(false), 3000);
       } catch {
-        toast('CNPJ nao encontrado ou inativo. Preencha os dados manualmente.', {
+        toast('CNPJ não encontrado ou inativo. Preencha os dados manualmente.', {
           icon: '⚠️',
         });
       } finally {
@@ -389,7 +392,7 @@ function ClientTableRow({ client, deadlines, onManage, onNotes, onDeactivate, on
             size="sm"
             onClick={onManage}
             className="h-8 gap-1 text-primary hover:text-primary hover:bg-primary/10"
-            title="Gerenciar Empresa"
+            title="Gerenciar empresa"
           >
             <Briefcase className="h-4 w-4" />
             <span className="sr-only sm:not-sr-only text-[10px] font-bold">Gerenciar</span>
@@ -534,6 +537,7 @@ function ClientGridCard({ client, deadlines, onManage, onNotes, onDeactivate, on
             onClick={onDeactivate}
             className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
             title="Desativar cliente"
+            aria-label={`Desativar ${client.name}`}
           >
             <Archive className="h-3.5 w-3.5" />
           </Button>
@@ -556,6 +560,85 @@ function ClientGridCard({ client, deadlines, onManage, onNotes, onDeactivate, on
 }
 
 // ---------------------------------------------------------------------------
+// Menu "Importar" (CLI-01): importar planilha e baixar o modelo
+// ---------------------------------------------------------------------------
+
+function ImportMenu({ importing, onImport }: { importing: boolean; onImport: () => void }) {
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: MouseEvent) => {
+      if (!wrapperRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const itemClass =
+    'flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm text-foreground transition-colors duration-100 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none';
+
+  return (
+    <div ref={wrapperRef} className="relative">
+      <Button
+        variant="outline"
+        size="sm"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        disabled={importing}
+      >
+        {importing ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+        )}
+        {importing ? 'Importando...' : 'Importar'}
+        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+      </Button>
+      {open && (
+        <div
+          role="menu"
+          aria-label="Importar clientes"
+          className="absolute right-0 z-20 mt-1 w-56 rounded-md border border-border bg-card p-1 shadow-md"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className={itemClass}
+            onClick={() => {
+              setOpen(false);
+              onImport();
+            }}
+          >
+            <Upload className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            Importar planilha
+          </button>
+          <a
+            role="menuitem"
+            href="/template-cadastro-cliente.xlsx"
+            download
+            className={itemClass}
+            onClick={() => setOpen(false)}
+          >
+            <Download className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            Baixar modelo
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main page
 // ---------------------------------------------------------------------------
 
@@ -567,7 +650,7 @@ export function ClientsPage() {
   const { data: deadlines = [] } = useDeadlines();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
+  const { confirm, confirmDialog } = useConfirm();
 
   // View state: list (table) vs card grid
   const [viewMode, setViewMode] = useState<'list' | 'card'>('list');
@@ -678,13 +761,13 @@ export function ClientsPage() {
   }
 
   async function handleDeactivate(id: string, name: string) {
-    if (
-      !confirm(
-        `Desativar cliente "${name}"? Ele saira da carteira operacional e ficara disponivel na aba Desativados.`
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: `Desativar o cliente "${name}"?`,
+      description: 'Ele sai da carteira operacional e fica disponível na aba Desativados. Você pode reativá-lo quando quiser.',
+      confirmLabel: 'Desativar',
+      destructive: true,
+    });
+    if (!ok) return;
 
     try {
       await deleteMutation.mutateAsync(id);
@@ -736,69 +819,38 @@ export function ClientsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 id="tour-clients-title" className="text-2xl font-bold md:text-3xl">Clientes</h1>
-          <p className="text-muted-foreground text-sm">
-            Acompanhe a carteira e situacao operacional de cada cliente.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => startTour('clients', navigate, '/clientes')}
-            className="h-9 border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 gap-1.5"
-            title="Guia desta tela"
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>Guia</span>
-          </Button>
-          <a href="/template-cadastro-cliente.xlsx" download>
-            <Button variant="outline" size="sm" className="h-9">
-              <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Modelo XLSX
-            </Button>
-          </a>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9"
-            onClick={() => bulkInputRef.current?.click()}
-            disabled={bulkImporting}
-            title="Cadastra todos os clientes de uma planilha: modelo XLSX ou CSV exportado do seu sistema"
-          >
-            {bulkImporting ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <FileSpreadsheet className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            )}
-            {bulkImporting ? 'Importando...' : 'Importar planilha'}
-          </Button>
-          <input
-            ref={bulkInputRef}
-            type="file"
-            accept={SPREADSHEET_ACCEPT}
-            className="sr-only"
-            aria-hidden="true"
-            tabIndex={-1}
-            data-testid="importar-planilha-input"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void handleBulkImport(file);
-              e.target.value = '';
-            }}
-          />
-          <Button onClick={() => setOpen(true)} size="sm" className="h-9">
-            <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Novo cliente
-          </Button>
-        </div>
+      <div id="tour-clients-title">
+        <PageHeader
+          title="Clientes"
+          subtitle="Acompanhe a carteira e a situação operacional de cada cliente."
+          actions={
+            <>
+              <ImportMenu importing={bulkImporting} onImport={() => bulkInputRef.current?.click()} />
+              <input
+                ref={bulkInputRef}
+                type="file"
+                accept={SPREADSHEET_ACCEPT}
+                className="sr-only"
+                aria-hidden="true"
+                tabIndex={-1}
+                data-testid="importar-planilha-input"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleBulkImport(file);
+                  e.target.value = '';
+                }}
+              />
+              <Button onClick={() => setOpen(true)} size="sm">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Novo cliente
+              </Button>
+            </>
+          }
+        />
       </div>
 
       {isError && (
-        <ErrorState message="Nao foi possivel carregar os clientes. Verifique sua conexao." onRetry={() => refetch()} />
+        <ErrorState message="Não foi possível carregar os clientes. Verifique sua conexão." onRetry={() => refetch()} />
       )}
 
       {/* Summary cards */}
@@ -826,7 +878,7 @@ export function ClientsPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground">
-              Em onboarding
+              Em implantação
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -892,7 +944,7 @@ export function ClientsPage() {
           </div>
           <p className="px-2 text-xs text-muted-foreground">
             {clientView === 'operational'
-              ? 'Clientes ativos e em onboarding aparecem na rotina diaria.'
+              ? 'Clientes ativos e em implantação aparecem na rotina diária.'
               : 'Clientes desativados ficam fora dos fluxos operacionais.'}
           </p>
         </div>
@@ -919,9 +971,10 @@ export function ClientsPage() {
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
+                aria-label="Limpar busca"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -936,9 +989,9 @@ export function ClientsPage() {
                   className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                   aria-label="Filtrar carteira ativa por status"
                 >
-                  <option value="">Ativos + onboarding</option>
+                  <option value="">Ativos e em implantação</option>
                   <option value="active">Somente ativos</option>
-                  <option value="onboarding">Somente onboarding</option>
+                  <option value="onboarding">Somente em implantação</option>
                 </select>
               )}
 
@@ -981,7 +1034,7 @@ export function ClientsPage() {
             </div>
 
             {/* List vs Card Toggle */}
-            <div className="flex items-center gap-1 border border-border/80 rounded-lg p-1 bg-card">
+            <div className="hidden items-center gap-1 border border-border/80 rounded-lg p-1 bg-card md:flex">
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
@@ -990,9 +1043,11 @@ export function ClientsPage() {
                     ? 'bg-primary text-primary-foreground shadow-glow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
-                title="Visualização em Lista"
+                title="Visualização em lista"
+                aria-label="Visualização em lista"
+                aria-pressed={viewMode === 'list'}
               >
-                <LayoutList className="h-3.5 w-3.5" />
+                <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -1002,9 +1057,11 @@ export function ClientsPage() {
                     ? 'bg-primary text-primary-foreground shadow-glow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
-                title="Visualização em Cards"
+                title="Visualização em cards"
+                aria-label="Visualização em cards"
+                aria-pressed={viewMode === 'card'}
               >
-                <LayoutGrid className="h-3.5 w-3.5" />
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -1028,11 +1085,27 @@ export function ClientsPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <PageSpinner />
-          ) : total === 0 ? (
+            <SkeletonTable rows={5} />
+          ) : isError ? null : total === 0 ? (
             <EmptyState
               title="Nenhum cliente cadastrado"
-              description="Cadastre seu primeiro cliente clicando em Novo cliente."
+              description="Cadastre o primeiro cliente ou traga a carteira inteira de uma planilha."
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button onClick={() => setOpen(true)}>
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    Novo cliente
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => bulkInputRef.current?.click()}
+                    disabled={bulkImporting}
+                  >
+                    <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                    Importar planilha
+                  </Button>
+                </div>
+              }
             />
           ) : visibleClients.length === 0 && !hasActiveFilters ? (
             <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
@@ -1071,6 +1144,22 @@ export function ClientsPage() {
               </div>
             </div>
           ) : viewMode === 'list' ? (
+            <>
+            {/* Abaixo de md a tabela vira cards (CLI-03). */}
+            <div className="grid gap-4 md:hidden">
+              {filteredClients.map((client) => (
+                <ClientGridCard
+                  key={client.id}
+                  client={client}
+                  deadlines={deadlines}
+                  onManage={() => setSelectedClientId(client.id)}
+                  onNotes={() => setSecureNotes({ id: client.id, name: client.name })}
+                  onDeactivate={() => handleDeactivate(client.id, client.name)}
+                  onReactivate={() => handleReactivate(client.id, client.name)}
+                />
+              ))}
+            </div>
+            <div className="hidden md:block">
             <Table id="tour-clients-table">
               <TableHeader>
                 <TableRow>
@@ -1080,7 +1169,7 @@ export function ClientsPage() {
                   <TableHead>Regime</TableHead>
                   <TableHead>Contato</TableHead>
                   <TableHead>Checklist</TableHead>
-                  <TableHead>Última Ação</TableHead>
+                  <TableHead>Última ação</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
@@ -1099,6 +1188,8 @@ export function ClientsPage() {
                 ))}
               </TableBody>
             </Table>
+            </div>
+            </>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredClients.map((client) => (
@@ -1141,6 +1232,8 @@ export function ClientsPage() {
           </div>
         )}
       </Dialog>
+
+      {confirmDialog}
 
       {/* Secure notes drawer */}
       <SecureNotesDrawer
@@ -1190,7 +1283,7 @@ export function ClientsPage() {
           </div>
 
           <FormField
-            label="Nome / Razao social"
+            label="Nome / Razão social"
             htmlFor="name"
             error={errors.name?.message}
             required
@@ -1217,14 +1310,14 @@ export function ClientsPage() {
 
             <FormField label="Tipo" htmlFor="entity_type" required>
               <Select id="entity_type" {...register('entity_type')}>
-                <option value="pj">Pessoa Juridica</option>
-                <option value="pf">Pessoa Fisica</option>
+                <option value="pj">Pessoa Jurídica</option>
+                <option value="pf">Pessoa Física</option>
               </Select>
             </FormField>
           </div>
 
           <FormField
-            label="Regime tributario"
+            label="Regime tributário"
             htmlFor="tax_regime"
             error={errors.tax_regime?.message}
           >
@@ -1253,7 +1346,7 @@ export function ClientsPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <FormField
-              label="Inscricao Municipal"
+              label="Inscrição municipal"
               htmlFor="municipal_registration"
               error={errors.municipal_registration?.message}
             >
@@ -1264,7 +1357,7 @@ export function ClientsPage() {
               />
             </FormField>
             <FormField
-              label="Inscricao Estadual"
+              label="Inscrição estadual"
               htmlFor="state_registration"
               error={errors.state_registration?.message}
             >
@@ -1279,15 +1372,15 @@ export function ClientsPage() {
           <FormField label="Status" htmlFor="status" required>
             <Select id="status" {...register('status')}>
               <option value="active">Ativo</option>
-              <option value="onboarding">Onboarding</option>
+              <option value="onboarding">Em implantação</option>
               <option value="inactive">Inativo</option>
             </Select>
           </FormField>
 
-          <FormField label="Observacoes" htmlFor="notes" error={errors.notes?.message}>
+          <FormField label="Observações" htmlFor="notes" error={errors.notes?.message}>
             <Input
               id="notes"
-              placeholder="Anotacoes internas (opcional)"
+              placeholder="Anotações internas (opcional)"
               {...register('notes')}
             />
           </FormField>

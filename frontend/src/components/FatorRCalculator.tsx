@@ -14,6 +14,7 @@ import {
 import { readSheet } from 'read-excel-file/universal';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { formatBRL, maskBRLInput } from '@/lib/format';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -89,9 +90,6 @@ interface CalcResult {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function moneyBRL(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
 
 function pctBR(value: number, decimals = 2): string {
   return `${(value * 100).toFixed(decimals)}%`;
@@ -138,14 +136,6 @@ function parseMonthIndex(cell: unknown): number | null {
     }
   }
   return null;
-}
-
-function formatBRL(val: number): string {
-  if (val === 0) return '';
-  return val.toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 }
 
 function parseCurrencyString(str: string): number {
@@ -464,15 +454,15 @@ export function FatorRCalculator() {
     const lines = [
       `Fator R: ${pctBR(result.fatorR)}`,
       `Anexo: ${result.anexo}`,
-      `RBT12: ${moneyBRL(result.rbt12)}`,
-      `Folha 12M: ${moneyBRL(result.folha12m)}`,
+      `RBT12: ${formatBRL(result.rbt12)}`,
+      `Folha 12M: ${formatBRL(result.folha12m)}`,
       `Alíquota Efetiva: ${pctBR(result.aliquotaEfetiva)}`,
-      `DAS Anual: ${moneyBRL(result.totalDAS)}`,
+      `DAS Anual: ${formatBRL(result.totalDAS)}`,
       '',
       'Mês | Receita | Alíq. Efetiva | DAS',
       ...result.monthlyDAS.map(
         (m) =>
-          `${m.mes} | ${moneyBRL(m.receita)} | ${pctBR(m.aliquotaEfetiva)} | ${moneyBRL(m.das)}`,
+          `${m.mes} | ${formatBRL(m.receita)} | ${pctBR(m.aliquotaEfetiva)} | ${formatBRL(m.das)}`,
       ),
     ];
     navigator.clipboard.writeText(lines.join('\n'));
@@ -525,7 +515,7 @@ export function FatorRCalculator() {
                       <input
                         type="text"
                         placeholder="0,00"
-                        value={templateRow[col.key] ? formatBRL(templateRow[col.key]) : ''}
+                        value={templateRow[col.key] ? maskBRLInput(templateRow[col.key]) : ''}
                         onChange={(e) =>
                           updateTemplateCell(col.key, e.target.value)
                         }
@@ -587,7 +577,7 @@ export function FatorRCalculator() {
                         <input
                           type="text"
                           placeholder="0,00"
-                          value={row[col.key] ? formatBRL(row[col.key]) : ''}
+                          value={row[col.key] ? maskBRLInput(row[col.key]) : ''}
                           onChange={(e) =>
                             updateCell(idx, col.key, e.target.value)
                           }
@@ -597,7 +587,7 @@ export function FatorRCalculator() {
                     </td>
                   ))}
                   <td className="px-2 py-1.5 text-right font-semibold text-foreground whitespace-nowrap">
-                    {moneyBRL(totalFolha(row))}
+                    {formatBRL(totalFolha(row))}
                   </td>
                 </tr>
               ))}
@@ -610,11 +600,11 @@ export function FatorRCalculator() {
                 </td>
                 {INPUT_COLUMNS.map((col) => (
                   <td key={col.key} className="px-2 py-2 text-right">
-                    {moneyBRL(rows.reduce((s, r) => s + r[col.key], 0))}
+                    {formatBRL(rows.reduce((s, r) => s + r[col.key], 0))}
                   </td>
                 ))}
                 <td className="px-2 py-2 text-right">
-                  {moneyBRL(rows.reduce((s, r) => s + totalFolha(r), 0))}
+                  {formatBRL(rows.reduce((s, r) => s + totalFolha(r), 0))}
                 </td>
               </tr>
             </tfoot>
@@ -680,7 +670,7 @@ export function FatorRCalculator() {
                   RBT12
                 </p>
                 <p className="text-lg font-bold text-foreground">
-                  {moneyBRL(result.rbt12)}
+                  {formatBRL(result.rbt12)}
                 </p>
               </div>
 
@@ -690,7 +680,7 @@ export function FatorRCalculator() {
                   Folha 12M
                 </p>
                 <p className="text-lg font-bold text-foreground">
-                  {moneyBRL(result.folha12m)}
+                  {formatBRL(result.folha12m)}
                 </p>
               </div>
 
@@ -768,13 +758,13 @@ export function FatorRCalculator() {
                           {m.mes}
                         </td>
                         <td className="px-3 py-1.5 text-right text-foreground">
-                          {moneyBRL(m.receita)}
+                          {formatBRL(m.receita)}
                         </td>
                         <td className="px-3 py-1.5 text-right text-foreground">
                           {pctBR(m.aliquotaEfetiva)}
                         </td>
                         <td className="px-3 py-1.5 text-right font-semibold text-foreground">
-                          {moneyBRL(m.das)}
+                          {formatBRL(m.das)}
                         </td>
                       </tr>
                     ))}
@@ -785,7 +775,7 @@ export function FatorRCalculator() {
                         Total DAS Anual
                       </td>
                       <td className="px-3 py-2 text-right">
-                        {moneyBRL(result.totalDAS)}
+                        {formatBRL(result.totalDAS)}
                       </td>
                     </tr>
                   </tfoot>
@@ -814,7 +804,7 @@ export function FatorRCalculator() {
                     DAS anual no Anexo {result.anexo} (atual)
                   </p>
                   <p className="text-lg font-bold text-foreground">
-                    {moneyBRL(result.totalDAS)}
+                    {formatBRL(result.totalDAS)}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Alíq. efetiva: {pctBR(result.aliquotaEfetiva)}
@@ -825,7 +815,7 @@ export function FatorRCalculator() {
                     DAS anual no Anexo {result.otherAnexo}
                   </p>
                   <p className="text-lg font-bold text-foreground">
-                    {moneyBRL(result.otherTotalDAS)}
+                    {formatBRL(result.otherTotalDAS)}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Alíq. efetiva: {pctBR(result.otherAliquotaEfetiva)}
@@ -843,13 +833,13 @@ export function FatorRCalculator() {
                 {result.savings > 0 ? (
                   <>
                     <TrendingDown className="h-4 w-4 shrink-0" />
-                    Você economiza {moneyBRL(result.savings)}/ano com o Anexo{' '}
+                    Você economiza {formatBRL(result.savings)}/ano com o Anexo{' '}
                     {result.anexo}
                   </>
                 ) : (
                   <>
                     <TrendingUp className="h-4 w-4 shrink-0" />
-                    Seria {moneyBRL(Math.abs(result.savings))}/ano mais barato no
+                    Seria {formatBRL(Math.abs(result.savings))}/ano mais barato no
                     Anexo {result.otherAnexo}
                   </>
                 )}

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Circle, Clock, GraduationCap, Maximize, PlayCircle, Subtitles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Circle, Clock, Maximize, PlayCircle, Subtitles } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 import { LESSONS, cueAt, formatDuration, type Lesson } from '@/lib/minicurso';
+import { PageHeader } from '@/components/ui/PageHeader';
 
 const WATCHED_KEY = 'fiscwise:minicurso:assistidas';
 
@@ -133,11 +134,11 @@ export function MinicursoPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="space-y-2">
-          <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <GraduationCap className="h-4 w-4" aria-hidden="true" />
-            {LESSONS.length} aulas · cerca de {totalMinutes} min
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">Minicurso FiscWise</h1>
+          <PageHeader
+            className="pb-0"
+            title="Minicurso"
+            subtitle={`${LESSONS.length} aulas · cerca de ${totalMinutes} min`}
+          />
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Aulas curtas em vídeo, narradas e com legenda, mostrando cada tarefa sendo feita na tela: onde clicar, o que
             preencher e o que acontece quando você salva. A legenda pode ser aumentada logo abaixo do vídeo. Os dados

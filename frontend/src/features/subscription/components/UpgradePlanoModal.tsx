@@ -11,6 +11,7 @@ import {
 import type { Plan, LinhaPreco } from '@/lib/hooks/useSubscription';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api';
+import { formatBRL } from '@/lib/format';
 
 interface UpgradePlanoModalProps {
   open: boolean;
@@ -18,8 +19,6 @@ interface UpgradePlanoModalProps {
   selectedPlan: Plan | null;
 }
 
-const brl = (v: number) =>
-  v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoModalProps) {
   const [ciclo, setCiclo] = useState<CicloCobranca>('mensal');
@@ -115,7 +114,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                   >
                     <p className="text-xs font-semibold text-foreground">{l.label}</p>
                     <p className="mt-1 text-sm font-bold text-foreground">
-                      {l.ciclo === 'mensal' ? `${brl(l.preco_cheio)}/mês` : brl(l.pix_total)}
+                      {l.ciclo === 'mensal' ? `${formatBRL(l.preco_cheio)}/mês` : formatBRL(l.pix_total)}
                     </p>
                     {l.desconto_pix_pct > 0 && (
                       <p className="text-[10px] font-medium text-success">
@@ -155,7 +154,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                       </p>
                     ) : (
                       <p className="mt-1 text-sm font-bold text-foreground">
-                        {brl(linha.pix_total)}{' '}
+                        {formatBRL(linha.pix_total)}{' '}
                         {linha.desconto_pix_pct > 0 && (
                           <span className="text-xs font-semibold text-success">
                             (−{linha.desconto_pix_pct}%)
@@ -180,16 +179,16 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                     </p>
                     {ciclo === 'mensal' ? (
                       <p className="mt-1 text-sm font-bold text-foreground">
-                        {brl(linha.cartao_total)}/mês{' '}
+                        {formatBRL(linha.cartao_total)}/mês{' '}
                         <span className="text-xs font-normal text-muted-foreground">
                           (assinatura recorrente)
                         </span>
                       </p>
                     ) : (
                       <p className="mt-1 text-sm font-bold text-foreground">
-                        {brl(linha.cartao_total)}{' '}
+                        {formatBRL(linha.cartao_total)}{' '}
                         <span className="text-xs font-normal text-muted-foreground">
-                          em até {linha.cartao_max_parcelas}x de {brl(linha.cartao_parcela)} sem juros
+                          em até {linha.cartao_max_parcelas}x de {formatBRL(linha.cartao_parcela)} sem juros
                         </span>
                         {linha.desconto_cartao_pct > 0 && (
                           <span className="ml-1 text-xs font-semibold text-success">
@@ -212,7 +211,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                     {metodoEfetivo === 'pix' ? 'Pix' : 'Cartão'}
                   </p>
                   <p className="text-lg font-extrabold text-foreground">
-                    {brl(metodoEfetivo === 'pix' ? linha.pix_total : linha.cartao_total)}
+                    {formatBRL(metodoEfetivo === 'pix' ? linha.pix_total : linha.cartao_total)}
                     {ciclo === 'mensal' && <span className="text-sm font-normal">/mês</span>}
                   </p>
                 </div>

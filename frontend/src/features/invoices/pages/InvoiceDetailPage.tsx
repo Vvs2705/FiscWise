@@ -29,6 +29,7 @@ import {
   isNetworkError,
   useOfflineEmission,
 } from '../hooks/useOfflineEmission';
+import { Money } from '@/components/ui/Money';
 
 export function InvoiceDetailPage() {
   const { id = '' } = useParams();
@@ -257,21 +258,21 @@ export function InvoiceDetailPage() {
               <div className="bg-muted/10 p-3 rounded-lg border border-border/30">
                 <p className="text-xs text-muted-foreground">Valor do Serviço</p>
                 <p className="text-lg font-bold text-foreground mt-0.5">
-                  {invoice.valor_servico.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                  <Money value={invoice.valor_servico} />
                 </p>
               </div>
 
               <div className="bg-muted/10 p-3 rounded-lg border border-border/30">
                 <p className="text-xs text-muted-foreground">Deduções permitidas</p>
                 <p className="text-lg font-semibold text-foreground mt-0.5">
-                  {(invoice.valor_deducoes || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                  <Money value={invoice.valor_deducoes || 0} />
                 </p>
               </div>
 
               <div className="bg-muted/10 p-3 rounded-lg border border-border/30">
                 <p className="text-xs text-muted-foreground">Valor do ISS estimado</p>
                 <p className="text-lg font-semibold text-foreground mt-0.5">
-                  {(invoice.valor_iss || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                  <Money value={invoice.valor_iss || 0} />
                 </p>
               </div>
             </CardContent>

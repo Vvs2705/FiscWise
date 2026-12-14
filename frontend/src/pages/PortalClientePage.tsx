@@ -15,6 +15,7 @@ import { fetchPortalPreview, isAwaitingClient } from '@/features/portal/api';
 import { PortalAccessButton } from '@/features/portal/PortalAccessButton';
 import { cn } from '@/lib/utils';
 import { formatLocalDate } from '@/lib/dates';
+import { Money } from '@/components/ui/Money';
 
 const PORTAL_TABS = [
   { key: 'overview', label: 'Visão Geral', icon: Globe },
@@ -68,10 +69,10 @@ export function PortalClientePage() {
 
   return (
     <FeatureGate feature="feature_portal_client">
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         <PlanFeatureNotice feature="portal_cliente" />
         <PageHeader
-          title="Portal do Cliente"
+          title="Portal do cliente"
           subtitle="Visualize o portal como seus clientes o veem. Gerencie solicitações e documentos."
           icon={<Globe className="h-5 w-5" />}
           actions={
@@ -250,7 +251,7 @@ export function PortalClientePage() {
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-semibold tabular-nums text-foreground">
-                          {guide.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                          <Money value={guide.value} />
                         </p>
                         <Link to={`/guias/${guide.id}`} className="text-xs text-primary hover:underline">
                           Ver guia

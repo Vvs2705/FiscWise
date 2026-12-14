@@ -1,5 +1,7 @@
+// Import relativo: este arquivo é carregado também pelo vite.config.ts (precosHtml), onde o alias @/ não existe.
 import type { MotivoBloqueio } from '@/lib/auth';
 import type { Plan, UsageItem } from '@/lib/hooks/useSubscription';
+import { formatBRL } from '../../lib/format';
 
 /** Rótulos das chaves de `plans.features` (backend). Chave desconhecida é humanizada. */
 const FEATURE_LABELS: Record<string, string> = {
@@ -99,7 +101,7 @@ export function sortPlans<T extends Pick<Plan, 'price_monthly'> & { slug?: strin
 export function formatPlanPrice(price: number | string | null | undefined): string {
   if (price === null || price === undefined) return 'Sob consulta';
   if (Number(price) === 0) return 'Grátis';
-  return `${Number(price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}/mês`;
+  return `${formatBRL(price)}/mês`;
 }
 
 /** Saldo de IA do mês a partir do uso do plano (GET /subscription/usage). */

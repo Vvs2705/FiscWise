@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { BarChart3, History, MessageSquare, Percent, type LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { CalculatorSimulator } from './CalculatorSimulator';
 import { FatorRCalculator } from './FatorRCalculator';
 import { FiscalChat } from './FiscalChat';
@@ -8,71 +10,48 @@ interface Props {
   userPlan?: 'FREE' | 'INTERMEDIARIO' | 'PREMIUM';
 }
 
-export function FiscalCalculatorSection({ userPlan = 'FREE' }: Props = {}) {
-  const [activeTab, setActiveTab] = useState<'simulator' | 'fator-r' | 'chat' | 'history'>('simulator');
+type TabId = 'simulator' | 'fator-r' | 'chat' | 'history';
 
-  const tabs = [
-    { id: 'simulator', label: '📊 Simulador', icon: '📊' },
-    { id: 'fator-r', label: '📐 Fator R / DAS', icon: '📐' },
-    { id: 'chat', label: '🤖 Chat IA', icon: '🤖' },
-    { id: 'history', label: '📋 Histórico', icon: '📋' },
-  ];
+const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
+  { id: 'simulator', label: 'Simulador', icon: BarChart3 },
+  { id: 'fator-r', label: 'Fator R / DAS', icon: Percent },
+  { id: 'chat', label: 'Chat com IA', icon: MessageSquare },
+  { id: 'history', label: 'Histórico', icon: History },
+];
+
+/** Abas da Calculadora e IA. O título da tela fica no PageHeader (CAL-01). */
+export function FiscalCalculatorSection({ userPlan = 'FREE' }: Props = {}) {
+  const [activeTab, setActiveTab] = useState<TabId>('simulator');
 
   return (
-    <section className="w-full max-w-4xl mx-auto text-foreground">
-      <div className="mb-6">
-        <h2 className="text-3xl font-bold text-foreground mb-2">
-          Calculadora Fiscal com IA
-        </h2>
-        <p className="text-muted-foreground">
-          Simule diferentes regimes tributários e receba recomendações personalizadas
-        </p>
-      </div>
-
-      <div className="bg-card text-card-foreground rounded-lg border border-border shadow-token overflow-hidden">
-        <div className="border-b border-border flex">
-          {tabs.map((tab) => (
+    <section className="w-full text-foreground" aria-label="Calculadora e IA">
+      <div className="overflow-hidden rounded-lg border border-border bg-card text-card-foreground">
+        <div className="flex flex-wrap border-b border-border" role="tablist" aria-label="Ferramentas da calculadora">
+          {TABS.map(({ id, label, icon: Icon }) => (
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`flex-1 py-4 px-4 font-medium text-center transition ${
-                activeTab === tab.id
-                  ? 'bg-primary text-primary-foreground border-b-4 border-primary-foreground/30'
-                  : 'bg-muted/40 text-muted-foreground hover:bg-muted/80'
-              }`}
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === id}
+              onClick={() => setActiveTab(id)}
+              className={cn(
+                'flex min-w-[50%] flex-1 items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-w-0',
+                activeTab === id
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
             >
-              <span className="mr-2">{tab.icon}</span>
-              {tab.label}
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {label}
             </button>
           ))}
         </div>
 
-        <div className="p-6 bg-card text-card-foreground">
-          {activeTab === 'simulator' && (
-            <CalculatorSimulator userPlan={userPlan} />
-          )}
-
-          {activeTab === 'fator-r' && (
-            <FatorRCalculator />
-          )}
-
-          {activeTab === 'chat' && (
-            <FiscalChat userPlan={userPlan} />
-          )}
-
-          {activeTab === 'history' && (
-            <SimulationHistory userPlan={userPlan} />
-          )}
-        </div>
-      </div>
-
-      <div className="mt-6 p-4 bg-info/10 dark:bg-info/10 rounded-lg border border-info/20 dark:border-info/20">
-        <div className="flex items-start">
-          <span className="text-2xl mr-3">💡</span>
-          <div className="text-sm text-info dark:text-info">
-            <strong>Dica:</strong> A Calculadora Fiscal usa IA para analisar seu regime tributário
-            e sugerir otimizações. Quanto mais detalhes você fornecer, melhor serão as recomendações.
-          </div>
+        <div className="p-4 md:p-6">
+          {activeTab === 'simulator' && <CalculatorSimulator userPlan={userPlan} />}
+          {activeTab === 'fator-r' && <FatorRCalculator />}
+          {activeTab === 'chat' && <FiscalChat userPlan={userPlan} />}
+          {activeTab === 'history' && <SimulationHistory userPlan={userPlan} />}
         </div>
       </div>
     </section>

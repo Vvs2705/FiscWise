@@ -13,8 +13,8 @@ import { Card, CardContent } from '@/components/ui/Card';
 import { ArrowLeft, Save } from 'lucide-react';
 import { useClients } from '@/lib/hooks/useOperations';
 import { toast } from 'sonner';
-import { formatCurrencyBRL, parseCurrencyBRL } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api';
+import { maskBRLInput, parseBRL } from '@/lib/format';
 
 type FormValues = {
   issuer_id: string;
@@ -91,9 +91,9 @@ export function InvoiceNewPage() {
 
   const onSubmit = async (data: FormValues) => {
     try {
-      const valServico = parseCurrencyBRL(data.valor_servico);
-      const valDeducoes = parseCurrencyBRL(data.valor_deducoes) || 0;
-      const valIss = data.valor_iss ? parseCurrencyBRL(data.valor_iss) : undefined;
+      const valServico = parseBRL(data.valor_servico);
+      const valDeducoes = parseBRL(data.valor_deducoes) || 0;
+      const valIss = data.valor_iss ? parseBRL(data.valor_iss) : undefined;
 
       const response = await createInvoice.mutateAsync({
         issuer_id: data.issuer_id,
@@ -200,7 +200,7 @@ export function InvoiceNewPage() {
                     placeholder="1.500,00"
                     {...register('valor_servico', {
                       onChange: (e) => {
-                        e.target.value = formatCurrencyBRL(e.target.value);
+                        e.target.value = maskBRLInput(e.target.value);
                       },
                     })}
                   />
@@ -213,7 +213,7 @@ export function InvoiceNewPage() {
                     placeholder="0,00"
                     {...register('valor_deducoes', {
                       onChange: (e) => {
-                        e.target.value = formatCurrencyBRL(e.target.value);
+                        e.target.value = maskBRLInput(e.target.value);
                       },
                     })}
                   />

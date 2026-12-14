@@ -13,7 +13,7 @@ test('/login: vitrine sem nota inventada e texto do 2FA por plano (LOG-01, LOG-0
   await expect(page.getByText('Exemplo ilustrativo', { exact: false })).toBeVisible()
   await expect(page.getByText('divergência', { exact: false })).toHaveCount(0)
   await expect(
-    page.getByText('Verificação em 2 etapas: opcional nos planos Intermediário e Premium, obrigatória no Enterprise.'),
+    page.getByText('Verificação em 2 etapas: opcional nos planos Essencial, Intermediário e Premium, obrigatória no Enterprise.'),
   ).toBeVisible()
 })
 

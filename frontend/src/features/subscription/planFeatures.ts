@@ -74,6 +74,7 @@ export function planLacksFeature(
 
 /** Texto aprovado de cada plano (mesmo da página inicial). O do banco é só reserva. */
 const PLAN_COPY: Record<string, string> = {
+  essencial: 'Para escritórios pequenos: calendário de obrigações, Foco do dia e cofre de certificados.',
   intermediario: 'Para escritórios em crescimento: portal do cliente, calendário de obrigações e IA fiscal.',
   premium: 'Sem limite de clientes, com dossiê em PDF e IA fiscal sem limite mensal.',
   enterprise: 'Para redes e grandes escritórios, com contrato personalizado.',

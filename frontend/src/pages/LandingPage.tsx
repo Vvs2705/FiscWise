@@ -174,7 +174,7 @@ const comingSoon = [
 const trust = [
   { icon: Server, title: 'Dados armazenados em servidores no Brasil' },
   { icon: Building2, title: 'Dados de cada escritório isolados' },
-  { icon: LockKeyhole, title: 'Verificação em 2 etapas: opcional nos planos Intermediário e Premium, obrigatória no Enterprise.' },
+  { icon: LockKeyhole, title: 'Verificação em 2 etapas: opcional nos planos Essencial, Intermediário e Premium, obrigatória no Enterprise.' },
 ];
 
 const faqs = [

@@ -493,7 +493,7 @@ export function RegisterPage() {
                   ))}
                 </div>
                 <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                  Antes do fim do teste, escolha o Intermediário ou o Premium para continuar. Sem
+                  Antes do fim do teste, escolha um dos planos para continuar. Sem
                   assinatura, a conta fica só para leitura: você consulta e exporta seus dados, mas
                   não cadastra nem edita.
                 </p>

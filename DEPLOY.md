@@ -201,7 +201,7 @@ openssl rand -hex 32 | tr -d '\n' | gcloud secrets create CRON_SECRET --data-fil
 
 Opcionais (crie quando for usar e liste em `CLOUD_RUN_EXTRA_SECRETS`, passo 6):
 `REDIS_URL` (só quando o serviço passar de uma instância; sem ele o rate limit da API inteira conta em memória do processo), `OPENAI_API_KEY`, `SENTRY_DSN`, `RESEND_API_KEY`, `WHATSAPP_WEBHOOK_SECRET`.
-`WHATSAPP_WEBHOOK_SECRET` é o segredo-mestre (crie um novo com `openssl rand -hex 32`): cada escritório configura no provedor o segredo próprio que aparece em `GET /api/v1/whatsapp/webhook-secret` (o mestre sozinho é recusado).
+`WHATSAPP_WEBHOOK_SECRET` (modo simulado, antes do WhatsApp oficial) é o segredo-mestre (crie um novo com `openssl rand -hex 32`): cada escritório configura no provedor o segredo próprio que aparece em `GET /api/v1/whatsapp/webhook-secret` (o mestre sozinho é recusado).
 Os três do Mercado Pago (`MERCADO_PAGO_ACCESS_TOKEN`, `MERCADO_PAGO_PUBLIC_KEY`,
 `MERCADO_PAGO_WEBHOOK_SECRET`) não precisam entrar na lista: ver passo 10.
 
@@ -549,6 +549,33 @@ assinatura for contrato manual, pagamento do Mercado Pago ligado a ela não é
 aplicado sozinho: fica em `billing_webhook_events.error_message` como "Para
 revisão manual". Toda chamada fica no log (`[ADMIN] plano do escritório ...`,
 com o IP).
+
+### 14. WhatsApp oficial da Meta (Lote N3)
+
+O código está pronto e desligado (`WHATSAPP_PROVIDER=simulado`); o módulo também segue fora do menu em produção (flag `feature_whatsapp`, GER-01). Rota escolhida (D-16): a V-STACK vira Tech Provider na Meta, sem provedor pago. Cada escritório conecta o próprio número pelo Embedded Signup e cadastra o próprio cartão no WhatsApp Manager; a Meta cobra as conversas direto dele.
+
+Passos do dono, nesta ordem:
+
+1. Verificar a empresa V-STACK no Business Manager da Meta.
+2. Criar o app (tipo Business) com o produto WhatsApp e pedir o acesso de Tech Provider.
+3. No app, criar a configuração do Embedded Signup (versão 4) e anotar o ID dela.
+4. Cadastrar o webhook do app: URL `<URL da API>/api/v1/whatsapp/webhooks/meta`, campo `messages`, e o token de verificação que você vai criar no passo 6.
+5. Pedir a revisão do app (permissões `whatsapp_business_management` e `whatsapp_business_messaging`) com os 2 vídeos: um mostrando a conexão do número e outro enviando um modelo e respondendo dentro da janela. Aprovar os modelos de mensagem que o escritório vai usar (fora da janela de 24 h só modelo aprovado sai).
+6. Segredos (Secret Manager, depois listar em `CLOUD_RUN_EXTRA_SECRETS`):
+   ```bash
+   printf '%s' 'SEGREDO_DO_APP' | gcloud secrets create META_APP_SECRET --data-file=-
+   openssl rand -hex 32 | tr -d '\n' | gcloud secrets create META_WEBHOOK_VERIFY_TOKEN --data-file=-
+   ```
+7. Variáveis comuns (não são segredo) em `cloudrun.env.yaml`: `WHATSAPP_PROVIDER: meta_cloud`, `META_APP_ID`, `META_EMBEDDED_SIGNUP_CONFIG_ID` e, se a Meta mudar, `WHATSAPP_GRAPH_API_VERSION` (padrão `v27.0`).
+8. Frontend: liberar na CSP de `frontend/public/_headers` o SDK e a janela da Meta (`script-src https://connect.facebook.net`, `frame-src https://www.facebook.com https://web.facebook.com` e `connect-src https://*.facebook.com`) e ligar o módulo (flag `feature_whatsapp`).
+
+Como funciona depois de ligado:
+
+- O webhook confere `X-Hub-Signature-256` (HMAC-SHA256 do corpo com `META_APP_SECRET`); sem o segredo ele recusa tudo (503). O escritório é achado pelo `phone_number_id` do número conectado. Isso substitui o segredo por escritório do SEG-04: com `meta_cloud` o endereço antigo `/whatsapp/webhooks/{tenant_id}` responde 410.
+- O token de cada escritório fica cifrado com `CERT_ENCRYPTION_KEY` (tabela `whatsapp_connections`) e nunca sai pela API.
+- Texto livre só até 24 h depois da última mensagem do cliente; fora disso a API responde 409 e a tela oferece o envio de modelo.
+- Mídia recebida e resposta do assistente vão para a fila `background_jobs` (`whatsapp.meta_midia`, `whatsapp.assistente`).
+- Assistente automático (WPP-03): desligado. Para ligar, `WHATSAPP_ASSISTENTE_ATIVO=true` (precisa de `OPENAI_API_KEY`). Ele só responde sobre o atendimento do escritório; pedido de uso geral recebe uma resposta fixa, sem IA.
 
 ## Quando houver clientes
 

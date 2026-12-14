@@ -1,8 +1,9 @@
 """SQLAlchemy models for the WhatsApp integration.
 
 Tables:
-  whatsapp_inboxes   — chat threads grouped by remote phone number (linked to clients)
-  whatsapp_messages  — individual messages within a thread (inbound / outbound)
+  whatsapp_inboxes     — chat threads grouped by remote phone number (linked to clients)
+  whatsapp_messages    — individual messages within a thread (inbound / outbound)
+  whatsapp_connections — número oficial do escritório na Meta (Embedded Signup, WPP-02)
 """
 
 import uuid
@@ -10,7 +11,7 @@ from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import (
-    DateTime, ForeignKey, String, Text,
+    DateTime, ForeignKey, String, Text, UniqueConstraint,
     UUID as SQLUUID,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -72,6 +73,11 @@ class WhatsAppInbox(Base, TenantBase):
         default="active",
         index=True,
         comment="status: active | archived",
+    )
+    last_inbound_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Última mensagem DO CLIENTE: abre a janela de 24 h da Meta (WPP-01)",
     )
 
     # Relationships
@@ -154,3 +160,46 @@ class WhatsAppMessage(Base, TenantBase):
 
     # Relationships
     inbox = relationship("WhatsAppInbox", back_populates="messages")
+
+
+# Estados da conexão com a Meta.
+CONEXAO_CONECTADA = "connected"
+CONEXAO_DESCONECTADA = "disconnected"
+CONEXAO_ERRO = "error"
+
+
+class WhatsAppConnection(Base, TenantBase):
+    """Número de WhatsApp oficial de UM escritório, conectado pelo Embedded
+    Signup da Meta (WPP-02). Cada escritório conecta o próprio número e paga
+    as conversas direto à Meta, com o próprio cartão.
+
+    O token de negócio devolvido pela Meta fica cifrado (AES-256-GCM, mesma
+    chave do cofre A1, contexto "whatsapp-token:<tenant_id>") e nunca sai pela
+    API. O phone_number_id é único no sistema: é por ele que o webhook da Meta
+    descobre o escritório.
+    """
+
+    __tablename__ = "whatsapp_connections"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", name="uq_whatsapp_connections_tenant"),
+        UniqueConstraint("phone_number_id", name="uq_whatsapp_connections_phone_number_id"),
+    )
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        SQLUUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    waba_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    phone_number_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    business_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    display_phone_number: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    verified_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    access_token_cifrado: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default=CONEXAO_CONECTADA)
+    connected_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        SQLUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    connected_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)

@@ -27,7 +27,7 @@ from app.models.portal import PortalMagicToken
 from app.models.team import TeamInvite
 from app.models.notification import NotificationTemplate, NotificationMessage
 from app.models.billing import TenantSubscription, BillingWebhookEvent, RetentionOffer
-from app.models.whatsapp import WhatsAppInbox, WhatsAppMessage
+from app.models.whatsapp import WhatsAppConnection, WhatsAppInbox, WhatsAppMessage
 from app.models.fiscal_monitor import FiscalMonitorSummary, FiscalNFe
 from app.models.rag_fiscal import RagDocument
 from app.models.ajustes_fiscais import FiscalAdjustmentRequest, FiscalCalendarAdjustment
@@ -67,6 +67,7 @@ __all__ = [
     "TenantSubscription",
     "BillingWebhookEvent",
     "RetentionOffer",
+    "WhatsAppConnection",
     "WhatsAppInbox",
     "WhatsAppMessage",
     "FiscalMonitorSummary",

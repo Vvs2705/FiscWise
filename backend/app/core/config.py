@@ -219,6 +219,24 @@ class Settings(BaseSettings):
     # produção/staging o webhook é rejeitado.
     WHATSAPP_WEBHOOK_SECRET: str = ""
 
+    # WhatsApp oficial da Meta (Lote N3, WPP-01/02). "simulado" (padrão): nada
+    # sai do sistema, como antes. "meta_cloud": envia e recebe pela Cloud API
+    # da Meta, com o número que cada escritório conecta pelo Embedded Signup.
+    # Só ligar depois da verificação da empresa, do acesso de Tech Provider e
+    # da revisão do app na Meta (DEPLOY.md, seção do WhatsApp).
+    WHATSAPP_PROVIDER: str = "simulado"
+    WHATSAPP_GRAPH_API_VERSION: str = "v27.0"
+    # Dados do app da V-STACK na Meta. O ID do app e o ID da configuração do
+    # Embedded Signup são públicos (vão para o navegador); o segredo do app e o
+    # token de verificação do webhook são segredos (Secret Manager).
+    META_APP_ID: str = ""
+    META_APP_SECRET: str = ""
+    META_EMBEDDED_SIGNUP_CONFIG_ID: str = ""
+    META_WEBHOOK_VERIFY_TOKEN: str = ""
+    # WPP-03: resposta automática pelo assistente, só sobre o atendimento
+    # contábil do escritório. Desligada até o dono decidir ligar.
+    WHATSAPP_ASSISTENTE_ATIVO: bool = False
+
     # Jobs agendados de negócio (cobrança, obrigações, lembretes) rodam só onde
     # RUN_SCHEDULER=true. Só vale em SCHEDULER_MODE=internal: com 2+ máquinas, deixe
     # true em UMA só, senão tudo roda em dobro (no modo external quem dispara é o tick).

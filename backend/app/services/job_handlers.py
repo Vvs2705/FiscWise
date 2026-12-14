@@ -6,6 +6,8 @@ Kinds registrados aqui:
                     chave  "document.parse:<document_id>"
 - `invoice.emit`    payload {"invoice_id", "tenant_id"}
                     chave  "invoice.emit:<invoice_id>"
+- `whatsapp.meta_midia`  payload {"document_id", "media_id"}; chave "whatsapp.meta_midia:<wamid>"
+- `whatsapp.assistente`  payload {"inbox_id", "message_id"}; chave "whatsapp.assistente:<wamid>"
 """
 
 from __future__ import annotations
@@ -226,3 +228,39 @@ async def drain_queued_invoices(db: AsyncSession) -> int:
     if total:
         logger.info("varredor de notas: %s nota(s) em queued na fila", total)
     return total
+
+
+# ── WhatsApp oficial da Meta (Lote N3) ──────────────────────────────────────
+# whatsapp.meta_midia   payload {"document_id", "media_id"}   chave "whatsapp.meta_midia:<wamid>"
+# whatsapp.assistente   payload {"inbox_id", "message_id"}    chave "whatsapp.assistente:<wamid>"
+
+@job_handler("whatsapp.meta_midia")
+async def handle_whatsapp_meta_midia(ctx: JobContext) -> Dict[str, Any]:
+    from app.services.whatsapp_service import ingest_whatsapp_media
+
+    if ctx.tenant_id is None:
+        raise PermanentJobError("whatsapp.meta_midia exige tenant_id")
+    await ingest_whatsapp_media(
+        document_id=uuid.UUID(str(ctx.payload["document_id"])),
+        media_url=None,
+        tenant_id=ctx.tenant_id,
+        meta_media_id=str(ctx.payload["media_id"]),
+    )
+    return {"document_id": str(ctx.payload["document_id"])}
+
+
+@job_handler("whatsapp.assistente")
+async def handle_whatsapp_assistente(ctx: JobContext) -> Dict[str, Any]:
+    from app.core.deps import _set_current_tenant_context
+    from app.services.whatsapp_service import responder_pelo_assistente
+
+    if ctx.tenant_id is None:
+        raise PermanentJobError("whatsapp.assistente exige tenant_id")
+    await _set_current_tenant_context(ctx.db, ctx.tenant_id)
+    enviada = await responder_pelo_assistente(
+        ctx.db,
+        ctx.tenant_id,
+        uuid.UUID(str(ctx.payload["inbox_id"])),
+        uuid.UUID(str(ctx.payload["message_id"])),
+    )
+    return {"respondeu": enviada is not None}

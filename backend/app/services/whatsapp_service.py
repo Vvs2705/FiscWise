@@ -8,7 +8,7 @@ import hashlib
 import hmac
 import uuid
 import logging
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from typing import Optional, Dict, Any, List
 
 from fastapi import BackgroundTasks
@@ -117,10 +117,18 @@ async def send_whatsapp_message(
         db.add(inbox)
         await db.flush()
 
-    # 3. Não há provedor de WhatsApp configurado (Evolution API / Z-API / Cloud
-    # API). Nunca marcar como "sent": em dev/test fica "simulated"; em
-    # produção/staging fica "failed" com error_message="provider_not_configured".
-    # O corpo da mensagem não é logado (PII).
+    # 3. WhatsApp oficial (WPP-01): com WHATSAPP_PROVIDER=meta_cloud e o número
+    # do escritório conectado, o envio vai pela Cloud API da Meta.
+    from app.services import whatsapp_meta
+
+    if whatsapp_meta.provider_ativo():
+        return await _enviar_pela_meta(
+            db, tenant_id, inbox, body=body, media_url=media_url, message_type=message_type
+        )
+
+    # Sem provedor (modo "simulado"). Nunca marcar como "sent": em dev/test
+    # fica "simulated"; em produção/staging fica "failed" com
+    # error_message="provider_not_configured". O corpo não é logado (PII).
     production = is_production_like()
     logger.info(
         "WhatsApp outbound não enviado (sem provedor): tenant=%s inbox=%s status=%s",
@@ -221,6 +229,7 @@ async def process_incoming_webhook(
 
     # 3. Update inbox preview & unread count
     inbox.last_message_at = func.now()
+    inbox.last_inbound_at = func.now()
     inbox.last_message_preview = body if body else "Arquivo recebido"
     inbox.unread_count += 1
 
@@ -509,8 +518,16 @@ def detect_media_type(data: bytes, name: str, declared: str = "") -> tuple[str, 
     return "text/plain", ".txt"
 
 
-async def ingest_whatsapp_media(document_id: uuid.UUID, media_url: str, tenant_id: uuid.UUID) -> None:
-    """Background: baixa a mídia, sobe para documents/<tenant>/..., agenda o parser."""
+async def ingest_whatsapp_media(
+    document_id: uuid.UUID,
+    media_url: Optional[str],
+    tenant_id: uuid.UUID,
+    meta_media_id: Optional[str] = None,
+) -> None:
+    """Background: baixa a mídia, sobe para documents/<tenant>/..., agenda o parser.
+
+    Com `meta_media_id` (WhatsApp oficial) a mídia vem da Graph API com o
+    token do escritório; sem ele, da URL do provedor (anti-SSRF)."""
     import tempfile
     from pathlib import Path
 
@@ -547,7 +564,10 @@ async def ingest_whatsapp_media(document_id: uuid.UUID, media_url: str, tenant_i
         return
 
     try:
-        data, declared = await download_media(media_url)
+        if meta_media_id:
+            data, declared = await _baixar_midia_meta(tenant_id, meta_media_id)
+        else:
+            data, declared = await download_media(media_url)
         detected = detect_media_type(data, name, declared)
         if detected is None:
             raise MediaRejected("mídia recusada: tipo de arquivo não permitido")
@@ -573,3 +593,366 @@ async def ingest_whatsapp_media(document_id: uuid.UUID, media_url: str, tenant_i
     from app.api.v1.endpoints.operations import _parse_document_background
 
     await _parse_document_background(document_id, tmp_path, name, tenant_id)
+
+
+# ---------------------------------------------------------------------------
+# WhatsApp oficial da Meta (Lote N3: WPP-01, WPP-02 e WPP-03)
+# ---------------------------------------------------------------------------
+
+WHATSAPP_META_MIDIA = "whatsapp.meta_midia"
+WHATSAPP_ASSISTENTE = "whatsapp.assistente"
+
+
+class ForaDaJanela(Exception):
+    """Texto livre fora da janela de 24 h: a Meta só aceita modelo aprovado."""
+
+
+class WhatsAppNaoConectado(Exception):
+    """O escritório ainda não conectou o número oficial (Embedded Signup)."""
+
+
+def contexto_token(tenant_id: uuid.UUID | str) -> str:
+    """Dados associados da cifra do token: um token copiado para outro
+    escritório não decifra."""
+    return f"whatsapp-token:{tenant_id}"
+
+
+async def conexao_do_escritorio(db: AsyncSession, tenant_id: uuid.UUID, *, so_ativa: bool = True):
+    from app.models.whatsapp import CONEXAO_CONECTADA, WhatsAppConnection
+
+    stmt = select(WhatsAppConnection).where(WhatsAppConnection.tenant_id == tenant_id)
+    if so_ativa:
+        stmt = stmt.where(WhatsAppConnection.status == CONEXAO_CONECTADA)
+    return (await db.execute(stmt)).scalar_one_or_none()
+
+
+def token_da_conexao(conexao) -> Optional[str]:
+    from app.core import campo_cifrado
+
+    return campo_cifrado.decifrar(conexao.access_token_cifrado, contexto=contexto_token(conexao.tenant_id))
+
+
+def _destinatario(phone: str) -> str:
+    """A Cloud API recebe o número só com dígitos, com DDI."""
+    return _normalize_phone(phone)
+
+
+async def _registrar_saida(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    inbox: WhatsAppInbox,
+    *,
+    body: Optional[str],
+    message_type: str,
+    media_url: Optional[str],
+    status: str,
+    external_id: Optional[str],
+    erro: Optional[str],
+    remetente: str = "Escritório",
+) -> WhatsAppMessage:
+    message = WhatsAppMessage(
+        id=uuid.uuid4(),
+        tenant_id=tenant_id,
+        inbox_id=inbox.id,
+        direction="outbound",
+        sender_name=remetente,
+        sender_phone=None,
+        message_type=message_type,
+        body=body,
+        media_url=media_url,
+        external_message_id=external_id,
+        status=status,
+        error_message=erro,
+    )
+    db.add(message)
+    inbox.last_message_at = func.now()
+    inbox.last_message_preview = body if body else "Arquivo enviado"
+    await db.commit()
+    await db.refresh(message)
+    return message
+
+
+async def _enviar_pela_meta(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    inbox: WhatsAppInbox,
+    *,
+    body: str,
+    media_url: Optional[str],
+    message_type: str,
+    remetente: str = "Escritório",
+) -> WhatsAppMessage:
+    from app.services import whatsapp_meta
+
+    conexao = await conexao_do_escritorio(db, tenant_id)
+    if conexao is None:
+        raise WhatsAppNaoConectado()
+    if not whatsapp_meta.janela_aberta(inbox.last_inbound_at):
+        raise ForaDaJanela()
+    texto = body or ""
+    if media_url:
+        # A Cloud API manda arquivo por id ou link; o link do anexo segue no texto.
+        texto = f"{texto}\n{media_url}".strip()
+    try:
+        token = token_da_conexao(conexao)
+        external_id = await whatsapp_meta.enviar_texto(
+            conexao.phone_number_id, token or "", _destinatario(inbox.phone_number), texto
+        )
+    except whatsapp_meta.MetaErro as exc:
+        logger.info("whatsapp_meta_envio_falhou conversa=%s codigo=%s", inbox.id, exc.codigo)
+        return await _registrar_saida(
+            db, tenant_id, inbox, body=body, message_type=message_type, media_url=media_url,
+            status="failed", external_id=None, erro=exc.mensagem, remetente=remetente,
+        )
+    return await _registrar_saida(
+        db, tenant_id, inbox, body=body, message_type=message_type, media_url=media_url,
+        status="sent", external_id=external_id, erro=None, remetente=remetente,
+    )
+
+
+async def send_template_message(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    inbox: WhatsAppInbox,
+    nome: str,
+    idioma: str = "pt_BR",
+    parametros: Optional[List[str]] = None,
+) -> WhatsAppMessage:
+    """Envia um modelo aprovado pela Meta (vale fora da janela de 24 h)."""
+    from app.services import whatsapp_meta
+
+    conexao = await conexao_do_escritorio(db, tenant_id)
+    if conexao is None or not whatsapp_meta.provider_ativo():
+        raise WhatsAppNaoConectado()
+    resumo = f"[Modelo {nome}]" + (f" {' | '.join(parametros)}" if parametros else "")
+    try:
+        external_id = await whatsapp_meta.enviar_modelo(
+            conexao.phone_number_id, token_da_conexao(conexao) or "",
+            _destinatario(inbox.phone_number), nome, idioma, parametros,
+        )
+    except whatsapp_meta.MetaErro as exc:
+        logger.info("whatsapp_meta_modelo_falhou conversa=%s codigo=%s", inbox.id, exc.codigo)
+        return await _registrar_saida(
+            db, tenant_id, inbox, body=resumo, message_type="template", media_url=None,
+            status="failed", external_id=None, erro=exc.mensagem,
+        )
+    return await _registrar_saida(
+        db, tenant_id, inbox, body=resumo, message_type="template", media_url=None,
+        status="sent", external_id=external_id, erro=None,
+    )
+
+
+async def _baixar_midia_meta(tenant_id: uuid.UUID, media_id: str) -> tuple[bytes, str]:
+    from app.core.deps import _set_current_tenant_context, get_sessionmaker
+    from app.services import whatsapp_meta
+
+    async with get_sessionmaker()() as db:
+        await _set_current_tenant_context(db, tenant_id)
+        conexao = await conexao_do_escritorio(db, tenant_id)
+        token = token_da_conexao(conexao) if conexao else None
+    if not token:
+        raise MediaRejected("mídia recusada: WhatsApp do escritório desconectado")
+    try:
+        return await whatsapp_meta.baixar_midia(media_id, token)
+    except whatsapp_meta.MetaErro as exc:
+        raise MediaRejected(f"mídia recusada: {exc.mensagem}")
+
+
+_STATUS_ORDEM = {"simulated": 0, "failed": 0, "sent": 1, "delivered": 2, "read": 3}
+
+
+async def process_meta_webhook(db: AsyncSession, payload: Dict[str, Any]) -> Dict[str, int]:
+    """Grava mensagens e status vindos do webhook oficial (assinatura já conferida).
+
+    O escritório é achado pelo phone_number_id do número conectado. Mensagem
+    repetida (a Meta reenvia quando não recebe 200 a tempo) é ignorada pelo id.
+    Mídia e resposta do assistente vão para a fila de jobs: o webhook responde
+    rápido e nada depende de BackgroundTasks (que não roda no Cloud Run).
+    """
+    from app.core.deps import _set_current_tenant_context
+    from app.models.whatsapp import CONEXAO_CONECTADA, WhatsAppConnection
+    from app.services import job_queue, whatsapp_meta
+
+    eventos = whatsapp_meta.ler_eventos(payload)
+    contagem = {"mensagens": 0, "status": 0, "ignoradas": 0}
+    conexoes: dict[str, Any] = {}
+    enfileirou = False
+
+    async def _conexao(pnid: str):
+        if pnid not in conexoes:
+            res = await db.execute(
+                select(WhatsAppConnection).where(
+                    (WhatsAppConnection.phone_number_id == pnid)
+                    & (WhatsAppConnection.status == CONEXAO_CONECTADA)
+                )
+            )
+            conexoes[pnid] = res.scalar_one_or_none()
+        return conexoes[pnid]
+
+    for m in eventos.mensagens:
+        conexao = await _conexao(m.phone_number_id)
+        if conexao is None:
+            contagem["ignoradas"] += 1
+            continue
+        tenant_id = conexao.tenant_id
+        await _set_current_tenant_context(db, tenant_id)
+        repetida = await db.execute(
+            select(WhatsAppMessage.id).where(
+                (WhatsAppMessage.tenant_id == tenant_id)
+                & (WhatsAppMessage.external_message_id == m.id_externo)
+            )
+        )
+        if repetida.first() is not None:
+            contagem["ignoradas"] += 1
+            continue
+
+        telefone = f"+{m.de}"
+        res = await db.execute(
+            select(WhatsAppInbox).where(
+                (WhatsAppInbox.tenant_id == tenant_id) & (WhatsAppInbox.phone_number == telefone)
+            )
+        )
+        inbox = res.scalar_one_or_none()
+        if inbox is None:
+            client = await _find_client_by_phone(db, tenant_id, telefone)
+            inbox = WhatsAppInbox(
+                id=uuid.uuid4(),
+                tenant_id=tenant_id,
+                client_id=client.id if client else None,
+                phone_number=telefone,
+                customer_name=(client.name if client else None) or m.nome or f"Contato +{m.de}",
+                unread_count=0,
+                status="active",
+            )
+            db.add(inbox)
+            await db.flush()
+        elif not inbox.client_id:
+            client = await _find_client_by_phone(db, tenant_id, telefone)
+            if client:
+                inbox.client_id = client.id
+                inbox.customer_name = client.name
+
+        corpo = m.texto or (m.nome_arquivo if m.media_id else None)
+        message = WhatsAppMessage(
+            id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            inbox_id=inbox.id,
+            direction="inbound",
+            sender_name=m.nome,
+            sender_phone=telefone,
+            message_type=m.tipo,
+            body=corpo,
+            media_url=None,
+            external_message_id=m.id_externo,
+            status="delivered",
+        )
+        db.add(message)
+        agora = datetime.now(timezone.utc)
+        inbox.last_message_at = agora
+        inbox.last_inbound_at = agora
+        inbox.last_message_preview = corpo or "Arquivo recebido"
+        inbox.unread_count = (inbox.unread_count or 0) + 1
+
+        if (
+            m.media_id
+            and m.tipo in ("document", "image")
+            and inbox.client_id
+            and await _document_limit_ok(db, tenant_id, inbox.client_id)
+        ):
+            from app.core import storage as _storage
+
+            nome_doc = m.nome_arquivo or m.texto or f"Doc WhatsApp - {agora.strftime('%Y%m%d_%H%M%S')}"
+            pode = _storage._storage_configured()
+            document = ClientDocument(
+                id=uuid.uuid4(),
+                tenant_id=tenant_id,
+                client_id=inbox.client_id,
+                name=nome_doc[:255],
+                document_type="other",
+                status="available",
+                file_url=f"whatsapp-meta:{m.media_id}",
+                parse_status="processing" if pode else "skipped",
+                parse_error=None if pode else MEDIA_SKIP_NO_STORAGE,
+            )
+            db.add(document)
+            await db.flush()
+            if pode:
+                await job_queue.enqueue(
+                    db,
+                    WHATSAPP_META_MIDIA,
+                    {"document_id": str(document.id), "media_id": m.media_id},
+                    tenant_id,
+                    idempotency_key=f"{WHATSAPP_META_MIDIA}:{m.id_externo}",
+                )
+                enfileirou = True
+
+        if m.tipo == "text" and m.texto:
+            from app.services import whatsapp_assistente
+
+            if whatsapp_assistente.ativo():
+                await job_queue.enqueue(
+                    db,
+                    WHATSAPP_ASSISTENTE,
+                    {"inbox_id": str(inbox.id), "message_id": str(message.id)},
+                    tenant_id,
+                    idempotency_key=f"{WHATSAPP_ASSISTENTE}:{m.id_externo}",
+                    max_attempts=1,
+                )
+                enfileirou = True
+
+        await db.commit()
+        contagem["mensagens"] += 1
+
+    for st in eventos.status:
+        conexao = await _conexao(st.phone_number_id)
+        if conexao is None:
+            continue
+        await _set_current_tenant_context(db, conexao.tenant_id)
+        res = await db.execute(
+            select(WhatsAppMessage).where(
+                (WhatsAppMessage.tenant_id == conexao.tenant_id)
+                & (WhatsAppMessage.external_message_id == st.id_externo)
+            )
+        )
+        msg = res.scalar_one_or_none()
+        if msg is None:
+            continue
+        if st.status == "failed":
+            msg.status = "failed"
+            msg.error_message = st.erro
+        elif _STATUS_ORDEM.get(st.status, -1) > _STATUS_ORDEM.get(msg.status, -1):
+            # Status chegam fora de ordem: "read" nunca volta para "delivered".
+            msg.status = st.status
+        await db.commit()
+        contagem["status"] += 1
+
+    if enfileirou:
+        job_queue.kick()
+    return contagem
+
+
+async def responder_pelo_assistente(db: AsyncSession, tenant_id: uuid.UUID, inbox_id: uuid.UUID, message_id: uuid.UUID) -> Optional[WhatsAppMessage]:
+    """Job: resposta automática do assistente (WPP-03), só dentro do escopo do
+    atendimento contábil e só dentro da janela de 24 h."""
+    from app.services import whatsapp_assistente, whatsapp_meta
+
+    if not (whatsapp_assistente.ativo() and whatsapp_meta.provider_ativo()):
+        return None
+    inbox = (await db.execute(
+        select(WhatsAppInbox).where((WhatsAppInbox.id == inbox_id) & (WhatsAppInbox.tenant_id == tenant_id))
+    )).scalar_one_or_none()
+    pergunta = (await db.execute(
+        select(WhatsAppMessage).where((WhatsAppMessage.id == message_id) & (WhatsAppMessage.tenant_id == tenant_id))
+    )).scalar_one_or_none()
+    if inbox is None or pergunta is None or not pergunta.body:
+        return None
+    resposta = await whatsapp_assistente.responder(pergunta.body, cliente_vinculado=bool(inbox.client_id))
+    if not resposta:
+        return None
+    try:
+        return await _enviar_pela_meta(
+            db, tenant_id, inbox, body=resposta, media_url=None, message_type="text",
+            remetente="Assistente do escritório",
+        )
+    except (ForaDaJanela, WhatsAppNaoConectado):
+        return None

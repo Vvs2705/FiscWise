@@ -126,6 +126,18 @@ async def _recursos_de_b(http_b, client_b, test_db, tenant_b_id) -> dict[str, st
     test_db.add(membro_b)
     await test_db.commit()
     ids["team_member_id"] = str(membro_b.id)
+
+    # Conversa de WhatsApp de B (Lote N3), gravada direto: no modo oficial ela
+    # só nasce pelo webhook assinado da Meta.
+    from app.models.whatsapp import WhatsAppInbox
+
+    inbox_b = WhatsAppInbox(
+        id=uuid.uuid4(), tenant_id=tenant_b_id, phone_number="+5511900000002",
+        customer_name="Contato de B", unread_count=0, status="active",
+    )
+    test_db.add(inbox_b)
+    await test_db.commit()
+    ids["wa_inbox_id"] = str(inbox_b.id)
     return ids
 
 
@@ -144,6 +156,7 @@ LEITURAS = [
     "/api/v1/invoices/{invoice_id}/events",
     "/api/v1/certificados/emissao/{issuer_id}",
     "/api/v1/fiscal-monitor/status/{client_id}",
+    "/api/v1/whatsapp/inboxes/{wa_inbox_id}/messages",
 ]
 
 # Rotas que alteram ou acionam: A não pode receber 2xx.
@@ -182,6 +195,9 @@ ESCRITAS = [
     ("POST", "/api/v1/equipe/convites/{team_invite_id}/reenviar", None),
     ("DELETE", "/api/v1/equipe/convites/{team_invite_id}", None),
     ("DELETE", "/api/v1/equipe/membros/{team_member_id}", None),
+    ("POST", "/api/v1/whatsapp/inboxes/{wa_inbox_id}/send", {"body": "Invadido por A"}),
+    ("POST", "/api/v1/whatsapp/inboxes/{wa_inbox_id}/send-template", {"nome": "lembrete_guia"}),
+    ("POST", "/api/v1/whatsapp/inboxes/{wa_inbox_id}/link", {"client_id": None}),
 ]
 
 

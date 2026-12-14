@@ -227,9 +227,17 @@ export function FiscalMailboxPage() {
                         {msg.status === 'unread' && (
                           <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
                         )}
-                        <span className={cn('font-medium', msg.status === 'unread' ? 'text-foreground' : 'text-muted-foreground')}>
+                        {/* A11Y-03: o assunto é o botão; o clique na linha é só atalho do mouse. */}
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); openMessage(msg); }}
+                          className={cn(
+                            'rounded-sm text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            msg.status === 'unread' ? 'text-foreground' : 'text-muted-foreground',
+                          )}
+                        >
                           {msg.subject}
-                        </span>
+                        </button>
                       </div>
                     </td>
                     <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{msg.clientName}</td>

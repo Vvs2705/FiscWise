@@ -1,6 +1,7 @@
 import { HTMLAttributes, forwardRef } from 'react';
 import { LucideIcon, ArrowUpRight, ArrowDownRight, FileText, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { clicavelPorTeclado } from '@/lib/a11y';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   /** Card clicável: borda e sombra média no hover, foco visível. */
@@ -11,6 +12,9 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ className, interactive = false, ...props }, ref) => (
     <div
       ref={ref}
+      {...(interactive && props.onClick && !props.role
+        ? clicavelPorTeclado((e) => e.currentTarget.click())
+        : {})}
       className={cn(
         'rounded-lg border border-border bg-card text-card-foreground',
         interactive &&

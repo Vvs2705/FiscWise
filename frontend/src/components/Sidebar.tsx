@@ -81,7 +81,7 @@ export function Sidebar() {
       {/* Logo */}
       <Link
         to="/painel"
-        aria-label="Ir para o painel"
+        aria-label="FiscWise, ir para o painel"
         className="flex h-14 shrink-0 items-center justify-center border-b border-sidebar-border px-3 transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary md:justify-start md:px-4"
       >
         <div className="hidden md:block">
@@ -116,7 +116,6 @@ export function Sidebar() {
               <Link
                 key={item.href}
                 to={item.href}
-                aria-label={item.name}
                 data-tour={`nav-${item.href}`}
                 aria-current={active ? 'page' : undefined}
                 title={lockedByPlan ? `${item.name} (fora do seu plano)` : item.name}
@@ -136,7 +135,8 @@ export function Sidebar() {
                     active ? 'text-sidebar-active-fg' : 'text-sidebar-muted group-hover:text-sidebar-foreground',
                   )}
                 />
-                <span className="hidden flex-1 truncate md:inline">{item.name}</span>
+                {/* Nome acessível = texto visível (WCAG 2.5.3): no menu de ícones o nome fica só para leitor de tela. */}
+                <span className="sr-only md:not-sr-only md:flex-1 md:truncate">{item.name}</span>
 
                 {/* Badge */}
                 {badge && (
@@ -152,7 +152,7 @@ export function Sidebar() {
                 )}
 
                 {/* Tooltip mobile */}
-                <span className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block md:hidden">
+                <span aria-hidden="true" className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block md:hidden">
                   {item.name}
                   {badge && (
                     <span className={cn('ml-1.5 rounded-full px-1 text-xs tabular-nums', BADGE_CLASSES[badgeVariant ?? 'primary'])}>

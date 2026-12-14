@@ -245,7 +245,7 @@ function FileDropZone({ file, onChange, uploading }: FileDropZoneProps) {
   if (file) {
     return (
       <div className="flex items-center gap-3 rounded-lg border border-dashed border-primary/40 bg-primary/5 px-4 py-3">
-        <FileText className="h-5 w-5 shrink-0 text-primary animate-pulse" />
+        <FileText className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
           <p className="text-xs text-muted-foreground">
@@ -845,7 +845,7 @@ export function DocumentsPage() {
                       <TableCell className="text-muted-foreground text-xs">{doc.document_type}</TableCell>
                       <TableCell className="text-xs">{dateBR(doc.issued_at)}</TableCell>
                       <TableCell className="text-xs">
-                        <span className={doc.status === 'expired' ? 'font-semibold text-destructive animate-pulse' : ''}>
+                        <span className={doc.status === 'expired' ? 'font-semibold text-destructive' : ''}>
                           {dateBR(doc.expires_at)}
                         </span>
                       </TableCell>

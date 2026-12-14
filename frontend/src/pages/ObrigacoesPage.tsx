@@ -880,7 +880,7 @@ export function ObrigacoesPage() {
                         {rule ? JURISDICTION_LABEL[rule.jurisdiction] : 'Manual'}
                       </TableCell>
                       <TableCell className="text-xs font-medium">
-                        <span className={inst.status === 'overdue' ? 'text-destructive font-semibold animate-pulse' : ''}>
+                        <span className={inst.status === 'overdue' ? 'text-destructive font-semibold' : ''}>
                           {dateBR(inst.due_date)}
                         </span>
                       </TableCell>

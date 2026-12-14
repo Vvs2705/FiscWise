@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Send, Bot, User, Lock, AlertCircle } from 'lucide-react';
+import { Send, Bot, User, Lock, AlertCircle, Loader2 } from 'lucide-react';
 import { CalculatorPlan, ChatMessage } from '../lib/types/calculator';
 import { calculatorAPI, normalizeCalculatorPlan } from '../lib/fiscwise-calculator-api';
 import { useOnlineOnly } from '@/lib/offline/hooks';
@@ -254,15 +254,10 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
               <Bot className="h-3.5 w-3.5 text-muted-foreground" />
             </div>
             <div className="rounded-lg rounded-tl-none bg-muted border border-border px-4 py-2.5">
-              <div className="flex gap-1">
-                {[0, 1, 2].map((i) => (
-                  <span
-                    key={i}
-                    className="h-2 w-2 rounded-full bg-muted-foreground/50 animate-bounce"
-                    style={{ animationDelay: `${i * 150}ms` }}
-                  />
-                ))}
-              </div>
+              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                Escrevendo a resposta...
+              </p>
             </div>
           </div>
         )}

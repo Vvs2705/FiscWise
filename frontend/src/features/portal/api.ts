@@ -49,8 +49,14 @@ export interface PortalPreviewPendency {
   status: string;
 }
 
+/** Escritório contábil dono do portal (PRT-01). */
+export interface PortalOffice {
+  name: string;
+}
+
 export interface PortalPreview {
   client: { id: string; name: string; document: string | null };
+  office: PortalOffice | null;
   closing: PortalPreviewClosing | null;
   documents: PortalPreviewDocument[];
   guides: PortalPreviewGuide[];
@@ -59,6 +65,7 @@ export interface PortalPreview {
 
 export interface ApiPortalPreview {
   client: { id: string; name: string; document: string | null };
+  office?: PortalOffice | null;
   closing: PortalPreviewClosing | null;
   documents: {
     id: string;
@@ -78,6 +85,7 @@ export interface ApiPortalPreview {
 export function mapPortalPreview(data: ApiPortalPreview): PortalPreview {
   return {
     client: data.client,
+    office: data.office ?? null,
     closing: data.closing,
     documents: data.documents.map(d => ({
       id: d.id,

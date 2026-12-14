@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
 import { useEffect } from 'react';
 import { api } from '@/lib/api';
 import { usePermission, type UserRole } from '@/lib/hooks/usePermission';
-import { areaRedirect, type AppArea } from '@/features/portal/access';
+import { OFFICE_LOGIN, areaRedirect, type AppArea } from '@/features/portal/access';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -24,6 +24,7 @@ export function ProtectedRoute({
 }: ProtectedRouteProps) {
   const { isAuthenticated, checkAuth, user, updateUser } = useAuthStore();
   const { hasAnyRole, hasRole } = usePermission();
+  const location = useLocation();
 
   useEffect(() => {
     checkAuth();
@@ -43,6 +44,12 @@ export function ProtectedRoute({
 
   const redirect = areaRedirect(area, isAuthenticated, user?.role);
   if (redirect) {
+    // LOG-04: sem sessão, o login guarda a página pedida e volta para ela.
+    if (redirect === OFFICE_LOGIN) {
+      const pedida = `${location.pathname}${location.search}`;
+      const destino = pedida && pedida !== '/' ? `${OFFICE_LOGIN}?next=${encodeURIComponent(pedida)}` : OFFICE_LOGIN;
+      return <Navigate to={destino} replace />;
+    }
     return <Navigate to={redirect} replace />;
   }
 

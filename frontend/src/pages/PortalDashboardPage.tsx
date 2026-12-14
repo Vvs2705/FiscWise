@@ -1,12 +1,14 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
 import {
   Globe, FileText, CheckCircle2, Clock,
-  AlertTriangle, Coins, Bell, Loader2, LogOut, Upload, Download,
+  AlertTriangle, Coins, Bell, Loader2, LogOut, Upload, Download, Inbox,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { MetricCard } from '@/components/ui/OperationalStates';
+import { EmptyState, ErrorState, MetricCard } from '@/components/ui/OperationalStates';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
+import { formatarDocumento } from '@/lib/auth';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -37,6 +39,14 @@ function competenceLabel(competence: string | null | undefined): string {
   if (!competence || competence.length < 7) return '—';
   const month = Number(competence.slice(5, 7));
   return `${MONTH_LABELS[month - 1] ?? competence}/${competence.slice(0, 4)}`;
+}
+
+/** Abas acessíveis: setas, Home e End movem o foco e a seleção (PRT-02). */
+function tabId(key: PortalTab) {
+  return `portal-tab-${key}`;
+}
+function panelId(key: PortalTab) {
+  return `portal-panel-${key}`;
 }
 
 function initials(name: string): string {
@@ -90,7 +100,22 @@ export function PortalDashboardPage() {
     }
   };
 
-  const { data: portal, isLoading, error } = useQuery({
+  const onTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const keys = PORTAL_TABS.map(t => t.key);
+    const i = keys.indexOf(activeTab);
+    let next: number | null = null;
+    if (e.key === 'ArrowRight') next = (i + 1) % keys.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + keys.length) % keys.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = keys.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    const key = keys[next]!;
+    setActiveTab(key);
+    document.getElementById(tabId(key))?.focus();
+  };
+
+  const { data: portal, isLoading, error, refetch } = useQuery({
     queryKey: ['portal-my-overview'],
     queryFn: fetchMyPortal,
   });
@@ -109,13 +134,20 @@ export function PortalDashboardPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Globe className="h-5 w-5 text-primary" />
-            <span className="text-sm font-semibold text-foreground">Portal do Cliente</span>
-            <span className="text-xs text-muted-foreground">· FiscWise</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <Globe className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div className="min-w-0">
+              {/* PRT-01: o cliente vê de quem é o portal (o escritório), não só a marca. */}
+              <p className="truncate text-sm font-semibold text-foreground">
+                {portal?.office?.name ?? 'Portal do cliente'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {portal?.office?.name ? 'Portal do cliente' : 'Seu escritório contábil'}
+              </p>
+            </div>
           </div>
           <Button variant="outline" size="sm" onClick={() => logout(PORTAL_LOGIN)}>
-            <LogOut className="mr-1.5 h-3.5 w-3.5" />
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             Sair
           </Button>
         </div>
@@ -123,44 +155,69 @@ export function PortalDashboardPage() {
 
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
         {isLoading ? (
-          <div className="flex items-center justify-center py-24">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <div className="space-y-6" role="status" aria-label="Carregando seus dados">
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-12 w-12 rounded-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-6 w-48" />
+                <Skeleton className="h-4 w-36" />
+              </div>
+            </div>
+            <Skeleton className="h-10 w-full" />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-24" />)}
+            </div>
           </div>
         ) : error || !portal ? (
-          <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
-            Não foi possível carregar seus dados. Tente novamente ou fale com seu escritório contábil.
-          </div>
+          <ErrorState
+            title="Não foi possível carregar seus dados."
+            description="Tente de novo. Se continuar, fale com o seu escritório contábil."
+            onRetry={() => void refetch()}
+          />
         ) : (
           <>
-            <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                aria-hidden="true"
+              >
                 {initials(portal.client.name)}
               </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground">{portal.client.name}</p>
-                <p className="text-xs text-muted-foreground">{portal.client.document ?? 'Sem documento cadastrado'}</p>
+              <div className="min-w-0">
+                <h1 className="truncate text-2xl font-semibold tracking-tight text-foreground">
+                  {portal.client.name}
+                </h1>
+                <p className="font-mono text-sm tabular-nums text-muted-foreground">
+                  {portal.client.document ? formatarDocumento(portal.client.document) : 'Sem CNPJ/CPF cadastrado'}
+                </p>
               </div>
             </div>
 
-            <div className="flex gap-1 overflow-x-auto border-b border-border" role="tablist">
+            <div className="flex gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label="Seções do portal">
               {PORTAL_TABS.map(tab => (
                 <button
                   key={tab.key}
+                  id={tabId(tab.key)}
+                  type="button"
                   role="tab"
                   aria-selected={activeTab === tab.key}
+                  aria-controls={panelId(tab.key)}
+                  tabIndex={activeTab === tab.key ? 0 : -1}
                   onClick={() => setActiveTab(tab.key)}
+                  onKeyDown={onTabKeyDown}
                   className={cn(
-                    'flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 transition-colors',
+                    'flex min-h-10 items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
                     activeTab === tab.key
                       ? 'border-primary text-primary'
                       : 'border-transparent text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  <tab.icon className="h-3.5 w-3.5" />
+                  <tab.icon className="h-3.5 w-3.5" aria-hidden="true" />
                   {tab.label}
                   {tab.key === 'pending' && pendencies.length > 0 && (
-                    <span className="ml-1 rounded-full bg-destructive/10 px-1.5 text-[10px] font-bold text-destructive">
+                    <span className="ml-1 rounded-full bg-destructive/10 px-1.5 text-xs font-semibold text-destructive">
                       {pendencies.length}
+                      <span className="sr-only"> em aberto</span>
                     </span>
                   )}
                 </button>
@@ -168,7 +225,7 @@ export function PortalDashboardPage() {
             </div>
 
             {activeTab === 'overview' && (
-              <div className="space-y-4">
+              <div className="space-y-4" role="tabpanel" id={panelId('overview')} aria-labelledby={tabId('overview')} tabIndex={0}>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <MetricCard
                     title="Fechamento"
@@ -183,7 +240,7 @@ export function PortalDashboardPage() {
                 </div>
 
                 {portal.closing ? (
-                  <div className="rounded-xl border border-border bg-card p-5">
+                  <div className="rounded-lg border border-border bg-card p-5">
                     <h3 className="mb-3 text-sm font-semibold text-foreground">
                       Situação do fechamento — {competenceLabel(portal.closing.competence)}
                     </h3>
@@ -202,7 +259,7 @@ export function PortalDashboardPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
+                  <div className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
                     Seu escritório ainda não iniciou o fechamento do mês.
                   </div>
                 )}
@@ -210,7 +267,7 @@ export function PortalDashboardPage() {
             )}
 
             {activeTab === 'documents' && (
-              <div className="space-y-3">
+              <div className="space-y-3" role="tabpanel" id={panelId('documents')} aria-labelledby={tabId('documents')} tabIndex={0}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm text-muted-foreground">
                     Documentos pedidos pelo seu escritório e os que você já enviou.
@@ -227,7 +284,11 @@ export function PortalDashboardPage() {
                   </Button>
                 </div>
                 {portal.documents.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">Nenhum documento registrado.</p>
+                  <EmptyState
+                    icon={Inbox}
+                    title="Nenhum documento por aqui"
+                    description="Quando o seu escritório pedir um documento, ele aparece nesta lista."
+                  />
                 ) : (
                   portal.documents.map(doc => {
                     const awaiting = isAwaitingClient(doc);
@@ -289,10 +350,14 @@ export function PortalDashboardPage() {
             )}
 
             {activeTab === 'guides' && (
-              <div className="space-y-3">
+              <div className="space-y-3" role="tabpanel" id={panelId('guides')} aria-labelledby={tabId('guides')} tabIndex={0}>
                 <p className="text-sm text-muted-foreground">Guias de pagamento geradas para você.</p>
                 {portal.guides.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma guia registrada.</p>
+                  <EmptyState
+                    icon={Coins}
+                    title="Nenhuma guia por aqui"
+                    description="As guias de pagamento que o seu escritório gerar aparecem nesta lista."
+                  />
                 ) : (
                   portal.guides.map(guide => (
                     <div key={guide.id} className="flex items-center gap-3 rounded-lg border border-border bg-card p-4">
@@ -322,10 +387,14 @@ export function PortalDashboardPage() {
             )}
 
             {activeTab === 'pending' && (
-              <div className="space-y-3">
+              <div className="space-y-3" role="tabpanel" id={panelId('pending')} aria-labelledby={tabId('pending')} tabIndex={0}>
                 <p className="text-sm text-muted-foreground">Pendências em aberto com o seu escritório.</p>
                 {pendencies.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma pendência em aberto. Tudo em dia!</p>
+                  <EmptyState
+                    icon={CheckCircle2}
+                    title="Nenhuma pendência em aberto"
+                    description="Tudo em dia com o seu escritório."
+                  />
                 ) : (
                   pendencies.map(p => (
                     <div key={p.id} className="flex items-center gap-3 rounded-lg border border-warning/20 bg-warning/5 p-4">

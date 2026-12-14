@@ -174,7 +174,7 @@ const comingSoon = [
 const trust = [
   { icon: Server, title: 'Dados armazenados em servidores no Brasil' },
   { icon: Building2, title: 'Dados de cada escritório isolados' },
-  { icon: LockKeyhole, title: 'Login com verificação em 2 etapas' },
+  { icon: LockKeyhole, title: 'Verificação em 2 etapas: opcional nos planos Intermediário e Premium, obrigatória no Enterprise.' },
 ];
 
 const faqs = [
@@ -216,6 +216,9 @@ const exampleRows: ExampleRow[] = [
 /* ─── Partes ───────────────────────────────────────────────────────────── */
 
 function TopBar() {
+  // LOG-04: com sessão ativa, o topo leva direto ao painel.
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated && !!s.user);
+  const isClient = useAuthStore((s) => s.user?.role === 'client');
   return (
     <header className="w-full border-b border-border bg-background">
       <div className={cn(SECTION, 'flex h-16 items-center justify-between gap-3')}>
@@ -238,14 +241,25 @@ function TopBar() {
             Perguntas frequentes
           </a>
           <ThemeToggle />
-          <Link to="/login" className={NAV_LINK}>
-            Entrar
-          </Link>
-          <Link to="/register" className={cn(BTN_PRIMARY, 'h-10 px-3 text-sm sm:px-4')}>
-            <span>
-              Teste grátis<span className="hidden sm:inline"> por 14 dias</span>
-            </span>
-          </Link>
+          {isAuthenticated ? (
+            <Link
+              to={isClient ? '/portal/dashboard' : '/painel'}
+              className={cn(BTN_PRIMARY, 'h-10 px-3 text-sm sm:px-4')}
+            >
+              {isClient ? 'Ir para o portal' : 'Ir para o painel'}
+            </Link>
+          ) : (
+            <>
+              <Link to="/login" className={NAV_LINK}>
+                Entrar
+              </Link>
+              <Link to="/register" className={cn(BTN_PRIMARY, 'h-10 px-3 text-sm sm:px-4')}>
+                <span>
+                  Teste grátis<span className="hidden sm:inline"> por 14 dias</span>
+                </span>
+              </Link>
+            </>
+          )}
         </nav>
       </div>
     </header>

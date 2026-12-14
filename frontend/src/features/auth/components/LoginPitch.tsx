@@ -24,7 +24,7 @@ const features: Feature[] = [
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
-/** Atraso de cascata de cada bloco (60 ms por passo). */
+/** Atraso de cascata de cada bloco (40 ms por passo, até 4 passos; ver index.css). */
 const step = (i: number) => ({ '--i': i }) as React.CSSProperties;
 
 type Tone = 'warning' | 'destructive';
@@ -75,7 +75,7 @@ export function LoginPitch({ className }: { className?: string }) {
             <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
               <p className="text-sm font-semibold text-foreground">Hoje</p>
               <p className="font-mono text-xs tabular-nums text-muted-foreground">
-                3 obrigações · 1 nota
+                3 obrigações · 1 certificado
               </p>
             </div>
 
@@ -89,10 +89,10 @@ export function LoginPitch({ className }: { className?: string }) {
               />
               <ProofRow
                 i={4}
-                tone="destructive"
-                chip="Divergência"
-                title="1 nota com divergência"
-                detail="O valor da nota não confere com o XML recebido"
+                tone="warning"
+                chip="Vence em 12 dias"
+                title="Certificado A1 vencendo"
+                detail="Cliente B · renovar antes do vencimento"
               />
             </ul>
 

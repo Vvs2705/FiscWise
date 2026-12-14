@@ -11,6 +11,7 @@ conferido_em: 2026-11-22
 - Pagamento real pelo Mercado Pago, backup diário do banco e teste grátis de 14 dias estão configurados e documentados.
 - Lote S do documento único de correções (14/12/2026): FAQ pública, preços, Termos, Privacidade, README, landing e 404 descrevem o produto como ele é (cofre A1 cifrado, A3 só cadastrado, destaque dos certificados que vencem em 30 dias, nota fiscal "ainda não"); e2e 360×740 nas rotas públicas. A página do FiscWise no site V-STACK foi corrigida no repositório `vstack-site-v2` (SITE-01).
 - Lote E do documento único (14/12/2026, PR #146): notas seguras de senhas retiradas (só exportar e apagar; logout apaga `fw_secure_*`); registrar aparelho offline exige login de menos de 5 min ou senha (claim `auth_time`), logout revoga o aparelho no servidor e aparelho novo manda e-mail; cache offline sem conta, certificados e portal, validade 24 h; service worker só com sessão, após o load.
+- Lote N5 (módulo Equipe, EQP-01): aba Equipe em Configurações (listar, convidar por e-mail como administrador ou contador, reenviar, cancelar convite, remover), tela pública `/convite-equipe` e limite `max_users` contando convites pendentes. Planos voltam a mostrar "Até N usuários" e a aba Plano mostra a barra de usuários (PLA-03, D-03). Migração aditiva `n5eqp1` (tabela `team_invites`, RLS forçada). Sem Resend configurado, o convite é criado e a tela mostra o link para o dono enviar por outro canal.
 - Emissão de nota (NFS-e), e-CAC e WhatsApp oficial ainda dependem de contrato ou homologação externa: o sistema não finge que são oficiais.
 - Em aberto: 8 PRs automáticos de atualização de dependências, sem ninguém olhando ainda.
 - Próximo passo: decidir quais atualizações aceitar e fechar as pendências manuais da seção 4 do `COMPLIANCE-40.md`.
@@ -34,7 +35,7 @@ conferido_em: 2026-11-22
 - Mais notas: `docs/arquitetura/OFFLINE_SYNC.md` e `docs/audit/` (prontidão de release, homologação do Mercado Pago, sistema de design).
 
 ## Em andamento
-- Documento único de correções (14/12/2026): leva 0 (Lote F, PR #138) e leva 1 (lotes A a D, PR #139) na `main`. Deploy do backend agora só roda depois do CI verde (`workflow_run`). As levas 2 em diante rodam em threads separadas. PR #142 (rascunho) guarda as migrações SEC-B14, índice único de e-mail (SEC-A3) e textos dos planos (PLA-02): só mesclar com o sim do dono.
+- Documento único de correções (14/12/2026): leva 0 (Lote F, PR #138) e leva 1 (lotes A a D, PR #139) na `main`. Deploy do backend agora só roda depois do CI verde (`workflow_run`). As levas 2 em diante rodam em threads separadas. PR #142 (rascunho) guarda as migrações SEC-B14, índice único de e-mail (SEC-A3) e textos dos planos (PLA-02): só mesclar com o sim do dono. Ao mesclar o #142, re-apontar o `down_revision` dele para o head atual (`n5eqp1`, do módulo Equipe), senão a cadeia fica com duas heads.
 - PRs #117, #118, #119: atualização de GitHub Actions (checkout/upload-artifact, auth e setup-gcloud do Google). Abertos pelo Dependabot.
 - PRs #120, #124: backend, `pydantic >= 2.14.3` e `google-auth 2.62.2`. Dependabot.
 - PRs #121, #122, #123: frontend, `framer-motion` 12 para 14 (salto de versão maior), `postcss` e `react-hook-form`. Dependabot.

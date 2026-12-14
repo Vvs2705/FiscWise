@@ -10,6 +10,7 @@ conferido_em: 2026-11-22
 - A auditoria de segurança, LGPD e consumidor (40 itens) foi aplicada e está na `main`; o redesign do login, do menu e do painel (PR #131) também entrou hoje.
 - Pagamento real pelo Mercado Pago, backup diário do banco e teste grátis de 14 dias estão configurados e documentados.
 - Lote S do documento único de correções (14/12/2026): FAQ pública, preços, Termos, Privacidade, README, landing e 404 descrevem o produto como ele é (cofre A1 cifrado, A3 só cadastrado, destaque dos certificados que vencem em 30 dias, nota fiscal "ainda não"); e2e 360×740 nas rotas públicas. A página do FiscWise no site V-STACK foi corrigida no repositório `vstack-site-v2` (SITE-01).
+- Lote E do documento único (14/12/2026, PR #146): notas seguras de senhas retiradas (só exportar e apagar; logout apaga `fw_secure_*`); registrar aparelho offline exige login de menos de 5 min ou senha (claim `auth_time`), logout revoga o aparelho no servidor e aparelho novo manda e-mail; cache offline sem conta, certificados e portal, validade 24 h; service worker só com sessão, após o load.
 - Emissão de nota (NFS-e), e-CAC e WhatsApp oficial ainda dependem de contrato ou homologação externa: o sistema não finge que são oficiais.
 - Em aberto: 8 PRs automáticos de atualização de dependências, sem ninguém olhando ainda.
 - Próximo passo: decidir quais atualizações aceitar e fechar as pendências manuais da seção 4 do `COMPLIANCE-40.md`.
@@ -51,6 +52,7 @@ conferido_em: 2026-11-22
 - Dependências com CVE alto sobem na hora; salto de versão maior só com o build e os testes passando.
 
 ## Armadilhas
+- Token de acesso sem `auth_time` (emitido antes do Lote E) ou renovado pelo token de dispositivo não registra aparelho novo: `POST /sync/devices` devolve 403 `RECENT_LOGIN_REQUIRED`. Basta entrar de novo.
 - A `main` tem ruleset: só entra por PR com os 5 checks verdes e histórico linear (mesclar pela API com `merge_method=rebase`; depois, nova branch a partir da `main`).
 - Checagem de unicidade global (e-mail, CNPJ) dentro de requisição autenticada precisa de `executar_sem_escritorio` (deps.py): com o escritório no contexto, a RLS esconde os outros escritórios e o SELECT nunca acha nada.
 - Sem `CERT_ENCRYPTION_KEY` em produção, gravar 2FA/certificado responde 503 e o boot loga CRITICAL (não aborta).

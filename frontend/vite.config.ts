@@ -130,9 +130,11 @@ function precosPrerender(): Plugin {
  * Report-Only.
  */
 function preloadRotasPublicas(): Plugin {
-  const ROTAS: Record<string, string> = {
-    '/login': 'src/pages/LoginPage.tsx',
-    '/register': 'src/pages/RegisterPage.tsx',
+  // PERF-01: o GoogleAuthProvider também é lazy e envolve as duas telas; sem
+  // preload ele só era pedido depois do React rodar (mais uma ida e volta).
+  const ROTAS: Record<string, string[]> = {
+    '/login': ['src/pages/LoginPage.tsx', 'src/components/GoogleAuthProvider.tsx'],
+    '/register': ['src/pages/RegisterPage.tsx', 'src/components/GoogleAuthProvider.tsx'],
   }
   let outDir = ''
   let hashScript = ''
@@ -149,9 +151,11 @@ function preloadRotasPublicas(): Plugin {
         const chunks = Object.values(ctx.bundle).filter((c): c is OutputChunk => c.type === 'chunk')
         const porArquivo = new Map(chunks.map((c) => [c.fileName, c]))
         const mapa: Record<string, string[]> = {}
-        for (const [rota, modulo] of Object.entries(ROTAS)) {
-          const pagina = chunks.find((c) => (c.facadeModuleId ?? '').replace(/\\/g, '/').endsWith(modulo))
-          if (!pagina) continue
+        for (const [rota, modulos] of Object.entries(ROTAS)) {
+          const paginas = modulos
+            .map((modulo) => chunks.find((c) => (c.facadeModuleId ?? '').replace(/\\/g, '/').endsWith(modulo)))
+            .filter((c): c is OutputChunk => Boolean(c))
+          if (!paginas.length) continue
           const arquivos = new Set<string>()
           const visitar = (c: OutputChunk) => {
             if (arquivos.has(c.fileName)) return
@@ -161,16 +165,30 @@ function preloadRotasPublicas(): Plugin {
               if (dep) visitar(dep)
             }
           }
-          visitar(pagina)
+          paginas.forEach(visitar)
           // O que o index.html já pré-carrega não precisa de outro link.
           mapa[rota] = [...arquivos].filter((f) => !html.includes(f))
+        }
+        // PERF-01: a fonte da interface (Geist, latin) é pedida junto com a
+        // entrada. Sem isso ela só saía depois do CSS aplicado e a troca de
+        // fonte virava o LCP do /login, ~0,7 s depois do primeiro desenho.
+        const geist = Object.keys(ctx.bundle).find((f) => /geist-latin-wght-normal-[^/]+\.woff2$/.test(f))
+        if (geist && !html.includes(geist)) {
+          html = html.replace(
+            '</title>',
+            `</title>\n    <link rel="preload" as="font" type="font/woff2" crossorigin href="/${geist}" />`,
+          )
         }
         if (!Object.keys(mapa).length) return html
         const js =
           `(function(){var m=${JSON.stringify(mapa)};var p=location.pathname.replace(/\\/+$/,'');var l=m[p];if(!l)return;` +
           `for(var i=0;i<l.length;i++){var e=document.createElement('link');e.rel='modulepreload';e.crossOrigin='';e.href='/'+l[i];document.head.appendChild(e)}})()`
         hashScript = createHash('sha256').update(js).digest('base64')
-        return html.replace('</head>', `<script>${js}</script></head>`)
+        // Antes de qualquer <link rel="stylesheet">: um script embutido depois
+        // de uma folha de estilo espera o CSS baixar para rodar, e os chunks da
+        // tela só começavam a baixar ~2 s depois em 4G lento.
+        const css = html.search(/<link rel="stylesheet"/)
+        return css >= 0 ? `${html.slice(0, css)}<script>${js}</script>\n    ${html.slice(css)}` : html.replace('</head>', `<script>${js}</script></head>`)
       },
     },
     closeBundle() {
@@ -324,17 +342,27 @@ export default defineConfig({
           chunk.name.startsWith('vendor-')
             ? ''
             : `/*! FiscWise (c) ${new Date().getFullYear()} VStack Solutions. Software proprietario, todos os direitos reservados. Copia, engenharia reversa e redistribuicao proibidas (Lei 9.609/1998). */`,
-        manualChunks: {
+        manualChunks(id) {
+          const m = id.replace(/\\/g, '/')
           // Core React ecosystem — cached independently from app code
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          if (/\/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(m)) return 'vendor-react'
           // Data fetching
-          'vendor-query': ['@tanstack/react-query'],
+          if (m.includes('/node_modules/@tanstack/')) return 'vendor-query'
           // Heavy UI libraries
-          'vendor-motion': ['framer-motion'],
+          if (/\/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(m)) return 'vendor-motion'
           // Form handling
-          'vendor-form': ['react-hook-form', '@hookform/resolvers', 'zod'],
+          if (/\/node_modules\/(react-hook-form|@hookform|zod)\//.test(m)) return 'vendor-form'
           // Utilities
-          'vendor-utils': ['axios', 'zustand', 'class-variance-authority', 'clsx', 'tailwind-merge'],
+          if (/\/node_modules\/(axios|zustand|class-variance-authority|clsx|tailwind-merge)\//.test(m)) return 'vendor-utils'
+          // PERF-01: a base visual da entrada (botão, campo, casca do login e do
+          // cadastro) num chunk só. Em 4G lento cada arquivo a mais é uma ida e
+          // volta de 400 ms disputando as 6 conexões do navegador.
+          if (
+            /\/src\/(components\/ui\/(Button|Input|formFieldContext)|components\/ThemeToggle|lib\/company)\.tsx?$/.test(m) ||
+            /\/src\/features\/auth\/components\//.test(m)
+          )
+            return 'entrada'
+          return undefined
         },
       },
     },

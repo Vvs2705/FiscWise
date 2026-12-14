@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CreditCard, LogOut } from 'lucide-react';
+import { CreditCard, LogOut, Search } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { PageHelp } from '@/components/PageHelp';
@@ -32,8 +32,13 @@ const sectionTitles: ReadonlyArray<readonly [string, string]> = [
   ['/minicurso', 'Minicurso FiscWise'],
   ['/configuracoes', 'Configurações'],
   ['/sincronizacao', 'Sincronização'],
-  ['/calculadora', 'Calculadora fiscal'],
+  ['/calculadora', 'Calculadora e IA'],
 ];
+
+/** Abre a busca global: o mesmo atalho do teclado, que a casca já escuta (AppShell). */
+function openSearch() {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+}
 
 function getSectionTitle(pathname: string): string {
   const match = sectionTitles.find(
@@ -88,13 +93,27 @@ export function Header() {
 
       {/* Direita: controles */}
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        {/* Busca global (Ctrl+K): só para a equipe do escritório */}
+        {user?.role && user.role !== 'client' && (
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Buscar (Ctrl+K)"
+            title="Buscar (Ctrl+K)"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+
         {/* Indicador permanente de sincronização (offline-first) */}
         <SyncIndicator />
 
         {/* Instalar no computador/celular: some quando já está instalado */}
+        {/* No celular o atalho de instalar fica em Configurações (falta espaço no topo). */}
         <InstallAppButton
           label="Instalar app"
-          className="h-8 border border-primary/40 bg-card px-2 text-sm text-primary hover:bg-accent sm:px-3"
+          className="hidden h-8 sm:inline-flex border border-primary/40 bg-card px-2 text-sm text-primary hover:bg-accent sm:px-3"
         />
 
         <PageHelp />

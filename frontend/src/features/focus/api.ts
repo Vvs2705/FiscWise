@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { isFeatureEnabled } from '@/lib/featureFlags';
 
 export type FocusGroup = 'critical' | 'today' | 'week' | 'waiting_client' | 'waiting_organ';
 export type FocusItemType =
@@ -72,5 +73,16 @@ function mapItem(item: ApiFocusItem): FocusItem {
 
 export async function fetchFocusItems(): Promise<FocusItem[]> {
   const { data } = await api.get<{ items: ApiFocusItem[] }>('/api/v1/focus');
-  return data.items.map(mapItem);
+  return data.items.filter(isFocusTypeEnabled).map(mapItem);
+}
+
+// Tipos que vêm de módulos ainda em homologação (D-04): fora do Foco e do contador do menu.
+const FOCUS_TYPE_FEATURE: Partial<Record<FocusItemType, string>> = {
+  invoice: 'feature_nfse',
+  ecac: 'feature_ecac',
+};
+
+export function isFocusTypeEnabled(item: { type: FocusItemType }): boolean {
+  const feature = FOCUS_TYPE_FEATURE[item.type];
+  return !feature || isFeatureEnabled(feature);
 }

@@ -11,6 +11,7 @@ conferido_em: 2026-11-22
 - Pagamento real pelo Mercado Pago, backup diário do banco e teste grátis de 14 dias estão configurados e documentados.
 - Lote S do documento único de correções (14/12/2026): FAQ pública, preços, Termos, Privacidade, README, landing e 404 descrevem o produto como ele é (cofre A1 cifrado, A3 só cadastrado, destaque dos certificados que vencem em 30 dias, nota fiscal "ainda não"); e2e 360×740 nas rotas públicas. A página do FiscWise no site V-STACK foi corrigida no repositório `vstack-site-v2` (SITE-01).
 - Emissão de nota (NFS-e), e-CAC e WhatsApp oficial ainda dependem de contrato ou homologação externa: o sistema não finge que são oficiais.
+- Lote G do documento único de correções (14/12) na `main`: NFS-e, e-CAC, Caixa Postal e WhatsApp saem do menu, da busca, do Foco e do widget do cliente em produção (rota direta volta ao painel); erros da API em português; busca no topo; "Pular para o conteúdo"; procurações só em `/procuracoes`.
 - Em aberto: 8 PRs automáticos de atualização de dependências, sem ninguém olhando ainda.
 - Próximo passo: decidir quais atualizações aceitar e fechar as pendências manuais da seção 4 do `COMPLIANCE-40.md`.
 - Depende de você: essas pendências manuais, a revisão dos textos legais por advogado e liberar merges que mexem em `backend/` (disparam deploy).
@@ -51,6 +52,7 @@ conferido_em: 2026-11-22
 - Dependências com CVE alto sobem na hora; salto de versão maior só com o build e os testes passando.
 
 ## Armadilhas
+- Módulos em homologação (NFS-e, e-CAC, Caixa Postal, WhatsApp) só aparecem no `npm run dev` ou num build com `VITE_MODULOS_EM_HOMOLOGACAO=true` (`frontend/src/lib/featureFlags.ts`). Menu e busca saem de `frontend/src/lib/navigation.ts`.
 - A `main` tem ruleset: só entra por PR com os 5 checks verdes e histórico linear (mesclar pela API com `merge_method=rebase`; depois, nova branch a partir da `main`).
 - Checagem de unicidade global (e-mail, CNPJ) dentro de requisição autenticada precisa de `executar_sem_escritorio` (deps.py): com o escritório no contexto, a RLS esconde os outros escritórios e o SELECT nunca acha nada.
 - Sem `CERT_ENCRYPTION_KEY` em produção, gravar 2FA/certificado responde 503 e o boot loga CRITICAL (não aborta).

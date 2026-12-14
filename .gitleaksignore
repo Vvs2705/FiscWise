@@ -13,3 +13,6 @@ backend/tests/test_lote_a_login_portal.py:generic-api-key:215
 backend/tests/test_lote_a_login_portal.py:generic-api-key:239
 backend/tests/test_lote_a_login_portal.py:generic-api-key:252
 backend/tests/test_lote_a_login_portal.py:generic-api-key:472
+# Lote H: senha sintética do teste do cadastro (não é credencial).
+frontend/src/pages/RegisterPage.test.tsx:generic-api-key:113
+frontend/src/pages/RegisterPage.test.tsx:generic-api-key:114

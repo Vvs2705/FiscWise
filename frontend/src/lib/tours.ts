@@ -24,8 +24,8 @@ export async function runDashboardTour() {
       {
         element: '#tour-welcome',
         popover: {
-          title: 'Bem-vindo ao FiscWise! 👋',
-          description: 'Esta é a sua central de controle diário. Vamos fazer um tour rápido pelas principais funcionalidades.',
+          title: 'Painel',
+          description: 'Seu resumo do dia. Em poucos passos você vê onde está cada informação.',
           side: 'bottom',
           align: 'start',
         },
@@ -33,8 +33,8 @@ export async function runDashboardTour() {
       {
         element: '#tour-focus',
         popover: {
-          title: '🎯 Foco de Hoje',
-          description: 'Aqui você vê as pendências fiscais críticas de hoje (obrigações vencendo, guias em atraso, etc.). Comece seu dia por este painel.',
+          title: 'Foco de hoje',
+          description: 'As pendências que pedem ação hoje: obrigações vencendo ou em atraso, documentos para conferir e certificados perto de vencer. Comece o dia por aqui.',
           side: 'bottom',
           align: 'start',
         },
@@ -42,8 +42,8 @@ export async function runDashboardTour() {
       {
         element: '#tour-risk',
         popover: {
-          title: '📈 Saúde da Carteira',
-          description: 'Um indicador de 0 a 100 mostrando a saúde fiscal geral dos seus clientes.',
+          title: 'Saúde da carteira',
+          description: 'Quantos itens de cada tipo pedem ação: obrigações em atraso, certificados vencendo, honorários atrasados e documentos para conferir. Cada linha leva à tela certa.',
           side: 'left',
           align: 'start',
         },
@@ -51,8 +51,8 @@ export async function runDashboardTour() {
       {
         element: '#tour-deadlines',
         popover: {
-          title: '📅 Agenda Semanal',
-          description: 'Acompanhe de forma clara os vencimentos de impostos e obrigações para a semana corrente.',
+          title: 'Agenda da semana',
+          description: 'Os vencimentos de impostos e obrigações dos próximos dias.',
           side: 'top',
           align: 'start',
         },
@@ -60,8 +60,8 @@ export async function runDashboardTour() {
       {
         element: '#tour-attention',
         popover: {
-          title: '⚠️ Clientes que precisam de atenção',
-          description: 'Uma lista priorizada indicando exatamente quais clientes exigem alguma ação imediata.',
+          title: 'Clientes que precisam de atenção',
+          description: 'Os clientes com mais pendências abertas ou honorários em atraso, do que tem mais para o que tem menos.',
           side: 'top',
           align: 'start',
         },
@@ -79,7 +79,7 @@ export async function runClientsTour() {
       {
         element: '#tour-clients-title',
         popover: {
-          title: '💼 Carteira de Clientes',
+          title: 'Carteira de clientes',
           description: 'Gerencie todos os dados de contato, regimes tributários e status operacionais dos seus clientes.',
           side: 'bottom',
           align: 'start',
@@ -88,8 +88,8 @@ export async function runClientsTour() {
       {
         element: '#tour-clients-search',
         popover: {
-          title: '🔍 Busca e Filtros Rápidos',
-          description: 'Procure por clientes por nome ou CNPJ/CPF, filtre por regime tributário (Simples Nacional, MEI, etc.) de forma instantânea.',
+          title: 'Busca e filtros',
+          description: 'Procure clientes por nome ou CNPJ/CPF e filtre por regime tributário.',
           side: 'bottom',
           align: 'start',
         },
@@ -97,8 +97,8 @@ export async function runClientsTour() {
       {
         element: '#tour-clients-table',
         popover: {
-          title: '📋 Listagem Inteligente',
-          description: 'Acompanhe a saúde operacional de cada cliente e clique em "Gerenciar" para abrir a Central do Cliente.',
+          title: 'Lista de clientes',
+          description: 'Veja a situação de cada cliente e clique em "Gerenciar" para abrir a central do cliente.',
           side: 'top',
           align: 'start',
         },
@@ -116,8 +116,8 @@ export async function runDocumentsTour() {
       {
         element: '#tour-docs-upload',
         popover: {
-          title: '📤 Upload de Documentos',
-          description: 'Envie ou solicite arquivos. A inteligência artificial do FiscWise lerá e categorizará o conteúdo automaticamente.',
+          title: 'Enviar documentos',
+          description: 'Envie ou peça arquivos ao cliente. A IA lê e classifica cada documento; você confere antes de usar.',
           side: 'bottom',
           align: 'start',
         },
@@ -125,8 +125,8 @@ export async function runDocumentsTour() {
       {
         element: '#tour-docs-table',
         popover: {
-          title: '📂 Repositório de Documentos',
-          description: 'Aqui fica toda a esteira documental. Veja detalhes e pré-visualizações inline de PDFs e imagens sem sair do app.',
+          title: 'Documentos recebidos',
+          description: 'Todos os documentos dos clientes. Abra PDFs e imagens sem sair do FiscWise.',
           side: 'top',
           align: 'start',
         },

@@ -112,7 +112,7 @@ describe('buildClientAiSummaryView', () => {
     const view = buildClientAiSummaryView(null);
 
     expect(view.available).toBe(false);
-    expect(view.summary).toBe('Resumo de IA indisponivel para este cliente.');
+    expect(view.summary).toBe('Resumo de IA indisponível para este cliente.');
   });
 });
 

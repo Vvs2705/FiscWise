@@ -29,7 +29,7 @@ export function PageHelp() {
 
   const runWelcome = () => {
     setOpen(false);
-    window.setTimeout(() => void startWelcomeTour(), 250);
+    window.setTimeout(() => void startWelcomeTour(navigate), 250);
   };
 
   return (

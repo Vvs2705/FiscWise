@@ -7,7 +7,7 @@ import { test, expect } from './fixtures';
 // do perfil Slow 4G (testMatch do projeto mobile-slow-4g).
 test.skip(!process.env.E2E_API_URL, 'Requer API real com dados de teste: defina E2E_API_URL');
 
-test.describe('Foco de Hoje', () => {
+test.describe('Foco de hoje', () => {
   test.beforeEach(async ({ page }) => {
     // Simula sessão logada via localStorage
     await page.goto('/');
@@ -18,7 +18,7 @@ test.describe('Foco de Hoje', () => {
 
   test('deve exibir items críticos', async ({ page }) => {
     await page.goto('/foco');
-    await expect(page.getByText('Foco de Hoje')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Foco de hoje' })).toBeVisible();
     await expect(page.getByText('Crítico')).toBeVisible();
   });
 

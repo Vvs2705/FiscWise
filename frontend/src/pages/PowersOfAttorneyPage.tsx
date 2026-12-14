@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { FormField } from '@/components/ui/FormField';
 import { Input } from '@/components/ui/Input';
-import { PageSpinner } from '@/components/ui/StateViews';
+import { LoadingState } from '@/components/ui/OperationalStates';
 import { FeatureGate } from '@/components/ui/FeatureGate';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -163,7 +163,7 @@ export function PowersOfAttorneyPage() {
     }
   };
 
-  if (isLoading) return <PageSpinner />;
+  if (isLoading) return <LoadingState />;
 
   return (
     <FeatureGate feature="feature_powers_of_attorney">

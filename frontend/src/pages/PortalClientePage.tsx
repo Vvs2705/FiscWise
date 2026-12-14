@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   Globe, FileText, CheckCircle2, Clock,
-  AlertTriangle, Coins, Bell, Loader2,
+  AlertTriangle, Coins, Bell,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { MetricCard } from '@/components/ui/OperationalStates';
@@ -16,6 +16,7 @@ import { PortalAccessButton } from '@/features/portal/PortalAccessButton';
 import { cn } from '@/lib/utils';
 import { formatLocalDate } from '@/lib/dates';
 import { Money } from '@/components/ui/Money';
+import { LoadingState } from '@/components/ui/OperationalStates';
 
 const PORTAL_TABS = [
   { key: 'overview', label: 'Visão Geral', icon: Globe },
@@ -90,9 +91,7 @@ export function PortalClientePage() {
         />
 
         {clientsLoading || (isLoading && !!clientId) ? (
-          <div className="flex items-center justify-center py-24">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          </div>
+          <LoadingState />
         ) : !clientId ? (
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
             <Globe className="h-8 w-8 text-muted-foreground/30" />

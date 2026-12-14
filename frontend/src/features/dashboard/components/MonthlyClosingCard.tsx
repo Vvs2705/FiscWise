@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Calendar, CheckCircle2, Clock, AlertCircle, XCircle } from 'lucide-react';
 import { fadeIn } from '../../../lib/motion';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 interface ClosingStats {
   completed: number;
@@ -27,8 +28,8 @@ export function MonthlyClosingCard({
   if (isLoading) {
     return (
       <div className="bg-card border border-border rounded-lg shadow-sm p-6">
-        <div className="h-6 w-40 bg-muted animate-pulse rounded mb-4" />
-        <div className="h-32 bg-muted animate-pulse rounded-lg" />
+        <Skeleton className="h-6 w-40 mb-4" />
+        <Skeleton className="h-32 rounded-lg" />
       </div>
     );
   }

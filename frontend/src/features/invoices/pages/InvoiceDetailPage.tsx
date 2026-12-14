@@ -9,7 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { FormField } from '@/components/ui/FormField';
-import { PageSpinner, EmptyState } from '@/components/ui/StateViews';
+import { EmptyState } from '@/components/ui/StateViews';
+import { LoadingState } from '@/components/ui/OperationalStates';
 import { 
   ArrowLeft, 
   Send, 
@@ -111,7 +112,7 @@ export function InvoiceDetailPage() {
   };
 
   if (invoiceLoading || eventsLoading) {
-    return <PageSpinner />;
+    return <LoadingState />;
   }
 
   if (!invoice) {

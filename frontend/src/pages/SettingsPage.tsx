@@ -127,6 +127,8 @@ import {
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { formatBRL } from '@/lib/format';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
+import { LoadingState } from '@/components/ui/OperationalStates';
 
 // ─── Schemas ────────────────────────────────────────────────────────────────
 
@@ -538,7 +540,7 @@ function TenantTab({
         <CardContent className="pt-6">
           <div className="space-y-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="skeleton h-10 w-full rounded-md" />
+              <Skeleton key={i} className="h-10 w-full rounded-md" />
             ))}
           </div>
         </CardContent>
@@ -727,9 +729,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
 
   if (loadingPlans) {
     return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <LoadingState />
     );
   }
 
@@ -1545,9 +1545,7 @@ function PagamentoTab({ onNavigateToPlans }: { onNavigateToPlans: () => void }) 
 
   if (isLoading) {
     return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
+      <LoadingState />
     );
   }
 
@@ -2270,9 +2268,7 @@ function BaseConhecimentoTab({
 
           {/* Documents Grid / List */}
           {isLoading ? (
-            <div className="flex h-32 items-center justify-center">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            </div>
+            <LoadingState />
           ) : filteredDocs.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center">
               <HelpCircle className="mb-2 h-10 w-10 text-muted-foreground/30" />
@@ -2574,7 +2570,7 @@ function DesenvolvedorTab() {
           <CardContent className="pt-6">
             {loadingKeys ? (
               <div className="space-y-3">
-                {[1, 2].map((i) => <div key={i} className="skeleton h-14 rounded-lg" />)}
+                {[1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
               </div>
             ) : apiKeys.length === 0 ? (
               <div className="py-8 text-center text-muted-foreground">
@@ -2727,7 +2723,7 @@ function DesenvolvedorTab() {
           <CardContent className="pt-6">
             {loadingWebhooks ? (
               <div className="space-y-3">
-                {[1, 2].map((i) => <div key={i} className="skeleton h-14 rounded-lg" />)}
+                {[1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
               </div>
             ) : webhooks.length === 0 ? (
               <div className="py-8 text-center text-muted-foreground">

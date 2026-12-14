@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
 import { staggerContainer, fadeIn } from '../../../lib/motion';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 interface TimelineItem {
   id: string;
@@ -43,12 +44,12 @@ export function FiscalWeekTimeline({ timeline, isLoading }: FiscalWeekTimelinePr
   if (isLoading) {
     return (
       <div className="bg-card border border-border rounded-lg shadow-sm p-6">
-        <div className="h-6 w-56 bg-muted animate-pulse rounded mb-4" />
+        <Skeleton className="h-6 w-56 mb-4" />
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
             <div key={i} className="space-y-2">
-              <div className="h-5 w-32 bg-muted animate-pulse rounded" />
-              <div className="h-12 bg-muted animate-pulse rounded-lg" />
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-12 rounded-lg" />
             </div>
           ))}
         </div>

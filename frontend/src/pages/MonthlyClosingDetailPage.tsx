@@ -15,6 +15,7 @@ import { ChecklistItem, MonthlyClosing } from '@/features/monthly-closing/types'
 import { cn } from '@/lib/utils';
 import { useOnlineOnly } from '@/lib/offline/hooks';
 import { toast } from 'sonner';
+import { LoadingState } from '@/components/ui/OperationalStates';
 
 function ScoreRing({ score }: { score: number }) {
   const color = score >= 100 ? 'hsl(var(--success))' : score >= 80 ? 'hsl(var(--info))' : score >= 50 ? 'hsl(var(--warning))' : 'hsl(var(--destructive))';
@@ -92,9 +93,7 @@ export function MonthlyClosingDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingState />
     );
   }
 

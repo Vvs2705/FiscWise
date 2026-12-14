@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Upload, CheckCircle2, XCircle } from 'lucide-react';
 import { fadeIn } from '../../../lib/motion';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 interface PendingDocument {
   id: string;
@@ -57,10 +58,10 @@ export function PendingDocumentsCard({
   if (isLoading) {
     return (
       <div className="bg-card border border-border rounded-lg shadow-sm p-6">
-        <div className="h-6 w-48 bg-muted animate-pulse rounded mb-4" />
+        <Skeleton className="h-6 w-48 mb-4" />
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 bg-muted animate-pulse rounded-lg" />
+            <Skeleton key={i} className="h-16 rounded-lg" />
           ))}
         </div>
       </div>

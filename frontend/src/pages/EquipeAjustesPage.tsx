@@ -30,6 +30,7 @@ import {
   useEquipeAjustes,
   type AcaoEquipe,
 } from '@/lib/hooks/useAjustesFiscais';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 const textareaClasses =
   'flex min-h-[96px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
@@ -125,7 +126,7 @@ export function EquipeAjustesPage() {
       </div>
 
       {isLoading ? (
-        <div className="h-24 animate-pulse rounded-lg bg-muted" />
+        <Skeleton className="h-24 rounded-lg" />
       ) : !itens || itens.length === 0 ? (
         <EmptyState title="Nenhuma solicitação com esses filtros" icon={UsersRound} />
       ) : (

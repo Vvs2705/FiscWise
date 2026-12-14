@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { dateBR, useCertificates, useDashboardOverview, useProductivityOverview } from '@/lib/hooks/useOperations';
 import { DashboardHero, QuickActions } from '@/features/dashboard/components/DashboardHero';
 import { DailyFocusCard } from '@/features/dashboard/components/DailyFocusCard';
@@ -13,12 +12,14 @@ import { FirstStepsCard } from '@/features/dashboard/components/FirstStepsCard';
 import { certificateExpiryCounts } from '@/lib/certificateExpiry';
 import { formatBRL } from '@/lib/format';
 import { ModoFocoModal } from '@/features/dashboard/components/ModoFocoModal';
-import { staggerContainer, fadeIn } from '@/lib/motion';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { addLocalDays, daysUntilLocal, isSameLocalDay, localDayLabel, toLocalISODate } from '@/lib/dates';
 
 export function DashboardPage() {
   const [isModoFocoOpen, setIsModoFocoOpen] = useState(false);
-  const { data, isLoading, isError } = useDashboardOverview();
+  const { data, isLoading, isError, refetch } = useDashboardOverview();
+  // Sem nenhum dado (erro na primeira carga), os blocos mostrariam zeros falsos.
+  const semDados = isError && !data;
   const { data: prod } = useProductivityOverview();
   const { data: certificates } = useCertificates();
 
@@ -273,14 +274,9 @@ export function DashboardPage() {
 
   return (
     <div className="min-h-full text-foreground">
-      <motion.div
-        variants={staggerContainer}
-        initial="initial"
-        animate="animate"
-        className="mx-auto max-w-[1400px] space-y-6"
-      >
+      <div className="page-enter mx-auto max-w-[1400px] space-y-6">
         {/* 1. O que fazer agora: resumo do dia */}
-        <motion.div variants={fadeIn}>
+        <div>
           <DashboardHero
             isError={isError}
             isLoading={isLoading}
@@ -288,68 +284,82 @@ export function DashboardPage() {
             hasPending={totalFocusCount > 0}
             onStartFocusMode={() => setIsModoFocoOpen(true)}
           />
-        </motion.div>
+        </div>
 
         {/* Conta nova: o próximo passo antes de qualquer número (PAI-01). */}
-        <motion.div variants={fadeIn}>
+        <div>
           <FirstStepsCard />
-        </motion.div>
-
-        {/* 2. Prazos e pendências: foco do dia + agenda da semana */}
-        <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
-          <motion.div variants={fadeIn} id="tour-focus">
-            <DailyFocusCard
-              focusItems={focusItems}
-              totalCount={totalFocusCount}
-              isLoading={isLoading}
-              onStartFocusMode={() => setIsModoFocoOpen(true)}
-            />
-          </motion.div>
-
-          <motion.div variants={fadeIn} id="tour-deadlines">
-            <FiscalWeekTimeline timeline={weekTimeline} isLoading={isLoading} />
-          </motion.div>
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-2">
-          <motion.div variants={fadeIn} id="tour-attention">
-            <ClientAttentionList clients={attentionClients} isLoading={isLoading} />
-          </motion.div>
+        {semDados ? (
+          <ErrorState
+            title="Não foi possível carregar o painel."
+            description="Prazos, clientes e números aparecem assim que a conexão voltar."
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <>
+            {/* 2. Prazos e pendências: foco do dia + agenda da semana */}
+            <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
+              <div id="tour-focus">
+                <DailyFocusCard
+                  focusItems={focusItems}
+                  totalCount={totalFocusCount}
+                  isLoading={isLoading}
+                  onStartFocusMode={() => setIsModoFocoOpen(true)}
+                />
+              </div>
 
-          <motion.div variants={fadeIn}>
-            <PendingDocumentsCard
-              documents={pendingDocuments}
-              totalPending={prod?.docs_awaiting_approval ?? 0}
-              isLoading={isLoading}
-            />
-          </motion.div>
-        </div>
+              <div id="tour-deadlines">
+                <FiscalWeekTimeline timeline={weekTimeline} isLoading={isLoading} />
+              </div>
+            </div>
+
+            <div className="grid gap-6 xl:grid-cols-2">
+              <div id="tour-attention">
+                <ClientAttentionList clients={attentionClients} isLoading={isLoading} />
+              </div>
+
+              <div>
+                <PendingDocumentsCard
+                  documents={pendingDocuments}
+                  totalPending={prod?.docs_awaiting_approval ?? 0}
+                  isLoading={isLoading}
+                />
+              </div>
+            </div>
+          </>
+        )}
 
         {/* 3. Ações */}
-        <motion.div variants={fadeIn}>
+        <div>
           <QuickActions />
-        </motion.div>
-
-        {/* 4. Números da carteira */}
-        <motion.div variants={fadeIn}>
-          <MetricsGrid metrics={metrics} />
-        </motion.div>
-
-        <div className="grid gap-6 xl:grid-cols-2">
-          <motion.div variants={fadeIn}>
-            <MonthlyClosingCard
-              month={currentMonth}
-              year={currentYear}
-              stats={closingStats}
-              isLoading={isLoading}
-            />
-          </motion.div>
-
-          <motion.div variants={fadeIn} id="tour-risk">
-            <PortfolioRiskCard factors={portfolioFactors} isLoading={isLoading} />
-          </motion.div>
         </div>
-      </motion.div>
+
+        {!semDados && (
+          <>
+            {/* 4. Números da carteira */}
+            <div>
+              <MetricsGrid metrics={metrics} />
+            </div>
+
+            <div className="grid gap-6 xl:grid-cols-2">
+              <div>
+                <MonthlyClosingCard
+                  month={currentMonth}
+                  year={currentYear}
+                  stats={closingStats}
+                  isLoading={isLoading}
+                />
+              </div>
+
+              <div id="tour-risk">
+                <PortfolioRiskCard factors={portfolioFactors} isLoading={isLoading} />
+              </div>
+            </div>
+          </>
+        )}
+      </div>
 
       <ModoFocoModal isOpen={isModoFocoOpen} onClose={() => setIsModoFocoOpen(false)} />
     </div>

@@ -15,6 +15,7 @@ import { fetchMonthlyClosings, generateMonthlyClosings } from '@/features/monthl
 import { MonthlyClosing } from '@/features/monthly-closing/types';
 import { cn } from '@/lib/utils';
 import { competenceLabel, previousCompetence, recentCompetences } from '@/lib/dates';
+import { LoadingState } from '@/components/ui/OperationalStates';
 
 // Mês atual + últimas 12 competências ("YYYY-MM", o formato que o backend valida).
 function buildCompetenceOptions() {
@@ -142,9 +143,7 @@ export function MonthlyClosingsPage() {
 
         {/* Table */}
         {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          </div>
+          <LoadingState />
         ) : error ? (
           <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
             Erro ao carregar fechamentos. Tente novamente.

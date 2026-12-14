@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FormField } from '@/components/ui/FormField';
 import { Select } from '@/components/ui/Select';
-import { PageSpinner } from '@/components/ui/StateViews';
+import { LoadingState } from '@/components/ui/OperationalStates';
 import { WarningPanel } from '@/components/ui/OperationalStates';
 import { getApiErrorMessage } from '@/lib/api';
 import { usePermission } from '@/lib/hooks/usePermission';
@@ -110,7 +110,7 @@ export function EmissaoConfigPanel({ issuerId, issuerCnpj, clientId }: EmissaoCo
     }
   }
 
-  if (isLoading) return <PageSpinner />;
+  if (isLoading) return <LoadingState />;
   if (isError || !config) {
     const status = (error as { response?: { status?: number } })?.response?.status;
     return (

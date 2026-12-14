@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Clock, Download, Lock } from 'lucide-react';
 import { useTenantInfo } from '@/lib/hooks/useSubscription';
+import { tituloBloqueio } from '@/features/subscription/planFeatures';
 import { dataOferta, useOferta } from '@/lib/hooks/useBilling';
 import { useAuthStore } from '@/stores/authStore';
 import { ACESSO_EXPIRADO_EVENT, api, getApiErrorMessage } from '@/lib/api';
@@ -49,6 +50,8 @@ function diasRestantesTexto(dias: number): string {
  * Faixa do teste grátis de 14 dias (abaixo do cabeçalho).
  * - Em teste: discreta, "Teste grátis: faltam N dias · Assinar" (destaque com 3 dias ou menos).
  * - Vencida (`acesso_expirado`): fixa, conta só para leitura, com Assinar e Exportar meus dados.
+ *   O título diz a causa (`motivo_bloqueio`): teste encerrado, pagamento em atraso,
+ *   assinatura suspensa ou período pago encerrado.
  * Um 402 ACESSO_EXPIRADO em qualquer tela recarrega a situação do escritório.
  */
 export function TrialBanner() {
@@ -92,8 +95,13 @@ export function TrialBanner() {
       >
         <Lock className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
         <p className="min-w-0 flex-1">
-          <strong className="font-semibold">Seu teste acabou.</strong> A conta está só para leitura.{' '}
-          {isOwner ? 'Assine para voltar a editar.' : 'Peça ao responsável pelo escritório para assinar um plano.'}
+          <strong className="font-semibold">{tituloBloqueio(tenant.motivo_bloqueio)}</strong> A conta está só para
+          leitura.{' '}
+          {isOwner
+            ? tenant.motivo_bloqueio && tenant.motivo_bloqueio !== 'teste_encerrado'
+              ? 'Assine de novo para voltar a editar.'
+              : 'Assine para voltar a editar.'
+            : 'Peça ao responsável pelo escritório para assinar um plano.'}
           {exclusaoEm && (
             <>
               {' '}

@@ -76,7 +76,13 @@ async def test_chat_quota_counts_only_current_month_user_messages(test_db, tenan
         content="Mensagem atual",
     )
     test_db.add_all([old_message, assistant_message, current_user_message])
+    # A cota vem do catálogo (plans.max_ai_calls_month), não de um número fixo.
+    test_db.add(Plan(id=uuid.uuid4(), slug=PLAN_INTERMEDIARIO, name="Intermediário",
+                     price_monthly=Decimal("149.00"), active=True, max_ai_calls_month=20))
     await test_db.commit()
+    from app.services.catalog_cache import invalidate_plans
+
+    invalidate_plans()
 
     has_quota, remaining = await check_chat_quota(
         tenant_a.id,
@@ -100,7 +106,7 @@ async def test_verify_admin_token_rejects_when_admin_operations_disabled(monkeyp
         )
 
     assert exc_info.value.status_code == 403
-    assert exc_info.value.detail == "Admin operations are disabled"
+    assert exc_info.value.detail == "Operações de admin desligadas nesta instalação."
 
 
 @pytest.mark.asyncio
@@ -115,7 +121,7 @@ async def test_verify_admin_token_rejects_invalid_token_with_401(monkeypatch):
         )
 
     assert exc_info.value.status_code == 401
-    assert exc_info.value.detail == "Invalid admin token"
+    assert exc_info.value.detail == "Token de admin inválido."
 
 
 @pytest.mark.asyncio
@@ -268,4 +274,17 @@ async def test_set_plan_by_email_rejects_invalid_plan_slug(test_db, user_a):
         )
 
     assert exc_info.value.status_code == 422
-    assert "Invalid plan_slug" in exc_info.value.detail
+    assert "plan_slug inválido" in exc_info.value.detail
+
+
+@pytest.mark.asyncio
+async def test_set_plan_by_email_acha_o_usuario_sem_diferenciar_maiusculas(test_db, user_a, tenant_a):
+    """PLA-06: o e-mail digitado na ativação do Enterprise pode vir com maiúsculas."""
+    response = await admin.set_plan_by_email(
+        body=admin.SetPlanRequest(email=f"  {user_a.email.upper()} ", plan_slug=PLAN_PREMIUM),
+        request=_request_from(),
+        token="already-verified-token",
+        db=test_db,
+    )
+    assert response["new_plan"] == PLAN_PREMIUM
+    assert response["tenant_id"] == str(tenant_a.id)

@@ -170,7 +170,11 @@ export interface TenantData {
   trial_dias_restantes?: number | null;
   /** true = teste/período pago acabou sem assinatura: conta só para leitura. */
   acesso_expirado?: boolean;
+  /** Causa do só leitura (PLA-05); null quando a conta não está bloqueada. */
+  motivo_bloqueio?: MotivoBloqueio | null;
 }
+
+export type MotivoBloqueio = 'teste_encerrado' | 'pagamento_em_atraso' | 'assinatura_suspensa' | 'periodo_encerrado';
 
 export interface UpdateProfileData {
   full_name?: string;
@@ -293,11 +297,18 @@ export async function loginWithGoogle(credential: string): Promise<GoogleLoginRe
 }
 
 /** Complete 2FA login with mfa_token + OTP code */
-export async function verify2FA(mfaToken: string, otpCode: string): Promise<AuthResponse> {
-  const response = await api.post<AuthResponse>('/api/v1/auth/login/verify-2fa', {
+export async function verify2FA(
+  mfaToken: string,
+  otpCode: string,
+): Promise<AuthResponse | PasswordExpired> {
+  const response = await api.post<AuthResponse | PasswordExpired>('/api/v1/auth/login/verify-2fa', {
     mfa_token: mfaToken,
     otp_code: otpCode,
   });
+
+  // SEC-M7: com 2FA ativo e senha expirada, o servidor só libera o token de
+  // troca depois do código — e essa resposta não é sessão.
+  if (isPasswordExpired(response.data)) return response.data;
 
   await storeSession(response.data);
 

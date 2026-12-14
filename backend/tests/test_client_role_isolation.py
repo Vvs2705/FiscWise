@@ -61,3 +61,40 @@ async def test_client_role_blocked_from_staff_routes(portal_client_http, path):
 async def test_client_role_keeps_portal_and_own_account(portal_client_http):
     assert portal_client_http.get("/api/v1/portal/my-data").status_code != 403
     assert portal_client_http.get("/api/v1/auth/me").status_code == 200
+
+
+# SEC-A2: o cliente do portal só alcança as rotas de conta da lista exata.
+@pytest.mark.parametrize(
+    "method,path",
+    [
+        ("get", "/api/v1/auth/tenant"),
+        ("patch", "/api/v1/auth/tenant"),
+        ("post", "/api/v1/auth/me/welcome-tour"),
+        ("post", "/api/v1/auth/verify-email/resend"),
+    ],
+)
+async def test_client_role_blocked_from_office_account_routes(portal_client_http, method, path):
+    kwargs = {"json": {"name": "Escritório tomado"}} if method == "patch" else {}
+    resp = getattr(portal_client_http, method)(path, **kwargs)
+    assert resp.status_code == 403, f"{method} {path} -> {resp.status_code}"
+
+
+async def test_client_role_keeps_own_account_routes(portal_client_http):
+    assert portal_client_http.get("/api/v1/auth/2fa/status").status_code == 200
+    assert portal_client_http.post("/api/v1/auth/logout").status_code == 200
+    resp = portal_client_http.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": "errada-123", "new_password": "OutraSenha123"},
+    )
+    assert resp.status_code == 400  # chegou na rota (senha atual errada), não 403
+
+
+def test_client_path_allowed_exact_list():
+    from app.core.deps import _client_path_allowed
+
+    assert _client_path_allowed("/api/v1/auth/me")
+    assert _client_path_allowed("/api/v1/auth/2fa/setup")
+    assert _client_path_allowed("/api/v1/auth/change-password")
+    assert not _client_path_allowed("/api/v1/auth/tenant")
+    assert not _client_path_allowed("/api/v1/auth/me/welcome-tour")
+    assert not _client_path_allowed("/api/v1/auth/meu")

@@ -8,6 +8,8 @@ Protected endpoints:
   - POST /auth/login             → max 10 tentativas por IP / 15 min
   - POST /auth/login/verify-2fa  → max 5 tentativas por user_id / 15 min (lockout total)
   - POST /auth/google            → max 10 tentativas por IP / 15 min
+  - POST /auth/login (e-mail)    → max 10 falhas por e-mail-alvo / 15 min, de qualquer IP
+  - POST /auth/login/resend-2fa  → max 3 envios por usuário / 10 min (hit_quota)
 
 Security design:
   - Login: limita por IP (protege contra credential stuffing / password spray)
@@ -130,9 +132,35 @@ class _AuthRateLimiter:
                 )
 
     def record_login_success(self, ip: str) -> None:
-        """Reseta contador de falhas após login bem-sucedido."""
+        """Reseta o contador de falhas da chave.
+
+        SEC-A4: NÃO chamar com o IP no login certo. Quem tem uma conta própria
+        zerava o contador do IP a cada 9 tentativas e testava senhas alheias
+        sem fim. Use só em chaves que apenas o dono alcança (troca de senha,
+        e-mail-alvo depois de a senha dele ser aceita).
+        """
         with self._lock:
             self._login_store.pop(ip, None)
+
+    def hit_quota(self, key: str, max_hits: int, window_minutes: int, detail: str) -> None:
+        """Conta um uso da chave; 429 a partir do uso max_hits+1 na janela.
+
+        Diferente do contador de falhas: aqui todo pedido conta (ex.: reenvio de
+        código por e-mail, SEC-B3). Janela fixa a partir do primeiro uso.
+        """
+        with self._lock:
+            record = self._get_or_create(self._login_store, f"quota:{key}", window_minutes)
+            if record.count >= max_hits:
+                secs = max(1, int(
+                    (record.first_attempt + timedelta(minutes=window_minutes)
+                     - datetime.now(timezone.utc)).total_seconds()
+                ))
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=detail.format(min=secs // 60 + 1),
+                    headers={"Retry-After": str(secs)},
+                )
+            record.count += 1
 
     # ── OTP verify-2fa / user_id ──────────────────────────────────────────────
 
@@ -273,6 +301,24 @@ class _RedisAuthRateLimiter(_AuthRateLimiter):
     def record_login_success(self, ip: str) -> None:
         self._reset("login", ip, super().record_login_success)
 
+    def hit_quota(self, key: str, max_hits: int, window_minutes: int, detail: str) -> None:
+        try:
+            rkey = f"rl:quota:{key}"
+            n = int(self._r.incr(rkey))
+            if n == 1:
+                self._r.expire(rkey, window_minutes * 60)
+            ttl = int(self._r.ttl(rkey) or window_minutes * 60)
+        except Exception as exc:
+            logger.warning("Redis indisponível no rate limit (%s); usando memória", exc)
+            return super().hit_quota(key, max_hits, window_minutes, detail)
+        if n > max_hits:
+            secs = max(1, ttl)
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=detail.format(min=secs // 60 + 1),
+                headers={"Retry-After": str(secs)},
+            )
+
     def check_otp_user(self, user_id: str) -> None:
         self._check("otp", user_id, super().check_otp_user,
                     "Muitas tentativas incorretas. Por segurança, sua conta foi temporariamente "
@@ -363,6 +409,15 @@ def check_api_key_rate(key_id: str) -> None:
 
 
 # ─── Helpers para uso nos endpoints ───────────────────────────────────────────
+
+def login_email_key(email: str) -> str:
+    """Chave do limite por e-mail-alvo (SEC-A4): hash, para o e-mail não ir
+    em claro para o Redis nem para os logs do limitador."""
+    import hashlib
+
+    digest = hashlib.sha256((email or "").strip().lower().encode("utf-8")).hexdigest()[:32]
+    return f"login-email:{digest}"
+
 
 def get_client_ip(request: Request) -> str:
     """Extrai IP do cliente atrás do Cloud Run.

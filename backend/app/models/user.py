@@ -15,7 +15,7 @@ from datetime import datetime
 from typing import Optional
 import enum
 
-from sqlalchemy import DateTime, String, UUID as SQLUUID, ForeignKey, Enum as SQLEnum, UniqueConstraint
+from sqlalchemy import BigInteger, DateTime, String, UUID as SQLUUID, ForeignKey, Enum as SQLEnum, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TenantBase
@@ -132,6 +132,17 @@ class User(Base, TenantBase):
     password_expired: Mapped[bool] = mapped_column(
         nullable=False, default=False, server_default="false"
     )
+
+    # E-mail confirmado (link de confirmação, Google verificado, link do portal
+    # ou redefinição de senha). Nulo = não confirmado: login Google nesta conta
+    # invalida a senha antiga (SEC-M5). Contas anteriores a la1emailtotp
+    # foram marcadas como confirmadas na migração.
+    email_verified_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    # Último período TOTP (30 s) aceito: o mesmo código não entra duas vezes (SEC-B2).
+    totp_last_period: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
 
     # ── Two-Factor Authentication (2FA) ──────────────────────────────────────
     # Tokens com iat anterior a este instante são recusados (troca de senha).

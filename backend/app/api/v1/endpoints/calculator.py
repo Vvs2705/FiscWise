@@ -25,6 +25,8 @@ from app.core.deps import get_current_user, get_db
 from app.core.plan_access import (
     PLAN_INTERMEDIARIO,
     PLAN_PREMIUM,
+    ai_quota_exhausted_detail,
+    ai_quota_status,
     check_chat_quota,
     has_plan,
     require_ai_configured,
@@ -89,6 +91,21 @@ def _plan(current_user: User) -> Optional[str]:
     return resolve_user_plan(current_user)
 
 
+async def _ia_liberada(db: AsyncSession, tenant_id: uuid.UUID, plan: Optional[str]) -> bool:
+    """Análise por IA da simulação: plano Intermediário+ E saldo de IA no mês.
+
+    SEC-M4: a análise gasta o mesmo saldo do chat (plans.max_ai_calls_month).
+    Sem saldo, ou sem conseguir conferir, o cálculo sai normalmente, sem IA.
+    """
+    if not has_plan(plan, PLAN_INTERMEDIARIO):
+        return False
+    try:
+        has_quota, _ = await check_chat_quota(tenant_id, plan, db)
+    except HTTPException:
+        return False
+    return has_quota
+
+
 async def _commit_refresh(db: AsyncSession, instance):
     await db.commit()
     await db.refresh(instance)
@@ -129,7 +146,7 @@ async def simulate_regime(
 
     # ── AI recommendation (INTERMEDIARIO+ only) ───────────────────────────────
     ai_recommendation: Optional[str] = None
-    if has_plan(plan, PLAN_INTERMEDIARIO):
+    if await _ia_liberada(db, tenant_id, plan):
         ai_recommendation = await generate_regime_recommendation(
             annual_revenue=payload.annual_revenue,
             annual_costs=payload.annual_costs,
@@ -244,7 +261,7 @@ async def simulate_icms(
     )
 
     ai_recommendation: Optional[str] = None
-    if has_plan(plan, PLAN_INTERMEDIARIO):
+    if await _ia_liberada(db, tenant_id, plan):
         ai_recommendation = await generate_icms_analysis(result_data)
 
     simulation = CalculatorSimulation(
@@ -303,7 +320,7 @@ async def simulate_pis_cofins(
     )
 
     ai_recommendation: Optional[str] = None
-    if has_plan(plan, PLAN_INTERMEDIARIO):
+    if await _ia_liberada(db, tenant_id, plan):
         ai_recommendation = await generate_pis_cofins_analysis(
             result_data,
             activity_description=payload.activity_description,
@@ -372,7 +389,7 @@ async def simulate_fator_r(
 
     # ── AI recommendation (INTERMEDIARIO+ only) ───────────────────────────────
     ai_recommendation: Optional[str] = None
-    if has_plan(plan, PLAN_INTERMEDIARIO):
+    if await _ia_liberada(db, tenant_id, plan):
         ai_recommendation = await generate_fator_r_recommendation(result_data)
 
     # ── Persist simulation ────────────────────────────────────────────────────
@@ -422,8 +439,8 @@ async def simulate_fator_r(
     summary="Chat com assistente fiscal (IA)",
     description=(
         "Envia uma mensagem para o assistente fiscal com IA. "
-        "Plano Intermediário: 20 mensagens/mês. Plano Premium: ilimitado. "
-        "Plano Free: acesso negado."
+        "Plano Intermediário ou superior, dentro do saldo de IA do mês "
+        "(plans.max_ai_calls_month; chat e leitura de documentos contam juntos)."
     ),
 )
 async def chat(
@@ -439,15 +456,13 @@ async def chat(
     # Sem chave de IA: 503 antes de qualquer gravação, para não consumir cota.
     require_ai_configured()
 
-    # Check monthly quota
-    has_quota, remaining = await check_chat_quota(tenant_id, plan, db)
+    # Saldo de IA do mês (uma fonte só: plans.max_ai_calls_month).
+    has_quota, _remaining, plan_name, limit = await ai_quota_status(db, tenant_id, plan)
     if not has_quota:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=(
-                "Você atingiu o limite de 20 mensagens mensais do plano Intermediário. "
-                "Faça upgrade para o plano Premium para ter acesso ilimitado."
-            ),
+            detail=ai_quota_exhausted_detail(plan_name, limit),
+            headers={"X-Error-Code": "COTA_IA_ESGOTADA"},
         )
 
     # Fetch simulation context if linked

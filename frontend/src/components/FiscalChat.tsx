@@ -4,6 +4,8 @@ import { Send, Bot, User, Lock, AlertCircle } from 'lucide-react';
 import { CalculatorPlan, ChatMessage } from '../lib/types/calculator';
 import { calculatorAPI, normalizeCalculatorPlan } from '../lib/fiscwise-calculator-api';
 import { useOnlineOnly } from '@/lib/offline/hooks';
+import { useSubscriptionUsage } from '@/lib/hooks/useSubscription';
+import { aiQuotaLabel, aiRemainingFromUsage, type AiRemaining } from '@/features/subscription/planFeatures';
 
 interface Props {
   userPlan?: CalculatorPlan;
@@ -17,8 +19,12 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  // remaining comes from backend after each message; starts as null (unknown)
-  const [remaining, setRemaining] = useState<number | null | 'unlimited'>(null);
+  // Saldo de IA do mês (IA-01): vem do uso do plano e é atualizado a cada resposta.
+  // Uma cota só, plans.max_ai_calls_month: chat e leitura de documentos contam juntos.
+  const { data: usage } = useSubscriptionUsage();
+  const [sentRemaining, setSentRemaining] = useState<AiRemaining>(null);
+  const [quotaDetail, setQuotaDetail] = useState<string | null>(null);
+  const remaining: AiRemaining = sentRemaining ?? aiRemainingFromUsage(usage?.ai_calls_this_month);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -38,13 +44,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
       ? false
       : remaining === 'unlimited' || remaining === null || (typeof remaining === 'number' && remaining > 0);
 
-  const quotaLabel = (() => {
-    if (!canUseChat) return null;
-    if (userPlan === 'PREMIUM') return '∞ mensagens (ilimitado)';
-    if (remaining === null) return 'Verificando quota...';
-    if (typeof remaining === 'number') return `${remaining} mensagens restantes este mês`;
-    return '∞ mensagens (ilimitado)';
-  })();
+  const quotaLabel = canUseChat ? aiQuotaLabel(remaining) : null;
 
   const handleSendMessage = async () => {
     if (!input.trim() || !canUseChat || !hasQuota || loading) return;
@@ -78,7 +78,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
 
       // Sync remaining quota from backend response
       if (response.remaining_quota !== undefined) {
-        setRemaining(response.remaining_quota === null ? 'unlimited' : response.remaining_quota);
+        setSentRemaining(response.remaining_quota === null ? 'unlimited' : response.remaining_quota);
       }
     } catch (error: unknown) {
       const status =
@@ -86,16 +86,17 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
           ? (error as { response?: { status?: number } }).response?.status
           : undefined;
       let errorContent = 'Desculpe, houve um erro ao processar sua mensagem. Tente novamente.';
+      const detail = (error as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
 
       if (status === 429) {
-        // Quota exceeded — update remaining to 0
-        setRemaining(0);
+        // Saldo de IA do mês acabou: o texto (com o limite do plano) vem do servidor.
+        setSentRemaining(0);
         errorContent =
-          'Você atingiu o limite de 20 mensagens mensais do plano Intermediário. Faça upgrade para o plano Premium para acesso ilimitado.';
+          typeof detail === 'string' ? detail : 'Os usos de IA deste mês acabaram. Veja os planos para ter mais.';
+        setQuotaDetail(errorContent);
       } else if (status === 403) {
         errorContent = 'Seu plano não permite acesso ao chat com IA.';
       } else if (status === 503) {
-        const detail = (error as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
         errorContent =
           typeof detail === 'string' ? detail : 'Assistente de IA não configurado nesta instalação.';
       }
@@ -130,9 +131,8 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
         <div>
           <p className="text-base font-semibold text-foreground">Chat com IA não disponível agora</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Seu teste grátis acabou ou a conta está sem plano. Assine o plano{' '}
-            <strong className="text-warning">Intermediário</strong> (20 mensagens/mês) ou{' '}
-            <strong className="text-primary">Premium</strong> (ilimitado) para conversar com o assistente fiscal.
+            Seu teste grátis acabou ou a conta está sem plano. Assine um plano com IA fiscal para conversar
+            com o assistente. O saldo de usos de cada plano aparece em Ver planos.
           </p>
         </div>
         <button
@@ -146,7 +146,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
     );
   }
 
-  // — Quota exhausted —
+  // — Saldo de IA do mês esgotado —
   if (typeof remaining === 'number' && remaining === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-destructive/20 bg-destructive/5 p-10 text-center">
@@ -154,13 +154,19 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
           <AlertCircle className="h-7 w-7 text-destructive" />
         </div>
         <div>
-          <p className="text-base font-semibold text-foreground">Limite mensal de mensagens atingido</p>
+          <p className="text-base font-semibold text-foreground">Os usos de IA deste mês acabaram</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Você usou todas as 20 mensagens mensais do plano Intermediário.
-            O limite renova no início do próximo mês, ou faça upgrade para o{' '}
-            <strong className="text-primary">Premium</strong> para acesso ilimitado.
+            {quotaDetail ??
+              'Chat e leitura de documentos usam o mesmo saldo do plano. O saldo renova no início do próximo mês.'}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => navigate('/configuracoes?aba=plano')}
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition"
+        >
+          Ver planos
+        </button>
       </div>
     );
   }

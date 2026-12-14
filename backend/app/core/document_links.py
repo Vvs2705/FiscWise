@@ -19,6 +19,7 @@ Compatibilidade com registros antigos:
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from typing import Iterable, Protocol
 
@@ -30,6 +31,9 @@ logger = logging.getLogger(__name__)
 DOCUMENTS_BUCKET = "documents"
 SIGNED_URL_TTL = 15 * 60  # segundos; a lista fica aberta na tela alguns minutos
 _REF_PREFIX = f"{DOCUMENTS_BUCKET}/"
+# Nome do objeto: um nível só, sem espaço, %, ?, # ou barra (SEC-M11). Todo
+# upload grava <tenant>/<uuid><ext>; qualquer outra forma não é assinada.
+_OBJECT_NAME_RE = re.compile(r"[A-Za-z0-9._-]+")
 
 
 def storage_ref(object_path: str) -> str:
@@ -56,7 +60,11 @@ def object_path_for(file_url: str | None, tenant_id: uuid.UUID | str) -> str | N
         path = raw[len(_REF_PREFIX):]
     else:
         return None
-    if ".." in path.split("/") or not path.startswith(f"{tenant_id}/"):
+    prefix = f"{tenant_id}/"
+    if not path.startswith(prefix):
+        return None
+    name = path[len(prefix):]
+    if not _OBJECT_NAME_RE.fullmatch(name) or set(name) == {"."}:
         return None
     return path
 
@@ -93,6 +101,10 @@ async def sign_file_urls(items: Iterable[_HasFileUrl], tenant_id: uuid.UUID | st
             logger.exception("Falha ao assinar URLs de documentos (tenant %s)", tenant_id)
     for i, item in enumerate(items):
         if i in paths:
-            item.file_url = signed.get(paths[i])
+            url = signed.get(paths[i])
+            # Só PDF e imagem abrem na tela; o resto baixa (SEC-M8).
+            if url and _storage.extension_of(paths[i]) not in _storage.INLINE_SAFE_EXTS:
+                url = _storage.force_download(url)
+            item.file_url = url
         elif item.file_url and not _is_external_http(item.file_url):
             item.file_url = None

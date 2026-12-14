@@ -109,10 +109,13 @@ async def upload_document(
         aviso = f"[Arquivo {nome} sem texto extraível — por exemplo, PDF escaneado.]"
         texto = f"{texto} {aviso}".strip()
 
-    mime = file.content_type or rag_service.RAG_UPLOAD_EXTS[ext]
-    caminho = f"{current_user.tenant_id}/conhecimento/{_uuid.uuid4().hex}-{nome}"
+    # Tipo pelo mapa fixo de extensão e nome do objeto uuid + extensão: o
+    # nome e o tipo enviados pelo navegador não vão para o Storage (SEC-M8,
+    # SEC-B16). O nome original fica só em file_name.
+    caminho = f"{current_user.tenant_id}/conhecimento/{_uuid.uuid4().hex}{ext}"
+    mime = _storage.content_type_for(caminho)
     try:
-        await _storage.upload_bytes(DOCUMENTS_BUCKET, caminho, conteudo, mime)
+        await _storage.upload_bytes(DOCUMENTS_BUCKET, caminho, conteudo)
     except RuntimeError:
         logger.exception("rag_upload: falha no Storage (%s)", caminho)
         raise HTTPException(
@@ -164,6 +167,9 @@ async def download_document(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Download indisponível agora. Tente de novo em instantes.",
         )
+    # Só PDF abre na tela; DOCX, TXT e MD baixam (SEC-M8).
+    if _storage.extension_of(doc.file_path) not in _storage.INLINE_SAFE_EXTS:
+        url = _storage.force_download(url)
     return {"url": url}
 
 

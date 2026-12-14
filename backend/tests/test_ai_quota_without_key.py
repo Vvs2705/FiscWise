@@ -20,6 +20,24 @@ async def _count_msgs(db, tenant_id) -> int:
     return int(res.scalar_one() or 0)
 
 
+async def _catalogo_de_ia(db):
+    """Catálogo como em produção: a cota de IA vem de plans.max_ai_calls_month."""
+    import uuid as _uuid
+    from decimal import Decimal as _D
+
+    from app.models.plan import Plan
+    from app.services.catalog_cache import invalidate_plans
+
+    db.add_all([
+        Plan(id=_uuid.uuid4(), slug="intermediario", name="Intermediário",
+             price_monthly=_D("149.00"), active=True, max_ai_calls_month=20),
+        Plan(id=_uuid.uuid4(), slug="premium", name="Premium",
+             price_monthly=_D("299.00"), active=True, max_ai_calls_month=None),
+    ])
+    await db.commit()
+    invalidate_plans()
+
+
 @pytest.fixture
 def no_ai_key(monkeypatch):
     monkeypatch.setattr(settings, "OPENAI_API_KEY", "")
@@ -67,6 +85,7 @@ async def test_chat_with_key_still_consumes_quota(client_with_auth_a, test_db, m
     client, user_a, _, _ = client_with_auth_a
     user_a.tenant.plan_slug = PLAN_INTERMEDIARIO
     await test_db.commit()
+    await _catalogo_de_ia(test_db)
 
     with patch(
         "app.api.v1.endpoints.calculator.chat_with_fiscal_assistant", new_callable=AsyncMock

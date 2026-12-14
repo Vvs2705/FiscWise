@@ -200,6 +200,40 @@ VALID_PRIORITIES = {"low", "medium", "high", "critical"}
 VALID_CHECKLIST_STATUSES = {"pending", "received", "approved", "rejected"}
 
 
+async def _ensure_user_in_tenant(db: AsyncSession, tenant_id: UUID, user_id: Optional[UUID]) -> None:
+    """SEC-B13: responsável (assigned_to) precisa ser usuário deste escritório."""
+    if user_id is None:
+        return
+    found = await db.scalar(select(User.id).where(User.id == user_id, User.tenant_id == tenant_id))
+    if found is None:
+        raise HTTPException(status_code=404, detail="Responsável não encontrado neste escritório")
+
+
+async def _ensure_rule_exists(db: AsyncSession, rule_id: Optional[UUID]) -> None:
+    """SEC-B13: regra é global; UUID inexistente vira 404 (antes, erro 500 de FK)."""
+    if rule_id is None:
+        return
+    if await db.scalar(select(ObligationRule.id).where(ObligationRule.id == rule_id)) is None:
+        raise HTTPException(status_code=404, detail="Regra de obrigação não encontrada")
+
+
+async def _ensure_instance_in_tenant(
+    db: AsyncSession, tenant_id: UUID, client_id: UUID, instance_id: Optional[UUID]
+) -> None:
+    """SEC-B13: obrigação do checklist precisa ser deste escritório e deste cliente."""
+    if instance_id is None:
+        return
+    found = await db.scalar(
+        select(ObligationInstance.id).where(
+            ObligationInstance.id == instance_id,
+            ObligationInstance.tenant_id == tenant_id,
+            ObligationInstance.client_id == client_id,
+        )
+    )
+    if found is None:
+        raise HTTPException(status_code=404, detail="Obrigação não encontrada")
+
+
 def _require_owner_or_admin(user: User) -> None:
     if user.role.value not in ("owner", "admin"):
         raise HTTPException(
@@ -274,6 +308,8 @@ async def create_obligation_instance(
         raise HTTPException(422, f"Invalid priority. Valid: {sorted(VALID_PRIORITIES)}")
 
     await ensure_client_in_tenant(db, current_user.tenant_id, body.client_id)
+    await _ensure_rule_exists(db, body.rule_id)
+    await _ensure_user_in_tenant(db, current_user.tenant_id, body.assigned_to)
     instance = ObligationInstance(
         tenant_id=current_user.tenant_id,
         client_id=body.client_id,
@@ -328,6 +364,7 @@ async def update_obligation_instance(
         instance.priority = body.priority
 
     if body.assigned_to is not None:
+        await _ensure_user_in_tenant(db, current_user.tenant_id, body.assigned_to)
         instance.assigned_to = body.assigned_to
     if body.delivery_proof is not None:
         instance.delivery_proof = body.delivery_proof
@@ -521,6 +558,7 @@ async def create_checklist_item(
     _require_owner_or_admin(current_user)
 
     await ensure_client_in_tenant(db, current_user.tenant_id, body.client_id)
+    await _ensure_instance_in_tenant(db, current_user.tenant_id, body.client_id, body.obligation_id)
     item = DocumentChecklistItem(
         tenant_id=current_user.tenant_id,
         client_id=body.client_id,

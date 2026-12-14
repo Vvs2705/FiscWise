@@ -2,7 +2,8 @@
 Developer Settings Endpoints — Phase 12: Public API & Webhooks.
 
 Authenticated routes for managing API keys and webhook subscriptions.
-All endpoints require a valid JWT (standard FiscWise user session).
+All endpoints require a valid JWT (standard FiscWise user session)
+and the OWNER or ADMIN role (SEC-B5).
 """
 
 import uuid
@@ -13,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_user, get_db
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.services import api_key_service, webhook_service
 from app.schemas.developer import (
     ApiKeyCreate,
@@ -27,7 +28,22 @@ from app.schemas.developer import (
 )
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/developer", tags=["Developer"])
+
+
+async def _exige_dono_ou_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Chave de API e webhook dão acesso aos dados do escritório inteiro:
+    só o dono ou um administrador cria, vê ou apaga."""
+    if current_user.role not in (UserRole.OWNER, UserRole.ADMIN):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Só o dono ou um administrador do escritório pode gerenciar chaves de API e webhooks.",
+        )
+    return current_user
+
+
+router = APIRouter(
+    prefix="/developer", tags=["Developer"], dependencies=[Depends(_exige_dono_ou_admin)]
+)
 
 
 # ──────────────────────────────────────────────────────────

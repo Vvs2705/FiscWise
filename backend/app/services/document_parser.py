@@ -8,8 +8,10 @@ Formatos que não lemos (imagem sem OCR, .doc/.xls binários, .zip) não são
 inventado — campo não encontrado no arquivo fica None.
 """
 
+import asyncio
 import csv
 import re
+import zipfile
 # defusedxml: parser que recusa DTD/entidades externas (XXE, "billion laughs").
 from defusedxml import ElementTree as ET
 from defusedxml.common import DefusedXmlException
@@ -24,6 +26,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 SKIPPED_KEY = "skipped_reason"
+
+# Limites contra arquivo feito para travar o servidor (SEC-M9).
+PARSE_TIMEOUT_S = 60.0
+MAX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024  # .xlsx/.docx abertos (zip bomb)
+MAX_PDF_PAGES = 50
 
 _IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".bmp", ".tif", ".tiff"}
 _SKIP_REASONS = {
@@ -62,35 +69,55 @@ async def parse_document(file_path: str, file_name: str) -> tuple[Optional[Dict[
         error_message is set if parsing failed
     """
     try:
-        file_ext = Path(file_name).suffix.lower()
+        # Formato pela extensão do arquivo SALVO (definida pelo servidor no
+        # upload); o nome original do cliente só vale se o salvo não tiver.
+        file_ext = Path(file_path).suffix.lower() or Path(file_name).suffix.lower()
 
-        if file_ext == ".pdf":
-            return await _parse_pdf(file_path)
-        elif file_ext in _SKIP_REASONS:
+        if file_ext in _SKIP_REASONS:
             return skipped_result(file_ext.lstrip("."), _SKIP_REASONS[file_ext]), None
-        elif file_ext in _IMAGE_EXTS:
+        if file_ext in _IMAGE_EXTS:
             return skipped_result("image", _IMAGE_REASON), None
-        elif file_ext == ".xlsx":
-            return await _parse_excel(file_path)
-        elif file_ext == ".docx":
-            return await _parse_word(file_path)
-        elif file_ext == ".txt":
-            return await _parse_text(file_path)
-        elif file_ext == ".xml":
-            return await _parse_xml(file_path)
-        elif file_ext == ".csv":
-            return await _parse_csv(file_path)
-        elif file_ext == ".ofx":
-            return await _parse_ofx(file_path)
-        else:
+        parsers = {
+            ".pdf": _parse_pdf_sync,
+            ".xlsx": _parse_excel_sync,
+            ".docx": _parse_word_sync,
+            ".txt": _parse_text_sync,
+            ".xml": _parse_xml_sync,
+            ".csv": _parse_csv_sync,
+            ".ofx": _parse_ofx_sync,
+        }
+        parser = parsers.get(file_ext)
+        if parser is None:
             return None, f"Unsupported file format: {file_ext}"
+        if file_ext in (".xlsx", ".docx"):
+            erro = _check_zip_size(file_path)
+            if erro:
+                return None, erro
+        # Fora do event loop e com prazo: um PDF ou planilha pesada não trava
+        # a API (a thread termina sozinha; o resultado é descartado).
+        try:
+            return await asyncio.wait_for(asyncio.to_thread(parser, file_path), PARSE_TIMEOUT_S)
+        except asyncio.TimeoutError:
+            return None, f"leitura do arquivo passou do tempo limite ({PARSE_TIMEOUT_S:g} s)"
 
     except Exception as e:
         logger.error(f"Error parsing document: {str(e)}")
         return None, str(e)
 
 
-async def _parse_pdf(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
+def _check_zip_size(file_path: str) -> Optional[str]:
+    """.xlsx/.docx são zip: recusa se o conteúdo aberto passar do teto."""
+    try:
+        with zipfile.ZipFile(file_path) as zf:
+            total = sum(info.file_size for info in zf.infolist())
+    except zipfile.BadZipFile:
+        return "arquivo corrompido ou não é um .xlsx/.docx válido"
+    if total > MAX_UNCOMPRESSED_BYTES:
+        return "arquivo grande demais quando aberto (limite de 100 MB descompactado)"
+    return None
+
+
+def _parse_pdf_sync(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
     """Parse PDF file and extract text."""
     try:
         import pdfplumber
@@ -105,7 +132,9 @@ async def _parse_pdf(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional
         with pdfplumber.open(file_path) as pdf:
             data["total_pages"] = len(pdf.pages)
 
-            for page_num, page in enumerate(pdf.pages, 1):
+            # Só as primeiras páginas: o texto guardado é cortado em 5 mil
+            # caracteres de qualquer jeito.
+            for page_num, page in enumerate(pdf.pages[:MAX_PDF_PAGES], 1):
                 text = page.extract_text() or ""
                 data["pages"].append({
                     "page": page_num,
@@ -123,7 +152,7 @@ async def _parse_pdf(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional
         return None, f"PDF parsing error: {str(e)}"
 
 
-async def _parse_excel(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
+def _parse_excel_sync(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
     """Parse Excel file and extract data."""
     try:
         from openpyxl import load_workbook
@@ -134,25 +163,29 @@ async def _parse_excel(file_path: str) -> tuple[Optional[Dict[str, Any]], Option
             "total_sheets": 0
         }
 
-        wb = load_workbook(file_path, data_only=True)
-        data["total_sheets"] = len(wb.sheetnames)
+        # read_only: lê em streaming, sem montar a planilha inteira na memória.
+        wb = load_workbook(file_path, data_only=True, read_only=True)
+        try:
+            data["total_sheets"] = len(wb.sheetnames)
 
-        # Parse first 3 sheets
-        for sheet_name in wb.sheetnames[:3]:
-            ws = wb[sheet_name]
-            sheet_data = {
-                "name": sheet_name,
-                "rows": []
-            }
+            # Parse first 3 sheets
+            for sheet_name in wb.sheetnames[:3]:
+                ws = wb[sheet_name]
+                sheet_data = {
+                    "name": sheet_name,
+                    "rows": []
+                }
 
-            # Extract first 20 rows
-            for row_idx, row in enumerate(ws.iter_rows(max_row=20, values_only=True), 1):
-                sheet_data["rows"].append({
-                    "row": row_idx,
-                    "values": [str(v) if v is not None else "" for v in row]
-                })
+                # Extract first 20 rows
+                for row_idx, row in enumerate(ws.iter_rows(max_row=20, values_only=True), 1):
+                    sheet_data["rows"].append({
+                        "row": row_idx,
+                        "values": [str(v) if v is not None else "" for v in row]
+                    })
 
-            data["sheets"].append(sheet_data)
+                data["sheets"].append(sheet_data)
+        finally:
+            wb.close()
 
         return data, None
 
@@ -162,7 +195,7 @@ async def _parse_excel(file_path: str) -> tuple[Optional[Dict[str, Any]], Option
         return None, f"Excel parsing error: {str(e)}"
 
 
-async def _parse_word(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
+def _parse_word_sync(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
     """Parse Word document and extract text."""
     try:
         from docx import Document
@@ -207,7 +240,7 @@ async def _parse_word(file_path: str) -> tuple[Optional[Dict[str, Any]], Optiona
         return None, f"Word parsing error: {str(e)}"
 
 
-async def _parse_text(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
+def _parse_text_sync(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
     """Parse plain text file."""
     try:
         with open(file_path, "r", encoding="utf-8") as f:
@@ -369,7 +402,7 @@ def _parse_nfse(root: XmlElement) -> Dict[str, Any]:
     }
 
 
-async def _parse_xml(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
+def _parse_xml_sync(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
     """XML: NF-e (portalfiscal), NFS-e ou XML genérico (só a tag raiz)."""
     try:
         root = _read_xml_root(file_path)
@@ -400,7 +433,7 @@ def _read_text_any(file_path: str) -> str:
     return raw.decode("latin-1")
 
 
-async def _parse_csv(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
+def _parse_csv_sync(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
     """CSV: colunas, nº de linhas e delimitador. Conteúdo não é copiado."""
     try:
         content = _read_text_any(file_path)
@@ -439,7 +472,7 @@ def _ofx_date(value: Optional[str]) -> Optional[str]:
         return None
 
 
-async def _parse_ofx(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
+def _parse_ofx_sync(file_path: str) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
     """OFX (extrato): banco, conta, período, saldo e nº de lançamentos."""
     try:
         content = _read_text_any(file_path)

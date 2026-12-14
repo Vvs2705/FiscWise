@@ -39,7 +39,17 @@ async def test_whatsapp_webhook_exige_header_quando_ha_secret(
         ).status_code
         == 401
     )
+    # O segredo-mestre sozinho não vale: cada escritório usa o derivado (SEG-04).
+    assert (
+        client.post(
+            url, json=WA_PAYLOAD, headers={"X-Webhook-Secret": "s3gr3do-de-teste"}
+        ).status_code
+        == 401
+    )
+    from app.services.whatsapp_service import webhook_secret_for_tenant
+
     ok = client.post(
-        url, json=WA_PAYLOAD, headers={"X-Webhook-Secret": "s3gr3do-de-teste"}
+        url, json=WA_PAYLOAD,
+        headers={"X-Webhook-Secret": webhook_secret_for_tenant(tenant_a.id)},
     )
     assert ok.status_code == 200

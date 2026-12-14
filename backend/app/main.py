@@ -17,6 +17,7 @@ from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
 
+from app.core.campo_cifrado import CifraIndisponivel
 from app.core.config import settings
 from app.core.http_client import ExternalServiceError
 from app.core.middleware import TenantMiddleware
@@ -70,6 +71,30 @@ def weak_production_secrets() -> list[str]:
     return weak
 
 
+def chave_cofre_problema_em_producao() -> str | None:
+    """SEC-B6: em produção, CERT_ENCRYPTION_KEY é obrigatória e precisa ser válida.
+
+    Sem ela o segredo do 2FA ficaria em texto puro e o cofre A1 desligado.
+    Só confere presença e formato (base64 de 32 bytes); nunca gera nem troca a
+    chave (trocar invalida certificados e 2FA já cifrados).
+    """
+    if settings.ENVIRONMENT != "production":
+        return None
+    import base64
+    import binascii
+
+    bruto = (settings.CERT_ENCRYPTION_KEY or "").strip()
+    if not bruto:
+        return "CERT_ENCRYPTION_KEY (ausente: segredo do 2FA ficaria em texto puro)"
+    try:
+        chave = base64.b64decode(bruto, validate=True)
+    except (binascii.Error, ValueError):
+        return "CERT_ENCRYPTION_KEY (inválida: esperado base64 de 32 bytes)"
+    if len(chave) != 32:
+        return "CERT_ENCRYPTION_KEY (inválida: esperado base64 de 32 bytes)"
+    return None
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """
@@ -105,6 +130,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.info("JWT_SECRET_KEY: configured")
 
     missing_secrets += weak_production_secrets()
+    # SEC-B6: sem a chave do cofre, gravar segredo de 2FA ou certificado já
+    # responde 503 (campo_cifrado.CifraIndisponivel). O boot NÃO aborta por
+    # isso: abortar travaria todo deploy de backend até o dono criar o segredo.
+    problema_cofre = chave_cofre_problema_em_producao()
+    if problema_cofre:
+        logger.critical("STARTUP CRITICAL: %s (cofre e 2FA cifrado indisponíveis)", problema_cofre)
 
     if missing_secrets:
         message = f"STARTUP CRITICAL: Required secrets are missing: {', '.join(missing_secrets)}"
@@ -204,6 +235,19 @@ async def _device_auth_error_handler(_request, exc: DeviceAuthError):
     )
 
 
+@app.exception_handler(CifraIndisponivel)
+async def _cifra_indisponivel_handler(_request, _exc: CifraIndisponivel):
+    """SEC-B6: produção sem chave de cifra não grava segredo em texto puro."""
+    logger.critical("CERT_ENCRYPTION_KEY ausente ou inválida: gravação de segredo recusada.")
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": "Recurso de segurança temporariamente indisponível. Tente novamente mais tarde.",
+            "error_code": "CIFRA_INDISPONIVEL",
+        },
+    )
+
+
 @app.exception_handler(ExternalServiceError)
 async def external_service_error_handler(_request, exc: ExternalServiceError):
     """Serviço externo fora do ar → 503 (transitório) ou 502, com mensagem clara."""
@@ -245,6 +289,37 @@ async def live_check():
     )
 
 
+async def _alertar_papel_que_ignora_rls(db) -> None:
+    """SEC-B15: alerta se o usuário do banco tem rolsuper ou rolbypassrls.
+
+    Para esses papéis nem FORCE ROW LEVEL SECURITY vale: o isolamento por
+    escritório no banco deixaria de existir. Só registra (CRITICAL, vai ao
+    Sentry); a resposta pública do /ready não muda e falha aqui não derruba
+    a checagem.
+    """
+    try:
+        bind = db.get_bind()
+        if getattr(getattr(bind, "dialect", None), "name", None) != "postgresql":
+            return
+        linha = (
+            await db.execute(
+                text(
+                    "SELECT rolsuper, rolbypassrls FROM pg_roles "
+                    "WHERE rolname = current_user"
+                )
+            )
+        ).first()
+    except Exception:  # noqa: BLE001 — checagem extra, nunca derruba o /ready
+        logger.warning("Readiness: não deu para conferir o papel do banco (RLS).")
+        return
+    if linha and (linha[0] or linha[1]):
+        logger.critical(
+            "[RLS] O usuário do banco da API tem %s: as policies de RLS não valem "
+            "para ele. Conecte com um papel sem SUPERUSER e sem BYPASSRLS.",
+            "SUPERUSER" if linha[0] else "BYPASSRLS",
+        )
+
+
 @app.get("/ready", tags=["Health"])
 async def ready_check():
     """
@@ -258,6 +333,8 @@ async def ready_check():
         session_factory = get_sessionmaker()
         async with session_factory() as db:
             await db.execute(text("SELECT 1"))
+            if settings.ENVIRONMENT == "production":
+                await _alertar_papel_que_ignora_rls(db)
         return JSONResponse(
             status_code=200,
             content={"status": "ready"}

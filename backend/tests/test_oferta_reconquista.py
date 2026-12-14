@@ -288,7 +288,7 @@ async def test_preapproval_promo_so_com_oferta(test_db, premium_setup, register_
 
     # Sem a oferta na referência: valor promo recusado.
     gw.preapproval = {
-        "status": "authorized", "auto_recurring": {"transaction_amount": promo},
+        "status": "authorized", "auto_recurring": {"transaction_amount": promo, "currency_id": "BRL"},
         "external_reference": montar_referencia(sub.id, "premium", "mensal"),
     }
     r = register_client.post("/api/v1/billing/webhook/mercadopago?data.id=pre_1&type=subscription_preapproval",
@@ -297,14 +297,15 @@ async def test_preapproval_promo_so_com_oferta(test_db, premium_setup, register_
     await test_db.refresh(sub)
     assert sub.status == "trialing"
 
-    # Com a oferta: ativa e marca a oferta como aceita.
+    # Com a oferta: liga a recorrência e marca a oferta como aceita (SEC-M3: o
+    # acesso só é ativado pela cobrança aprovada, que vem em outro aviso).
     gw.preapproval["external_reference"] = montar_referencia(sub.id, "premium", "mensal", oferta.id)
     r = register_client.post("/api/v1/billing/webhook/mercadopago?data.id=pre_1&type=subscription_preapproval",
                              json={"id": "n2", "type": "subscription_preapproval", "data": {"id": "pre_1"}})
     assert r.status_code == 200, r.text
     await test_db.refresh(sub)
     await test_db.refresh(oferta)
-    assert sub.status == "active"
+    assert sub.status == "trialing"
     assert sub.provider_subscription_id == "pre_1"
     assert sub.amount == plan.price_monthly  # sub guarda o preço cheio
     assert oferta.status == STATUS_ACEITA and oferta.preapproval_id == "pre_1"
@@ -328,7 +329,7 @@ async def test_cobranca_promo_reajusta_para_preco_cheio(test_db, premium_setup, 
     oferta.full_amount = plan.price_monthly
     await test_db.commit()
 
-    gw.autorizado = {"preapproval_id": "pre_2", "transaction_amount": promo, "payment": {"status": "approved"}}
+    gw.autorizado = {"preapproval_id": "pre_2", "transaction_amount": promo, "currency_id": "BRL", "payment": {"status": "approved"}}
     r = register_client.post("/api/v1/billing/webhook/mercadopago?data.id=7001&type=subscription_authorized_payment",
                              json={"id": "c1", "type": "subscription_authorized_payment", "data": {"id": "7001"}})
     assert r.status_code == 200, r.text
@@ -375,7 +376,7 @@ async def test_anual_promo_ativa_doze_meses(test_db, premium_setup, register_cli
     oferta = await _oferta(test_db, tenant.id)
     promo = preco_oferta(plan.price_monthly)["anual_promo"]
     gw.pagamento = {
-        "status": "approved", "transaction_amount": promo,
+        "status": "approved", "transaction_amount": promo, "currency_id": "BRL",
         "external_reference": montar_referencia(sub.id, "premium", "anual", oferta.id),
     }
     r = register_client.post("/api/v1/billing/webhook/mercadopago?data.id=900&type=payment",
@@ -393,7 +394,7 @@ async def test_anual_promo_ativa_doze_meses(test_db, premium_setup, register_cli
         select(TenantSubscription).where(TenantSubscription.tenant_id == sub2_tenant.id)
     )).scalar_one()
     gw.pagamento = {
-        "status": "approved", "transaction_amount": promo,
+        "status": "approved", "transaction_amount": promo, "currency_id": "BRL",
         "external_reference": montar_referencia(sub2.id, "premium", "anual"),
     }
     r = register_client.post("/api/v1/billing/webhook/mercadopago?data.id=901&type=payment",

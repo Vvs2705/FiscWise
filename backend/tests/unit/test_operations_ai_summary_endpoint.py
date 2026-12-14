@@ -79,6 +79,11 @@ async def test_client_ai_summary_enforces_existing_chat_quota(monkeypatch) -> No
         "check_chat_quota",
         AsyncMock(return_value=(False, 0)),
     )
+    monkeypatch.setattr(
+        operations,
+        "ai_quota_status",
+        AsyncMock(return_value=(False, 0, "Intermediário", 20)),
+    )
 
     with pytest.raises(HTTPException) as exc_info:
         await operations.get_client_ai_summary(
@@ -88,7 +93,7 @@ async def test_client_ai_summary_enforces_existing_chat_quota(monkeypatch) -> No
         )
 
     assert exc_info.value.status_code == 429
-    assert "atingiu o limite de 20 mensagens mensais" in exc_info.value.detail
+    assert "20 usos de IA do mês" in exc_info.value.detail
 
 
 @pytest.mark.asyncio

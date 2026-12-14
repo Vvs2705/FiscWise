@@ -32,6 +32,7 @@ conferido_em: 2026-11-22
 - Mais notas: `docs/arquitetura/OFFLINE_SYNC.md` e `docs/audit/` (prontidão de release, homologação do Mercado Pago, sistema de design).
 
 ## Em andamento
+- Lote B (cobrança, planos e cota de IA) aplicado no checkout, sem commit: autorizar a assinatura mensal não ativa mais (só a cobrança aprovada); mensal vence no fim do período + 7 dias; rota do Asaas removida; cota de IA única (`plans.max_ai_calls_month`, chat + documentos + calculadora); superusuário por e-mail desligado em produção. Migração de texto dos planos `lb1textoplanos` espera o sim do dono (re-apontar o `down_revision` para o head da main ao mesclar).
 - PRs #117, #118, #119: atualização de GitHub Actions (checkout/upload-artifact, auth e setup-gcloud do Google). Abertos pelo Dependabot.
 - PRs #120, #124: backend, `pydantic >= 2.14.3` e `google-auth 2.62.2`. Dependabot.
 - PRs #121, #122, #123: frontend, `framer-motion` 12 para 14 (salto de versão maior), `postcss` e `react-hook-form`. Dependabot.

@@ -4,6 +4,8 @@ Handles message sending, receiving (webhooks), linking to clients,
 automated document collection, and converting messages to tasks.
 """
 
+import hashlib
+import hmac
 import uuid
 import logging
 from datetime import datetime, date
@@ -20,6 +22,23 @@ from app.models.audit import AuditEvent
 from app.core.integration_mode import is_production_like
 
 logger = logging.getLogger(__name__)
+
+
+def webhook_secret_for_tenant(tenant_id: uuid.UUID | str) -> Optional[str]:
+    """Segredo do webhook de entrada de UM escritório (SEG-04).
+
+    HMAC-SHA256 do segredo-mestre (WHATSAPP_WEBHOOK_SECRET) com o id do
+    escritório: o segredo que vazar na configuração do provedor de um
+    escritório não serve para injetar mensagens em outro. None quando o
+    segredo-mestre não está configurado.
+    """
+    from app.core.config import settings
+
+    master = settings.WHATSAPP_WEBHOOK_SECRET
+    if not master:
+        return None
+    msg = f"whatsapp-webhook:v1:{tenant_id}".encode()
+    return hmac.new(master.encode(), msg, hashlib.sha256).hexdigest()
 
 
 def _normalize_phone(phone: str) -> str:
@@ -243,8 +262,7 @@ async def process_incoming_webhook(
         await db.flush()
 
         logger.info(
-            "Auto-collected document from WhatsApp: '%s' for Client ID: %s",
-            doc_name, inbox.client_id
+            "Documento coletado do WhatsApp: doc=%s cliente=%s", document.id, inbox.client_id
         )
 
         if can_ingest:
@@ -385,7 +403,6 @@ MEDIA_TIMEOUT_S = 15.0
 MEDIA_MAX_REDIRECTS = 3
 MEDIA_SKIP_NO_STORAGE = "storage não configurado: mídia do WhatsApp não foi baixada"
 _MEDIA_TRANSPORT = None  # testes injetam httpx.MockTransport aqui
-_BLOCKED_HOST_SUFFIXES = (".local", ".localhost", ".internal", ".lan", ".home.arpa")
 
 # Mesma ideia do core/file_validator: tipo decidido pelos bytes, não pelo header.
 _BINARY_MEDIA = (
@@ -402,66 +419,52 @@ class MediaRejected(Exception):
     """Mídia recusada (host, tamanho, tipo ou rede). Mensagem vai para parse_error."""
 
 
-def _ip_is_public(ip_text: str) -> bool:
-    import ipaddress
-
-    ip = ipaddress.ip_address(ip_text)
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
-    return ip.is_global and not ip.is_multicast
-
-
 async def _resolve_host(host: str) -> list[str]:
-    import asyncio
-    import socket
+    from app.core import safe_http
 
-    infos = await asyncio.get_running_loop().getaddrinfo(host, 443, type=socket.SOCK_STREAM)
-    return [info[4][0] for info in infos]
+    return await safe_http.resolve_host(host)
 
 
-async def _check_media_url(url: str) -> None:
-    """Anti-SSRF: só https, sem credencial/porta estranha, host público."""
-    import ipaddress
-    from urllib.parse import urlsplit
+async def _check_media_url(url: str) -> list[str]:
+    """Anti-SSRF (core/safe_http): só https, porta 443, sem credencial, host
+    público. Devolve os IPs validados; a conexão usa um deles (sem nova
+    resolução de DNS, contra DNS rebinding)."""
+    from app.core import safe_http
 
-    parts = urlsplit(url)
-    if parts.scheme != "https":
-        raise MediaRejected("mídia recusada: só https é aceito")
-    host = (parts.hostname or "").rstrip(".").lower()
-    if not host or parts.username or parts.password:
-        raise MediaRejected("mídia recusada: URL inválida")
-    if parts.port not in (None, 443):
-        raise MediaRejected("mídia recusada: porta não permitida")
-    if host == "localhost" or host.endswith(_BLOCKED_HOST_SUFFIXES) or "." not in host.strip("[]"):
-        raise MediaRejected("mídia recusada: host interno")
     try:
-        ipaddress.ip_address(host.strip("[]"))
-        addrs = [host.strip("[]")]
-    except ValueError:
-        try:
-            addrs = await _resolve_host(host)
-        except OSError:
-            raise MediaRejected("mídia recusada: host não resolve")
-    if not addrs or not all(_ip_is_public(a) for a in addrs):
-        raise MediaRejected("mídia recusada: endereço privado ou de metadados")
+        _host, ips = await safe_http.resolve_public_ips(url, resolver=_resolve_host)
+    except safe_http.UnsafeURL as exc:
+        raise MediaRejected(f"mídia recusada: {exc}")
+    return ips
 
 
 async def download_media(url: str) -> tuple[bytes, str]:
-    """Baixa a mídia com timeout, teto de tamanho e redirects revalidados."""
+    """Baixa a mídia com timeout, teto de tamanho e redirects revalidados.
+
+    Cada salto: valida a URL, resolve o DNS uma vez e conecta no IP validado
+    (Host e SNI com o nome original). Cliente novo por salto: a conexão de um
+    host nunca é reaproveitada para outro que caia no mesmo IP.
+    """
     import httpx
 
-    async with httpx.AsyncClient(
-        timeout=MEDIA_TIMEOUT_S, follow_redirects=False, transport=_MEDIA_TRANSPORT
-    ) as client:
-        for _ in range(MEDIA_MAX_REDIRECTS + 1):
-            await _check_media_url(url)
+    from app.core import safe_http
+
+    for _ in range(MEDIA_MAX_REDIRECTS + 1):
+        ips = await _check_media_url(url)
+        pinned_url, pin_headers, extensions = safe_http.pinned(url, ips[0])
+        async with httpx.AsyncClient(
+            timeout=MEDIA_TIMEOUT_S, follow_redirects=False, transport=_MEDIA_TRANSPORT
+        ) as client:
             try:
-                async with client.stream("GET", url) as resp:
+                async with client.stream(
+                    "GET", pinned_url, headers=pin_headers, extensions=extensions
+                ) as resp:
                     if resp.is_redirect:
                         location = resp.headers.get("location")
                         if not location:
                             raise MediaRejected("mídia recusada: redirect sem destino")
-                        url = str(resp.url.join(location))
+                        # Junta com a URL lógica (nome), não com a do IP.
+                        url = str(httpx.URL(url).join(location))
                         continue
                     if resp.status_code != 200:
                         raise MediaRejected(f"falha ao baixar mídia (HTTP {resp.status_code})")

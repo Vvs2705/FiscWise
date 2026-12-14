@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.deps import get_current_user, get_db
 from app.core.pagination import Page, page_params, paginate
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.models.whatsapp import WhatsAppInbox, WhatsAppMessage
 from app.services import whatsapp_service
 from app.schemas.whatsapp import (
@@ -270,6 +270,28 @@ async def convert_to_task(
     }
 
 
+@router.get("/webhook-secret")
+async def get_webhook_secret(current_user: User = Depends(get_current_user)):
+    """Segredo do webhook de entrada do PRÓPRIO escritório, para configurar no
+    provedor (header X-Webhook-Secret). Só dono ou administrador."""
+    if current_user.role not in (UserRole.OWNER, UserRole.ADMIN):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Só o dono ou um administrador do escritório vê o segredo do webhook.",
+        )
+    secret = whatsapp_service.webhook_secret_for_tenant(current_user.tenant_id)
+    if not secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Webhook do WhatsApp ainda não configurado neste ambiente.",
+        )
+    return {
+        "path": f"/api/v1/whatsapp/webhooks/{current_user.tenant_id}",
+        "header": "X-Webhook-Secret",
+        "secret": secret,
+    }
+
+
 @router.post("/webhooks/{tenant_id}")
 async def receive_incoming_webhook(
     tenant_id: uuid.UUID,
@@ -283,15 +305,17 @@ async def receive_incoming_webhook(
     mensagens enviadas por clientes via Evolution API / Zapi.
     
     Identifica o tenant pelo path parameter '{tenant_id}'. Exige o header
-    X-Webhook-Secret igual a WHATSAPP_WEBHOOK_SECRET (fail-closed fora de dev).
+    X-Webhook-Secret igual ao segredo DESTE escritório (HMAC do segredo-mestre
+    WHATSAPP_WEBHOOK_SECRET com o tenant_id; ver GET /whatsapp/webhook-secret).
+    Fail-closed fora de dev. O telefone do remetente não vai para o log (LGPD).
     """
-    secret = settings.WHATSAPP_WEBHOOK_SECRET
+    secret = whatsapp_service.webhook_secret_for_tenant(tenant_id)
     if secret:
         if not x_webhook_secret or not hmac.compare_digest(x_webhook_secret, secret):
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid webhook secret")
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Segredo do webhook inválido")
     elif settings.ENVIRONMENT in ("production", "prod", "staging"):
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Webhook not configured")
-    logger.info("WhatsApp webhook received for tenant %s: %s", tenant_id, payload.sender_phone)
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Webhook não configurado")
+    logger.info("WhatsApp webhook recebido: tenant=%s tipo=%s", tenant_id, payload.message_type)
     
     try:
         # Set the current tenant ID in session if DB session has set_context helper

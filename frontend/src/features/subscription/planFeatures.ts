@@ -1,4 +1,5 @@
-import type { Plan } from '@/lib/hooks/useSubscription';
+import type { MotivoBloqueio } from '@/lib/auth';
+import type { Plan, UsageItem } from '@/lib/hooks/useSubscription';
 
 /** Rótulos das chaves de `plans.features` (backend). Chave desconhecida é humanizada. */
 const FEATURE_LABELS: Record<string, string> = {
@@ -8,9 +9,18 @@ const FEATURE_LABELS: Record<string, string> = {
   portal_cliente: 'Portal do cliente',
   obrigacoes: 'Motor de obrigações',
   annual_plan: 'Plano anual',
-  enterprise: 'Recursos para grandes escritórios',
-  migration_assisted: 'Migração assistida',
 };
+
+/**
+ * Marcas de `plans.features` que não viram item na lista: `enterprise` só
+ * identifica o plano e `migration_assisted` prometia um serviço que ainda não
+ * tem escopo definido (PLA-02, decisões D-01/D-02).
+ */
+const HIDDEN_FEATURES = new Set(['ai_chat', 'enterprise', 'migration_assisted']);
+
+/** Canal do botão do Enterprise (decisão D-12: e-mail com assunto preenchido). */
+export const CONTACT_EMAIL = 'contato@vstack-solutions.com.br';
+export const ENTERPRISE_MAILTO = `mailto:${CONTACT_EMAIL}?subject=Plano%20Enterprise%20FiscWise`;
 
 export function featureLabel(key: string): string {
   if (FEATURE_LABELS[key]) return FEATURE_LABELS[key];
@@ -23,18 +33,19 @@ export function planFeatureList(
   plan: Pick<Plan, 'max_clients' | 'max_users' | 'max_ai_calls_month' | 'features'> &
     Partial<Pick<Plan, 'max_documents_per_client'>>,
 ): string[] {
-  const items = [
-    plan.max_clients == null ? 'Clientes ilimitados' : `Até ${plan.max_clients} clientes`,
-    plan.max_users == null ? 'Usuários ilimitados' : `Até ${plan.max_users} usuários`,
-  ];
+  // PLA-03 (decisão D-03): sem "usuários" enquanto o módulo de equipe não existir.
+  const items = [plan.max_clients == null ? 'Clientes ilimitados' : `Até ${plan.max_clients} clientes`];
   if (typeof plan.max_documents_per_client === 'number') {
     items.push(`Até ${plan.max_documents_per_client} documentos por cliente`);
   }
   if (plan.max_ai_calls_month == null) items.push('IA Fiscal sem limite mensal');
-  else if (plan.max_ai_calls_month > 0) items.push(`IA Fiscal (${plan.max_ai_calls_month} mensagens/mês)`);
+  else if (plan.max_ai_calls_month > 0) {
+    // Uma cota só (SEC-M4 + IA-01): chat e leitura de documentos contam juntos.
+    items.push(`IA Fiscal (${plan.max_ai_calls_month} usos/mês: chat e leitura de documentos)`);
+  }
 
   for (const [key, enabled] of Object.entries(plan.features ?? {})) {
-    if (!enabled || key === 'ai_chat') continue; // IA já descrita pelo limite acima
+    if (!enabled || HIDDEN_FEATURES.has(key)) continue; // IA já descrita pelo limite acima
     items.push(featureLabel(key));
   }
   return items;
@@ -60,8 +71,8 @@ export function planLacksFeature(
 /** Texto aprovado de cada plano (mesmo da página inicial). O do banco é só reserva. */
 const PLAN_COPY: Record<string, string> = {
   intermediario: 'Para escritórios em crescimento: portal do cliente, calendário de obrigações e IA fiscal.',
-  premium: 'Sem limite de clientes e usuários, com dossiê em PDF e IA fiscal sem limite mensal.',
-  enterprise: 'Para redes e grandes escritórios: migração assistida, SLA dedicado e contrato personalizado.',
+  premium: 'Sem limite de clientes, com dossiê em PDF e IA fiscal sem limite mensal.',
+  enterprise: 'Para redes e grandes escritórios, com contrato personalizado.',
 };
 
 export function planDescription(plan: Pick<Plan, 'slug' | 'description'>): string | null {
@@ -87,4 +98,31 @@ export function formatPlanPrice(price: number | string | null | undefined): stri
   if (price === null || price === undefined) return 'Sob consulta';
   if (Number(price) === 0) return 'Grátis';
   return `${Number(price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}/mês`;
+}
+
+/** Saldo de IA do mês a partir do uso do plano (GET /subscription/usage). */
+export type AiRemaining = number | 'unlimited' | null;
+
+export function aiRemainingFromUsage(item: UsageItem | null | undefined): AiRemaining {
+  if (!item) return null;
+  if (item.limit === null) return 'unlimited';
+  return Math.max(item.limit - item.used, 0);
+}
+
+export function aiQuotaLabel(remaining: AiRemaining): string {
+  if (remaining === null) return 'Conferindo o saldo de IA...';
+  if (remaining === 'unlimited') return 'IA sem limite mensal';
+  return remaining === 1 ? '1 uso de IA restante este mês' : `${remaining} usos de IA restantes este mês`;
+}
+
+/** PLA-05: título da faixa de só leitura pela causa do bloqueio. */
+const TITULO_BLOQUEIO: Record<MotivoBloqueio, string> = {
+  teste_encerrado: 'Seu teste acabou.',
+  pagamento_em_atraso: 'O pagamento da assinatura não foi aprovado.',
+  assinatura_suspensa: 'Sua assinatura está suspensa.',
+  periodo_encerrado: 'O período pago terminou.',
+};
+
+export function tituloBloqueio(motivo: MotivoBloqueio | null | undefined): string {
+  return (motivo && TITULO_BLOQUEIO[motivo]) || TITULO_BLOQUEIO.teste_encerrado;
 }

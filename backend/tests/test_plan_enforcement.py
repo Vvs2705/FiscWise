@@ -387,10 +387,18 @@ class _FakeGatewayPreapproval:
     def configurado(self) -> bool:
         return True
 
+    async def obter_pagamento_autorizado(self, recurso_id: str) -> dict:
+        return {
+            "preapproval_id": "pre_teste_123",
+            "transaction_amount": self.valor,
+            "currency_id": "BRL",
+            "payment": {"status": "approved"},
+        }
+
     async def obter_preapproval(self, recurso_id: str) -> dict:
         return {
             "status": "authorized",
-            "auto_recurring": {"transaction_amount": self.valor},
+            "auto_recurring": {"transaction_amount": self.valor, "currency_id": "BRL"},
         }
 
 
@@ -407,11 +415,12 @@ class _FakeGatewayPayment:
             "status": "approved",
             "external_reference": self.external_reference,
             "transaction_amount": self.valor,
+            "currency_id": "BRL",
         }
 
 
 @pytest.mark.asyncio
-async def test_webhook_preapproval_ativa_e_seta_plan_slug(
+async def test_webhook_cobranca_aprovada_ativa_e_seta_plan_slug(
     test_db, premium_setup, register_client, monkeypatch
 ):
     plan, tenant, _ = premium_setup
@@ -434,6 +443,14 @@ async def test_webhook_preapproval_ativa_e_seta_plan_slug(
     resp = register_client.post(
         "/api/v1/billing/webhook/mercadopago",
         json={"id": "evt-1", "type": "preapproval", "data": {"id": "pre_teste_123"}},
+    )
+    assert resp.status_code == 200, resp.text
+    await test_db.refresh(sub)
+    assert sub.status == "trialing"  # SEC-M3: autorizar não é pagar
+
+    resp = register_client.post(
+        "/api/v1/billing/webhook/mercadopago",
+        json={"id": "evt-1b", "type": "subscription_authorized_payment", "data": {"id": "77"}},
     )
     assert resp.status_code == 200, resp.text
 

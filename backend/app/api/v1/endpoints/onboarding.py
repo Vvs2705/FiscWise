@@ -7,12 +7,11 @@ Creates tenant and owner user in a single atomic transaction.
 
 import logging
 import os
-import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,7 +20,7 @@ from app.core.auth_rate_limiter import auth_rate_limiter, get_client_ip
 from app.core.deps import get_current_user, get_db, signup_complete
 from app.core.plan_access import TRIAL_DAYS
 from app.core.security import create_access_token, get_password_hash, verify_google_signup_token
-from app.core.validators import validate_cpf_or_cnpj
+from app.core.validators import somente_digitos, validate_cpf_or_cnpj
 from app.models.billing import TenantSubscription
 from app.models.plan import Plan
 from app.models.tenant import Tenant, SubscriptionStatus
@@ -55,6 +54,15 @@ TRIAL_PLAN_SLUG = "premium"
 TERMS_VERSION = "v1.6"
 
 
+EMAIL_EM_USO_CODE = "EMAIL_ALREADY_EXISTS"
+# CAD-01 / SEC-B1: mesma frase no cadastro por senha e pelo Google, sem
+# repetir o e-mail na resposta.
+EMAIL_EM_USO_DETAIL = "Este e-mail já tem conta. Entre ou recupere a senha."
+SENHA_LONGA_DETAIL = (
+    "A senha pode ter no máximo 72 bytes (cerca de 72 letras sem acento). "
+    "Escolha uma senha mais curta."
+)
+
 DOCUMENTO_INVALIDO_CODE = "INVALID_DOCUMENT"
 DOCUMENTO_EM_USO_CODE = "DOCUMENT_ALREADY_USED"
 DOCUMENTO_EM_USO_DETAIL = (
@@ -64,8 +72,9 @@ DOCUMENTO_EM_USO_DETAIL = (
 
 
 def _normalizar_documento(document: Optional[str]) -> str:
-    """CNPJ/CPF obrigatório e válido → só dígitos (um teste grátis por documento)."""
-    digitos = re.sub(r"\D", "", document or "")
+    """CNPJ/CPF obrigatório e válido → só dígitos 0-9 ASCII (um teste grátis
+    por documento). Dígitos Unicode não contam (SEC-M2)."""
+    digitos = somente_digitos(document)
     if not validate_cpf_or_cnpj(digitos):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -152,6 +161,7 @@ async def _create_tenant_and_owner(
     hashed_password: str,
     owner_full_name: Optional[str],
     owner_phone: Optional[str],
+    email_verified: bool = False,
 ) -> AuthResponse:
     """Cria escritório + dono numa transação só. Os termos já foram aceitos
     (o schema recusa terms_accepted=false). `document` já vem normalizado."""
@@ -182,6 +192,7 @@ async def _create_tenant_and_owner(
             phone=owner_phone,
             role=UserRole.OWNER,
             is_active=True,
+            email_verified_at=now_utc if email_verified else None,
         )
         db.add(new_owner)
         await db.commit()
@@ -211,7 +222,7 @@ async def _create_tenant_and_owner(
         logger.warning("Tenant registration failed due to integrity constraint", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Registration data conflicts with an existing record.",
+            detail="Estes dados já estão em uso por outra conta. Entre ou fale com o suporte.",
             headers={"X-Error-Code": "REGISTRATION_CONFLICT"}
         )
     except Exception:
@@ -219,15 +230,31 @@ async def _create_tenant_and_owner(
         logger.error("Tenant registration failed", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to create tenant and owner user. Please try again.",
+            detail="Não foi possível criar a sua conta agora. Tente novamente em instantes.",
             headers={"X-Error-Code": "REGISTRATION_FAILED"}
         )
+
+
+async def _email_ja_cadastrado(db: AsyncSession, email: str) -> bool:
+    """E-mail em qualquer escritório, sem diferenciar maiúsculas (SEC-A3)."""
+    return (
+        await db.execute(select(User.id).where(func.lower(User.email) == email).limit(1))
+    ).first() is not None
+
+
+def _email_em_uso() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail=EMAIL_EM_USO_DETAIL,
+        headers={"X-Error-Code": EMAIL_EM_USO_CODE},
+    )
 
 
 @router.post("/register", response_model=AuthResponse, summary="Register New Tenant")
 async def register_tenant(
     registration: TenantRegistrationRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db)
 ) -> AuthResponse:
     """
@@ -260,30 +287,43 @@ async def register_tenant(
     auth_rate_limiter.check_login_ip(rl_key)
     auth_rate_limiter.record_login_failure(rl_key)
 
-    # Step 1: Check if email is already registered
-    existing_user_query = await db.execute(
-        select(User).where(User.email == registration.owner_email)
-    )
-    existing_user = existing_user_query.scalar_one_or_none()
-    
-    if existing_user:
+    owner_email = str(registration.owner_email).strip().lower()
+
+    # SEC-B1: o hash roda ANTES de olhar se o e-mail existe, para o tempo de
+    # resposta não denunciar conta cadastrada. CAD-01: senha acima de 72 bytes
+    # (limite do bcrypt) vira 422 em português, não 500.
+    try:
+        hashed_password = get_password_hash(registration.owner_password)
+    except ValueError:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Email '{registration.owner_email}' is already registered",
-            headers={"X-Error-Code": "EMAIL_ALREADY_EXISTS"}
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=SENHA_LONGA_DETAIL,
+            headers={"X-Error-Code": "PASSWORD_TOO_LONG"},
         )
 
+    if await _email_ja_cadastrado(db, owner_email):
+        raise _email_em_uso()
+
     documento = _normalizar_documento(registration.document)
-    return await _create_tenant_and_owner(
+    response = await _create_tenant_and_owner(
         db,
         company_name=registration.company_name,
         document=documento,
         plan_slug=registration.plan_slug,
-        owner_email=registration.owner_email,
-        hashed_password=get_password_hash(registration.owner_password),
+        owner_email=owner_email,
+        hashed_password=hashed_password,
         owner_full_name=registration.owner_full_name,
         owner_phone=registration.owner_phone,
     )
+    # SEC-M5: a conta nasce com e-mail NÃO confirmado. O link de confirmação
+    # sai em background quando a página do site existir (flag em auth.py).
+    from app.api.v1.endpoints import auth as auth_endpoints
+
+    if auth_endpoints.ENVIAR_CONFIRMACAO_NO_CADASTRO:
+        background_tasks.add_task(
+            auth_endpoints.enviar_confirmacao_email, response.user.id, owner_email
+        )
+    return response
 
 
 @router.post("/register-google", response_model=AuthResponse, summary="Register New Tenant (Google)")
@@ -310,12 +350,11 @@ async def register_tenant_google(
         )
     email, google_name = verified
 
-    existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
-    if existing:
+    if await _email_ja_cadastrado(db, email):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Este e-mail já tem conta. Entre com o Google pela tela de login.",
-            headers={"X-Error-Code": "EMAIL_ALREADY_EXISTS"},
+            headers={"X-Error-Code": EMAIL_EM_USO_CODE},
         )
 
     documento = _normalizar_documento(registration.document)
@@ -329,6 +368,8 @@ async def register_tenant_google(
         hashed_password=get_password_hash(os.urandom(32).hex()),
         owner_full_name=(registration.owner_full_name or google_name or None),
         owner_phone=registration.owner_phone,
+        # O signup_token só sai depois de o Google confirmar o e-mail.
+        email_verified=True,
     )
     await log_audit_event(
         db=db,

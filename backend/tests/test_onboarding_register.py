@@ -145,7 +145,8 @@ async def test_register_duplicate_email_returns_400(register_client, test_db: As
 
     assert response.status_code == 400
     assert response.headers.get("X-Error-Code") == "EMAIL_ALREADY_EXISTS"
-    assert "already registered" in response.json()["detail"]
+    # CAD-01: mensagem em português, sem repetir o e-mail.
+    assert response.json()["detail"] == "Este e-mail já tem conta. Entre ou recupere a senha."
 
 
 # ---------------------------------------------------------------------------

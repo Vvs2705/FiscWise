@@ -321,3 +321,15 @@ def _reset_auth_rate_limiter():
         for key in redis_client.scan_iter("rl:*"):
             redis_client.delete(key)
     yield
+
+
+@pytest.fixture(autouse=True)
+def _dns_falso(monkeypatch):
+    """Testes não usam rede: todo host resolve para um IP público de exemplo.
+    Teste de SSRF que precisa de IP interno troca o resolvedor por conta própria."""
+    from app.core import safe_http
+
+    async def _resolve(host):
+        return ["93.184.216.34"]
+
+    monkeypatch.setattr(safe_http, "resolve_host", _resolve)

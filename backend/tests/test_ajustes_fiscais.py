@@ -278,9 +278,15 @@ async def test_upload_txt_anexo_e_visao_da_equipe(client_with_auth_a, equipe_b, 
     assert doc["file_name"] == "lei-iss.txt"
     assert doc["file_size"] == len(texto.encode("utf-8"))
     assert len(doc["content"]) > 5000  # texto inteiro, sem o corte do parser
-    assert upload.await_args.args[1].endswith("-lei-iss.txt")
+    # Objeto com nome uuid + extensão; o nome original fica em file_name (SEC-B16).
+    import re as _re
+    assert _re.fullmatch(r"[0-9a-f-]{36}/conhecimento/[0-9a-f]{32}\.txt", upload.await_args.args[1])
+    assert doc["file_mime"].startswith("text/plain")
 
-    assert http_a.get(f"/api/v1/rag/documents/{doc['id']}/download").json() == {"url": "https://assinado/arquivo"}
+    # .txt não abre na tela: o link força download (SEC-M8).
+    assert http_a.get(f"/api/v1/rag/documents/{doc['id']}/download").json() == {
+        "url": "https://assinado/arquivo?download="
+    }
 
     # Tipo não aceito.
     ruim = http_a.post("/api/v1/rag/documents/upload", files={"file": ("x.exe", b"MZ", "application/octet-stream")},

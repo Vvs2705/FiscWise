@@ -49,6 +49,8 @@ _EXCLUDED_EXACT_PATHS: Set[str] = {
     "/api/v1/auth/password-reset/request",
     "/api/v1/auth/password-reset/confirm",
     "/api/v1/auth/password-reset/available",
+    # Link de confirmação de e-mail (token assinado no corpo, sem login).
+    "/api/v1/auth/verify-email",
     "/api/v1/ready",         # Public database readiness check
 }
 

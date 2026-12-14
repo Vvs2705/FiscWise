@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import os
+import time
 
 import pyotp
 import pytest
@@ -60,7 +61,13 @@ async def test_segredo_legado_continua_valendo_e_e_cifrado_no_login(client_with_
     assert _verificar(http, user, segredo).status_code == 200
     await db.refresh(user)
     assert campo_cifrado.esta_cifrado(user.two_factor_secret)
-    assert _verificar(http, user, segredo).status_code == 200
+    # O mesmo código não entra duas vezes (SEC-B2): o 2º login usa o do
+    # período seguinte, ainda dentro da janela de tolerância.
+    r = http.post("/api/v1/auth/login/verify-2fa", json={
+        "mfa_token": create_mfa_token(str(user.id)),
+        "otp_code": pyotp.TOTP(segredo).at(time.time() + 30),
+    })
+    assert r.status_code == 200, r.text
 
 
 async def test_valor_cifrado_nao_vale_para_outro_usuario(chave_cofre, user_a, user_b):

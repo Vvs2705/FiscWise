@@ -5,10 +5,12 @@ Centralized configuration management using Pydantic Settings.
 Loads environment variables and provides type-safe configuration access.
 """
 
+import os
+import secrets
 from typing import List
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 
-from pydantic import field_validator, ConfigDict
+from pydantic import Field, field_validator, ConfigDict
 from pydantic_settings import BaseSettings
 
 
@@ -25,7 +27,11 @@ class Settings(BaseSettings):
     # field whose @field_validator reads info.data.get("ENVIRONMENT") must be
     # declared AFTER this line so that ENVIRONMENT is already in info.data
     # when those validators run.
-    ENVIRONMENT: str = "development"
+    # SEC-M10: sem ENVIRONMENT, o padrão é "production" quando o processo roda
+    # no Cloud Run (que sempre define K_SERVICE) e "development" fora dele.
+    ENVIRONMENT: str = Field(
+        default_factory=lambda: "production" if os.environ.get("K_SERVICE") else "development"
+    )
 
     APP_NAME: str = "FiscWise"
     APP_VERSION: str = "1.0.0"
@@ -147,8 +153,23 @@ class Settings(BaseSettings):
                     "Run: flyctl secrets set JWT_SECRET_KEY=$(openssl rand -hex 64)"
                 )
                 return ""
-            # Dev default only if not in production
-            return "dev_secret_key_do_not_use_in_production_change_in_railway"
+            # SEC-M10: nada de chave fixa no código. Fora de produção, sem
+            # segredo configurado, cada processo sorteia o seu (tokens não
+            # sobrevivem a um restart, mas ninguém consegue forjá-los).
+            import logging as _logging
+            _logging.getLogger(__name__).warning(
+                "JWT_SECRET_KEY ausente: usando chave aleatória deste processo "
+                "(defina JWT_SECRET_KEY no .env para sessões estáveis)."
+            )
+            return secrets.token_hex(32)
+
+        # SEC-M10: fora de "test", segredo JWT curto é recusado já no import.
+        # Em production/staging não quebra o import (o /health precisa
+        # responder); o lifespan de main.py aborta o boot nesse caso.
+        if environment not in {"production", "staging", "test", "testing"} and len(v) < 32:
+            raise ValueError(
+                "JWT_SECRET_KEY precisa de 32+ caracteres (gere com: openssl rand -hex 64)."
+            )
 
         if environment in {"production", "staging"} and "dev_secret" in v.lower():
             # NEVER raise ValueError here — it causes a ValidationError at import
@@ -191,8 +212,11 @@ class Settings(BaseSettings):
     # Gerar: python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"
     CERT_ENCRYPTION_KEY: str = ""
 
-    # Segredo do webhook de entrada do WhatsApp (header X-Webhook-Secret).
-    # Vazio: aceito só em dev; em produção/staging o webhook é rejeitado.
+    # Segredo-MESTRE do webhook de entrada do WhatsApp. Cada escritório usa o
+    # próprio segredo no header X-Webhook-Secret: HMAC-SHA256(mestre,
+    # "whatsapp-webhook:v1:<tenant_id>"), mostrado em GET /whatsapp/webhook-secret.
+    # O mestre sozinho não é aceito. Vazio: aceito só em dev; em
+    # produção/staging o webhook é rejeitado.
     WHATSAPP_WEBHOOK_SECRET: str = ""
 
     # Jobs agendados de negócio (cobrança, obrigações, lembretes) rodam só onde

@@ -9,6 +9,24 @@ from app.models.calculator import CalculatorSimulation, SimulationType, FiscalAs
 from app.core.plan_access import PLAN_FREE, PLAN_INTERMEDIARIO, PLAN_PREMIUM
 from app.schemas.calculator import RegimeSimulationCreate, IcmsSimulationCreate, PisCofinsSimulationCreate, AssistantMessageCreate, PdfExportRequest
 
+async def _catalogo_de_ia(db):
+    """Catálogo como em produção: a cota de IA vem de plans.max_ai_calls_month."""
+    import uuid as _uuid
+    from decimal import Decimal as _D
+
+    from app.models.plan import Plan
+    from app.services.catalog_cache import invalidate_plans
+
+    db.add_all([
+        Plan(id=_uuid.uuid4(), slug="intermediario", name="Intermediário",
+             price_monthly=_D("149.00"), active=True, max_ai_calls_month=20),
+        Plan(id=_uuid.uuid4(), slug="premium", name="Premium",
+             price_monthly=_D("299.00"), active=True, max_ai_calls_month=None),
+    ])
+    await db.commit()
+    invalidate_plans()
+
+
 @pytest.fixture
 def mock_ai_services(monkeypatch):
     """Mock the OpenAI integration services to avoid hitting the actual API."""
@@ -166,6 +184,7 @@ async def test_chat_success_on_intermediario_plan(client_with_auth_a, test_db, m
     client, user_a, _, _ = client_with_auth_a
     user_a.tenant.plan_slug = PLAN_INTERMEDIARIO
     await test_db.commit()
+    await _catalogo_de_ia(test_db)
 
     payload = AssistantMessageCreate(content="Como funciona o Lucro Presumido?")
 
@@ -178,7 +197,7 @@ async def test_chat_success_on_intermediario_plan(client_with_auth_a, test_db, m
     data = response.json()
     assert data["user_message"]["content"] == "Como funciona o Lucro Presumido?"
     assert data["assistant_message"]["content"] == "Resposta Mock Chat"
-    # Starting quota is 20. 1 user message sent, so remaining should be 19.
+    # Saldo do plano (plans.max_ai_calls_month) é 20; 1 mensagem enviada → 19.
     assert data["remaining_quota"] == 19
 
 @pytest.mark.asyncio
@@ -187,6 +206,7 @@ async def test_chat_quota_limit_enforced(client_with_auth_a, test_db, mock_ai_se
     client, user_a, _, _ = client_with_auth_a
     user_a.tenant.plan_slug = PLAN_INTERMEDIARIO
     await test_db.commit()
+    await _catalogo_de_ia(test_db)
 
     # Pre-populate 20 chat messages from this user in the current calendar month
     now = datetime.now(timezone.utc)
@@ -207,7 +227,8 @@ async def test_chat_quota_limit_enforced(client_with_auth_a, test_db, mock_ai_se
         json=payload.model_dump(mode="json"),
     )
     assert response.status_code == 429
-    assert "atingiu o limite de 20 mensagens mensais" in response.json()["detail"]
+    assert "20 usos de IA do mês" in response.json()["detail"]
+    assert response.headers.get("X-Error-Code") == "COTA_IA_ESGOTADA"
 
 @pytest.mark.asyncio
 async def test_chat_premium_plan_has_unlimited_quota(client_with_auth_a, test_db, mock_ai_services):
@@ -215,6 +236,7 @@ async def test_chat_premium_plan_has_unlimited_quota(client_with_auth_a, test_db
     client, user_a, _, _ = client_with_auth_a
     user_a.tenant.plan_slug = PLAN_PREMIUM
     await test_db.commit()
+    await _catalogo_de_ia(test_db)
 
     # Pre-populate 25 chat messages from this user in the current calendar month
     now = datetime.now(timezone.utc)

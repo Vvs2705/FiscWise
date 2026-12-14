@@ -81,7 +81,12 @@ class TestApiKeysCRUD:
     async def test_tenant_isolation_api_keys(self, client_with_auth_a, client_with_auth_b, test_db):
         """Tenant A cannot see or revoke Tenant B's keys."""
         client_a, user_a, _, _ = client_with_auth_a
-        client_b, user_b, _, _ = client_with_auth_b
+        client_b, user_b, _, db = client_with_auth_b
+        # /developer é só para dono/admin (SEC-B5); o user_b padrão é MEMBER.
+        from app.models.user import UserRole
+
+        user_b.role = UserRole.OWNER
+        await db.commit()
 
         # Create a key for Tenant A
         resp_a = client_a.post("/api/v1/developer/api-keys", json={"name": "Chave A"})

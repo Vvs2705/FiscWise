@@ -113,7 +113,15 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Dialog } from '@/components/ui/Dialog';
 import { FeatureGate } from '@/components/ui/FeatureGate';
 import { isFeatureEnabled } from '@/lib/featureFlags';
-import { formatPlanPrice, planDescription, planFeatureList, sortPlans } from '@/features/subscription/planFeatures';
+import {
+  CONTACT_EMAIL,
+  ENTERPRISE_MAILTO,
+  formatPlanPrice,
+  planDescription,
+  planFeatureList,
+  sortPlans,
+  tituloBloqueio,
+} from '@/features/subscription/planFeatures';
 
 // ─── Schemas ────────────────────────────────────────────────────────────────
 
@@ -683,6 +691,8 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
   const cancelScheduled = subAtiva && !emTeste && !!subscription?.cancelled_at;
   // Enterprise: contrato com a equipe (cobrança manual). Troca e encerramento são pelo contrato.
   const contratoManual = subAtiva && subscription?.billing_provider === 'manual';
+  // PLA-04: contrato manual ou Enterprise vê "Contrato ativo", sem preço e sem "Como contratar".
+  const contratoAtivo = !acessoExpirado && (contratoManual || currentSlug === 'enterprise');
   const hasPaidPlan = subAtiva && !emTeste && !acessoExpirado && currentSlug !== 'free';
   const fimDoTeste = tenant?.trial_ends_at ?? subscription?.trial_ends_at ?? null;
   // Assinatura paga confirmada vale mais que o status gravado no escritório.
@@ -708,11 +718,8 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
         usage.clients.limit !== null && usage.clients.percent !== null && usage.clients.percent >= 80
           ? `Clientes ativos em ${Math.round(usage.clients.percent)}% da capacidade`
           : null,
-        usage.users.limit !== null && usage.users.percent !== null && usage.users.percent >= 80
-          ? `Usuários em ${Math.round(usage.users.percent)}% da capacidade`
-          : null,
         usage.ai_calls_this_month.limit !== null && usage.ai_calls_this_month.percent !== null && usage.ai_calls_this_month.percent >= 80
-          ? `Mensagens de IA em ${Math.round(usage.ai_calls_this_month.percent)}% da capacidade`
+          ? `Usos de IA em ${Math.round(usage.ai_calls_this_month.percent)}% do saldo do mês`
           : null,
       ].filter(Boolean)
     : [];
@@ -739,17 +746,27 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
               <p className="mt-0.5 text-2xl font-bold">
                 {acessoExpirado ? 'Sem plano' : emTeste ? `${currentPlanName} (teste grátis)` : currentPlanName}
               </p>
-              {activeDbPlan && !emTeste && !acessoExpirado && (
+              {activeDbPlan && !emTeste && !acessoExpirado && !contratoAtivo && (
                 <p className="text-sm text-muted-foreground">{formatPlanPrice(activeDbPlan.price_monthly)}</p>
               )}
             </div>
             <Badge
               variant={
-                acessoExpirado ? 'error' : emTeste ? 'warning' : cancelScheduled ? 'default' : statusTone[statusKey] ?? 'warning'
+                acessoExpirado
+                  ? 'error'
+                  : contratoAtivo
+                  ? 'success'
+                  : emTeste
+                  ? 'warning'
+                  : cancelScheduled
+                  ? 'default'
+                  : statusTone[statusKey] ?? 'warning'
               }
             >
               {acessoExpirado
                 ? 'Só leitura'
+                : contratoAtivo
+                ? 'Contrato ativo'
                 : emTeste
                 ? 'Teste grátis'
                 : cancelScheduled
@@ -774,7 +791,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
 
           {acessoExpirado && (
             <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground">
-              Seu teste grátis (ou período pago) acabou e a conta está só para leitura. Assine um plano para
+              {tituloBloqueio(tenant?.motivo_bloqueio)} A conta está só para leitura. Assine um plano para
               voltar a cadastrar e editar. Seus dados ficam guardados por 60 dias para consulta e exportação;
               antes de qualquer exclusão, avisamos por e-mail.
             </div>
@@ -792,7 +809,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
           {contratoManual ? (
             <p className="text-sm text-muted-foreground">
               Seu plano é um contrato com a equipe FiscWise. Para mudar ou encerrar, fale com{' '}
-              <a className="underline" href="mailto:contato@vstack-solutions.com.br">contato@vstack-solutions.com.br</a>.
+              <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
             </p>
           ) : isOwner ? (
             <div className="flex flex-wrap gap-2">
@@ -839,9 +856,13 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
           </CardHeader>
           <CardContent className="space-y-3">
             <UsageBar label="Clientes ativos" used={usage.clients.used} limit={usage.clients.limit} />
-            <UsageBar label="Usuários" used={usage.users.used} limit={usage.users.limit} />
+            {/* PLA-03: sem barra de usuários enquanto o módulo de equipe não existir (D-03). */}
             {usage.ai_calls_this_month.limit !== 0 && (
-              <UsageBar label="Mensagens IA" used={usage.ai_calls_this_month.used} limit={usage.ai_calls_this_month.limit} />
+              <UsageBar
+                label="Usos de IA (chat e leitura de documentos)"
+                used={usage.ai_calls_this_month.used}
+                limit={usage.ai_calls_this_month.limit}
+              />
             )}
           </CardContent>
         </Card>
@@ -856,7 +877,9 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
                 ? 'Assine um plano para voltar a cadastrar e editar. Seus dados continuam aqui, só para leitura.'
                 : emTeste
                 ? 'Escolha o plano que vai usar depois do teste. O Premium mantém tudo o que você está usando agora.'
-                : 'Compare os planos abaixo se precisar de mais clientes, mais usuários ou do dossiê em PDF.'}
+                : contratoAtivo
+                ? 'Seu contrato está ativo. Para mudar o que está contratado, fale com a equipe.'
+                : 'Compare os planos abaixo se precisar de mais clientes, de mais usos de IA ou do dossiê em PDF.'}
             </p>
             {nearLimitItems.length > 0 && (
               <div className="rounded-lg border border-warning/20 bg-warning/5 p-3 text-sm text-warning">
@@ -866,14 +889,16 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
               </div>
             )}
           </div>
-          <div className="rounded-xl border bg-muted/30 p-4">
-            <p className="text-xs font-medium text-muted-foreground">Como contratar</p>
-            <div className="mt-3 space-y-3 text-sm text-muted-foreground">
-              <p>1. Clique em "Assinar" no plano que você quer.</p>
-              <p>2. Escolha mensal, trimestral, semestral ou anual, e Pix ou cartão.</p>
-              <p>3. Pague no Mercado Pago. O plano é liberado assim que o pagamento é aprovado.</p>
+          {!contratoAtivo && (
+            <div className="rounded-xl border bg-muted/30 p-4">
+              <p className="text-xs font-medium text-muted-foreground">Como contratar</p>
+              <div className="mt-3 space-y-3 text-sm text-muted-foreground">
+                <p>1. Clique em "Assinar" no plano que você quer.</p>
+                <p>2. Escolha mensal, trimestral, semestral ou anual, e Pix ou cartão.</p>
+                <p>3. Pague no Mercado Pago. O plano é liberado assim que o pagamento é aprovado.</p>
+              </div>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
 
@@ -881,7 +906,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
       <h3 id="planos-disponiveis" className="scroll-mt-20 text-base font-semibold text-foreground">
         Planos disponíveis
       </h3>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sortPlans(dbPlans ?? []).map((plan) => {
           const isActive = plan.slug === currentSlug;
           const intent = getPlanIntent(plan);
@@ -899,7 +924,9 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
                   {isActive && hasPaidPlan && <Badge variant="default">Seu plano</Badge>}
                   {isActive && emTeste && !acessoExpirado && <Badge variant="warning">Em teste</Badge>}
                 </div>
-                <p className="text-2xl font-bold">{formatPlanPrice(plan.price_monthly)}</p>
+                {!(isActive && contratoAtivo) && (
+                  <p className="text-2xl font-bold">{formatPlanPrice(plan.price_monthly)}</p>
+                )}
                 {pixAnual && pixAnual.desconto_pix_pct > 0 && (
                   <p className="text-sm text-muted-foreground">
                     ou {pixAnual.pix_total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} por ano
@@ -917,9 +944,13 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
                     </li>
                   ))}
                 </ul>
-                {plan.price_monthly === null ? (
+                {plan.price_monthly === null && isActive && contratoAtivo ? (
+                  <p className="inline-flex h-11 w-full items-center justify-center rounded-md border border-success/30 bg-success/10 px-5 text-base font-medium text-success">
+                    Contrato ativo
+                  </p>
+                ) : plan.price_monthly === null ? (
                   <a
-                    href="mailto:contato@vstack-solutions.com.br?subject=Plano%20Enterprise%20FiscWise"
+                    href={ENTERPRISE_MAILTO}
                     className="inline-flex h-11 w-full items-center justify-center rounded-md border border-input bg-card px-5 text-base font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     Falar com a equipe
@@ -947,7 +978,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
 
       <p className="text-center text-xs text-muted-foreground">
         Precisa de algo personalizado?{' '}
-        <a href="mailto:contato@vstack-solutions.com.br" className="text-primary hover:underline">
+        <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">
           Entre em contato
         </a>
       </p>
@@ -1052,6 +1083,8 @@ function TwoFactorCard() {
   const [setupData, setSetupData] = useState<Setup2FAResponse | null>(null);
   const [otpCode, setOtpCode] = useState('');
   const [disablePassword, setDisablePassword] = useState('');
+  // SEC-M7: desligar o 2FA exige o código atual (app ou e-mail).
+  const [disableCode, setDisableCode] = useState('');
   const [showDisablePass, setShowDisablePass] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -1123,17 +1156,19 @@ function TwoFactorCard() {
   const handleDisable = async () => {
     setBusy(true);
     try {
-      await disable2FA(disablePassword);
+      const codigo = disableCode.replace(/\s/g, '');
+      await disable2FA(disablePassword, codigo || undefined);
       toast.success('2FA desativado.');
-      setMode('idle'); setDisablePassword('');
+      setMode('idle'); setDisablePassword(''); setDisableCode('');
       refresh();
     } catch (e: unknown) {
+      // Método e-mail: sem código, o servidor envia um e pede de volta (400).
       const msg = (e as { response?: { data?: { detail?: string } } }).response?.data?.detail;
       toast.error(msg ?? 'Erro ao desativar 2FA');
     } finally { setBusy(false); }
   };
 
-  const cancel = () => { setMode('idle'); setOtpCode(''); setSetupData(null); setDisablePassword(''); };
+  const cancel = () => { setMode('idle'); setOtpCode(''); setSetupData(null); setDisablePassword(''); setDisableCode(''); };
 
   if (loadingStatus) return null;
 
@@ -1312,12 +1347,18 @@ function TwoFactorCard() {
                 </button>
               </div>
             </div>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">
+                Código de verificação{status?.two_factor_method === 'email' ? ' (enviamos ao seu e-mail ao tentar desativar)' : ' do app autenticador'}:
+              </p>
+              <OtpInput6 value={disableCode} onChange={setDisableCode} disabled={busy} />
+            </div>
             <div className="flex gap-2">
               <Button
                 variant="outline"
                 className="border-destructive/40 text-destructive hover:bg-destructive/5"
                 onClick={handleDisable}
-                disabled={busy || !disablePassword}
+                disabled={busy || !disablePassword || (status?.two_factor_method === 'totp' && disableCode.replace(/\s/g, '').length !== 6)}
               >
                 {busy ? 'Desativando...' : 'Desativar 2FA'}
               </Button>

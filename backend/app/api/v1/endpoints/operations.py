@@ -20,6 +20,8 @@ from app.core.document_links import DOCUMENTS_BUCKET, SIGNED_URL_TTL, sign_file_
 from app.core.plan_access import (
     PLAN_INTERMEDIARIO,
     ai_classification_allowed,
+    ai_quota_exhausted_detail,
+    ai_quota_status,
     check_chat_quota,
     ensure_can_add_client,
     ensure_can_add_document,
@@ -687,12 +689,11 @@ async def get_client_ai_summary(
 
     has_quota, _ = await check_chat_quota(tenant_id, plan, db)
     if not has_quota:
+        _, _, nome_plano, limite = await ai_quota_status(db, tenant_id, plan)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=(
-                "Você atingiu o limite de 20 mensagens mensais do plano Intermediário. "
-                "Faça upgrade para o plano Premium para ter acesso ilimitado."
-            ),
+            detail=ai_quota_exhausted_detail(nome_plano, limite),
+            headers={"X-Error-Code": "COTA_IA_ESGOTADA"},
         )
 
     client = await _get_client_or_404(db, tenant_id, client_id)
@@ -1288,10 +1289,10 @@ async def upload_document_file(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail=f"Arquivo maior que {_DOC_UPLOAD_MAX_BYTES // (1024 * 1024)} MB",
         )
-    content_type = file.content_type or "application/octet-stream"
-
+    # Tipo pelo mapa fixo de extensão (storage.content_type_for); o
+    # content_type do navegador não é usado (SEC-M8).
     try:
-        await _storage.upload_bytes(DOCUMENTS_BUCKET, unique_name, file_bytes, content_type)
+        await _storage.upload_bytes(DOCUMENTS_BUCKET, unique_name, file_bytes)
     except RuntimeError:
         logger.exception("Supabase Storage upload failed (%s)", unique_name)
         raise HTTPException(
@@ -1306,6 +1307,8 @@ async def upload_document_file(
         )
     except RuntimeError:
         signed_url = None
+    if signed_url and file_ext not in _storage.INLINE_SAFE_EXTS:
+        signed_url = _storage.force_download(signed_url)  # só PDF/imagem abrem na tela
     return {"url": ref, "path": unique_name, "signed_url": signed_url}
 
 
@@ -1877,9 +1880,8 @@ async def upload_client_document(
             detail=f"Arquivo maior que {_DOC_UPLOAD_MAX_BYTES // (1024 * 1024)} MB",
         )
     storage_path = f"{tenant_id}/{uuid.uuid4().hex}{file_ext}"
-    await _storage.upload_bytes(
-        DOCUMENTS_BUCKET, storage_path, content, file.content_type or "application/octet-stream"
-    )
+    # Tipo pelo mapa fixo de extensão, não pelo navegador (SEC-M8).
+    await _storage.upload_bytes(DOCUMENTS_BUCKET, storage_path, content)
     # Bucket privado: grava a referência; a resposta devolve URL assinada.
     file_url = storage_ref(storage_path)
 

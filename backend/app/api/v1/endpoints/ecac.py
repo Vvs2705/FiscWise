@@ -6,7 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status, Background
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_current_user, get_db, get_sessionmaker
+from app.core.deps import (
+    _set_current_tenant_context,
+    get_current_user,
+    get_db,
+    get_sessionmaker,
+)
 from app.models.user import User
 from app.domain.ecac.service import EcacService
 from app.domain.ecac.repository import EcacRepository
@@ -28,6 +33,9 @@ def _tenant_id(current_user: User) -> uuid.UUID:
 async def refresh_fiscal_situation_background(client_id: uuid.UUID, tenant_id: uuid.UUID):
     async_session = get_sessionmaker()
     async with async_session() as db:
+        # SEC-B12: sessão fora da requisição nasce sem escritório; define antes
+        # de qualquer consulta para a RLS valer também aqui.
+        await _set_current_tenant_context(db, tenant_id)
         repo = EcacRepository(db)
         service = EcacService(repo)
         try:

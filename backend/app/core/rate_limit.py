@@ -137,7 +137,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={
-                "detail": "Rate limiting is unavailable",
+                "detail": "Proteção contra excesso de acessos indisponível agora. Tente de novo em instantes.",
                 "error_code": "RATE_LIMIT_UNAVAILABLE",
                 "message": "Request rejected because rate limiting cannot be enforced.",
             },

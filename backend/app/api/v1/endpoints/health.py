@@ -99,7 +99,7 @@ async def db_test(
     flag, só owner autenticado, e erro detalhado vai só para o log.
     """
     if current_user.role.value != "owner":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Owner only")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Só o responsável pelo escritório pode ver isso.")
     try:
         result = await db.execute(text("SELECT COUNT(*) FROM users"))
         return {"status": "success", "users_count": result.scalar()}

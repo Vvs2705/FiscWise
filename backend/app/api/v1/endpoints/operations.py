@@ -113,7 +113,7 @@ async def _get_client_or_404(
     if client is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Client not found",
+            detail="Cliente não encontrado neste escritório.",
         )
     return client
 
@@ -211,7 +211,7 @@ async def _generate_client_code(db: AsyncSession, tenant_id: uuid.UUID) -> str:
         logger.debug("client_code %s collision on attempt %d, retrying", code, attempt + 1)
     raise HTTPException(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        detail="Could not generate unique client code after 20 attempts",
+        detail="Não foi possível gerar o código do cliente agora. Tente de novo.",
     )
 
 
@@ -409,7 +409,7 @@ async def dashboard_productivity(
     if current_user.role.value not in ("owner", "admin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only owners and admins can access the productivity dashboard",
+            detail="Só o responsável ou um administrador do escritório pode ver a produtividade da equipe.",
         )
 
     tenant_id = _tenant_id(current_user)
@@ -826,7 +826,7 @@ async def create_client(
         if existing.scalar_one_or_none() is not None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A client with this document already exists",
+                detail="Já existe um cliente com este CPF/CNPJ neste escritório.",
             )
 
     client_code = await _generate_client_code(db, tenant_id)
@@ -1101,7 +1101,7 @@ async def get_document(
 ) -> DocumentResponse:
     """Buscar documento especifico por ID."""
     tenant_id = _tenant_id(current_user)
-    doc = await _get_item_or_404(db, ClientDocument, tenant_id, document_id, "Document not found")
+    doc = await _get_item_or_404(db, ClientDocument, tenant_id, document_id, "Documento não encontrado.")
     return (await _documents_out([doc], tenant_id))[0]
 
 
@@ -1205,7 +1205,7 @@ async def update_document(
     db: AsyncSession = Depends(get_db),
 ):
     tenant_id = _tenant_id(current_user)
-    document = await _get_item_or_404(db, ClientDocument, tenant_id, document_id, "Document not found")
+    document = await _get_item_or_404(db, ClientDocument, tenant_id, document_id, "Documento não encontrado.")
     _apply_updates(document, payload)
     doc = await _commit_refresh(db, document)
     return (await _documents_out([doc], tenant_id))[0]
@@ -1219,7 +1219,7 @@ async def delete_document(
     db: AsyncSession = Depends(get_db),
 ):
     tenant_id = _tenant_id(current_user)
-    document = await _get_item_or_404(db, ClientDocument, tenant_id, document_id, "Document not found")
+    document = await _get_item_or_404(db, ClientDocument, tenant_id, document_id, "Documento não encontrado.")
     doc_name = document.name
     await db.delete(document)
     await db.commit()
@@ -1262,7 +1262,7 @@ async def upload_document_file(
     if not settings.SUPABASE_URL or not settings.SUPABASE_SECRET_KEY:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Storage not configured",
+            detail="O armazenamento de arquivos não está disponível agora. Tente de novo mais tarde.",
         )
 
     # Gera path unico: {tenant_id}/{uuid}_{filename_ext}
@@ -1297,7 +1297,7 @@ async def upload_document_file(
         logger.exception("Supabase Storage upload failed (%s)", unique_name)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Failed to upload file to storage",
+            detail="Não foi possível guardar o arquivo agora. Tente de novo em instantes.",
         )
 
     ref = storage_ref(unique_name)
@@ -1611,7 +1611,7 @@ async def generate_monthly_billing(
     except ValueError:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Format deve ser YYYY-MM",
+            detail="Informe o mês no formato AAAA-MM.",
         )
 
     # Buscar clientes com monthly_fee > 0
@@ -1698,7 +1698,7 @@ async def update_client_billing_config(
     if current_user.role.value not in ("owner", "admin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only owners and admins can update billing configuration",
+            detail="Só o responsável ou um administrador do escritório pode mudar a cobrança.",
         )
     client = await _get_client_or_404(db, _tenant_id(current_user), client_id)
 
@@ -1771,7 +1771,7 @@ async def get_inadimplencia_report(
     if current_user.role.value not in ("owner", "admin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only owners and admins can access the inadimplência report",
+            detail="Só o responsável ou um administrador do escritório pode ver o relatório de inadimplência.",
         )
 
     tenant_id = _tenant_id(current_user)

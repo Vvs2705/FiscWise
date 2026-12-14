@@ -64,7 +64,8 @@ async def sync_client_status(
             detail="Integração não configurada: o Monitor Fiscal está em modo simulado neste ambiente.",
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+        logger.info("monitor_fiscal_cliente_ausente cliente=%s: %s", client_id, e)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado neste escritório.")
     except Exception:
         logger.exception("Erro ao sincronizar monitor fiscal para o cliente %s", client_id)
         raise HTTPException(

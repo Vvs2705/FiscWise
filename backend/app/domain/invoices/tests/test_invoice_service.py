@@ -83,7 +83,7 @@ async def test_create_invoice_validation(test_db):
     )
     with pytest.raises(HTTPException) as exc:
         await service.create_invoice(payload, tenant_id)
-    assert "Invalid CPF or CNPJ" in exc.value.detail
+    assert "CPF/CNPJ do tomador inválido" in exc.value.detail
 
     # 2. Valor <= 0
     payload = InvoiceCreate(
@@ -106,7 +106,7 @@ async def test_create_invoice_validation(test_db):
     )
     with pytest.raises(HTTPException) as exc:
         await service.create_invoice(payload, tenant_id)
-    assert "cannot be a future month" in exc.value.detail
+    assert "não pode ser um mês futuro" in exc.value.detail
 
 @pytest.mark.asyncio
 async def test_invoice_emission_state_machine_and_provider(test_db):

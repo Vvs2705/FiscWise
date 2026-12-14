@@ -27,5 +27,5 @@ async def ensure_client_in_tenant(
     )
     if found is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado neste escritório."
         )

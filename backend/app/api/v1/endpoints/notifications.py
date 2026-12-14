@@ -62,7 +62,7 @@ def _require_admin_or_owner(user: User) -> None:
     if user.role.value not in ("owner", "admin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only owners and admins can access notifications",
+            detail="Só o responsável ou um administrador do escritório pode ver as notificações.",
         )
 
 
@@ -146,7 +146,7 @@ async def trigger_pending_document_notifications(
         except (ValueError, AttributeError):
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="competence_month must be in YYYY-MM format",
+                detail="Informe a competência no formato AAAA-MM.",
             )
     else:
         comp_month = date(today.year, today.month, 1)
@@ -158,8 +158,8 @@ async def trigger_pending_document_notifications(
     )
 
     logger.info(
-        "Manual notification trigger by %s (tenant %s): %s",
-        current_user.email, current_user.tenant_id, result,
+        "Manual notification trigger by user=%s (tenant %s): %s",
+        current_user.id, current_user.tenant_id, result,
     )
 
     return TriggerNotificationResponse(

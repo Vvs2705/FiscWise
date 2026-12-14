@@ -44,6 +44,9 @@ from app.services.mercadopago import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Texto fixo ao usuário: o motivo real (ex.: token ausente) fica só no log.
+_COBRANCA_INDISPONIVEL = "A cobrança está indisponível no momento. Tente de novo mais tarde."
 router = APIRouter(prefix="/billing", tags=["Billing"])
 
 # Campos que denunciam dados de cartão chegando ao servidor (Checkout Pro NÃO
@@ -366,8 +369,12 @@ async def cancelar_assinatura(
         try:
             await gateway.cancelar_assinatura(sub.provider_subscription_id)
         except GatewayNaoConfiguradoError as exc:
-            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+            logger.error("cancelamento_sem_gateway sub=%s: %s", sub.id, exc)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=_COBRANCA_INDISPONIVEL
+            ) from exc
         except GatewayPagamentoError as exc:
+            logger.warning("cancelamento_mp_falhou sub=%s: %s", sub.id, exc)
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail="Não foi possível cancelar no Mercado Pago agora. Tente de novo em instantes.",
@@ -573,9 +580,16 @@ async def criar_checkout(
                 email_pagador=current_user.email, referencia=referencia,
             )
     except GatewayNaoConfiguradoError as exc:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        logger.error("checkout_sem_gateway tenant=%s: %s", current_user.tenant_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=_COBRANCA_INDISPONIVEL
+        ) from exc
     except GatewayPagamentoError as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+        logger.warning("checkout_mp_falhou tenant=%s: %s", current_user.tenant_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Não foi possível falar com o Mercado Pago agora. Tente de novo em instantes.",
+        ) from exc
 
     await db.commit()
     logger.info(

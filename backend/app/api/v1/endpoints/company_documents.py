@@ -43,7 +43,7 @@ async def upload_company_document(
         )
     )
     if not client.scalar_one_or_none():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado neste escritório.")
 
     doc = CompanyDocument(
         tenant_id=current_user.tenant_id,
@@ -72,7 +72,7 @@ async def list_company_documents(
         )
     )
     if not client.scalar_one_or_none():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado neste escritório.")
 
     docs = await paginate(
         db,
@@ -104,7 +104,7 @@ async def get_expiring_documents(
         )
     )
     if not client.scalar_one_or_none():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado neste escritório.")
 
     from datetime import timedelta
     expiration_threshold = datetime.utcnow().date() + timedelta(days=days_threshold)
@@ -143,7 +143,7 @@ async def get_company_document(
         )
     )
     if not (doc_obj := doc.scalar_one_or_none()):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Documento não encontrado.")
 
     return (await _signed([CompanyDocumentResponse.model_validate(doc_obj)], current_user.tenant_id))[0]
 
@@ -165,7 +165,7 @@ async def update_company_document(
         )
     )
     if not (doc_obj := doc.scalar_one_or_none()):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Documento não encontrado.")
 
     update_data = doc_data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
@@ -192,7 +192,7 @@ async def delete_company_document(
         )
     )
     if not (doc_obj := doc.scalar_one_or_none()):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Documento não encontrado.")
 
     await db.delete(doc_obj)
     await db.commit()

@@ -30,9 +30,9 @@ router = APIRouter()
 async def scheduler_tick(x_cron_secret: str | None = Header(default=None)):
     # Fail closed: sem CRON_SECRET configurado o endpoint não existe.
     if not settings.CRON_SECRET:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Não encontrado.")
     if not x_cron_secret or not hmac.compare_digest(
         x_cron_secret.encode(), settings.CRON_SECRET.encode()
     ):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid cron secret")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Segredo do agendador inválido.")
     return await run_due_jobs()

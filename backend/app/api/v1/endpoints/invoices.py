@@ -13,6 +13,7 @@ def _tenant_id(current_user: User) -> uuid.UUID:
 from app.domain.invoices.service import InvoiceService
 from app.domain.invoices.repository import InvoiceRepository
 from app.domain.invoices.providers.factory import (
+    NFSE_NOT_CONFIGURED,
     NfseProviderNotConfiguredError,
     build_nfse_provider,
 )
@@ -36,7 +37,8 @@ def _provider_or_503():
     try:
         return build_nfse_provider()
     except NfseProviderNotConfiguredError as exc:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+        logger.warning("nfse_indisponivel: %s", exc)
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=NFSE_NOT_CONFIGURED)
 
 
 async def process_emission_background(invoice_id: uuid.UUID, tenant_id: uuid.UUID):
@@ -127,7 +129,11 @@ async def emit_invoice(
     try:
         invoice = await service.queue_emission(id, _tenant_id(current_user))
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+        logger.info("nfse_emissao_recusada nota=%s: %s", id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Esta nota não pode ser emitida no status atual.",
+        )
     background_tasks.add_task(process_emission_background, id, _tenant_id(current_user))
     return invoice
 
@@ -144,7 +150,11 @@ async def cancel_invoice(
     try:
         return await service.cancel_invoice(id, _tenant_id(current_user), payload.reason, provider)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+        logger.info("nfse_cancelamento_recusado nota=%s: %s", id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Esta nota não pode ser cancelada no status atual.",
+        )
 
 @router.get("/{id}/pdf")
 async def get_pdf(

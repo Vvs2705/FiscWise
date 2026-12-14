@@ -117,9 +117,11 @@ test('404: leva à página inicial e oferece entrar a quem não tem sessão', as
 })
 
 test('Termos: a logo leva ao início e "Voltar" retorna à página anterior', async ({ page }) => {
-  await page.goto('/')
-  await page.goto('/termos')
+  await page.goto('/login')
+  await page.getByRole('link', { name: 'Termos' }).first().click()
+  await expect(page).toHaveURL(/\/termos$/)
   await expect(page.getByRole('link', { name: 'FiscWise, página inicial' })).toHaveAttribute('href', '/')
+  // Chegou por um link da aplicação: "Voltar" usa navigate(-1) e volta ao login.
   await page.getByRole('button', { name: 'Voltar' }).click()
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/login$/)
 })

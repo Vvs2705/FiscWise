@@ -595,20 +595,37 @@ def render_email_verification_email(link: str, validade_dias: int) -> str:
     return _base_layout(inner)
 
 
-def render_boas_vindas_email(nome: str, link_painel: str, dias_teste: int = 14) -> tuple[str, str]:
+def render_boas_vindas_email(
+    nome: str,
+    link_painel: str,
+    dias_teste: int = 14,
+    plano_teste: str | None = "Premium",
+) -> tuple[str, str]:
     """Assunto e HTML das boas-vindas ao concluir o cadastro (EML-03).
 
-    TEXTO EM RASCUNHO: só é enviado com ENVIAR_BOAS_VINDAS_NO_CADASTRO ligado,
-    depois de o dono aprovar o texto (decisão D-09).
+    Texto aprovado pelo dono em 14/12/2026 (D-09). `plano_teste` é o nome do
+    plano do teste grátis da pessoa; None quando a conta não está em teste
+    (aí o e-mail não fala de teste nem de escolher plano).
     """
     primeiro_nome = _html.escape((nome or "").strip().split(" ")[0]) if (nome or "").strip() else ""
     saudacao = f"Olá, {primeiro_nome}!" if primeiro_nome else "Olá!"
     assunto = "Bem-vindo ao FiscWise"
+    if plano_teste:
+        abertura = (
+            f"Sua conta no FiscWise está pronta. Você tem {dias_teste} dias de teste grátis com\n"
+            f"  tudo do {_html.escape(plano_teste)}, sem cartão."
+        )
+        fecho = f"""
+<p style="margin:0;font-size:13px;line-height:1.6;color:{_MUTED};">
+  Antes do fim do teste, escolha um plano para continuar cadastrando e editando.
+</p>"""
+    else:
+        abertura = "Sua conta no FiscWise está pronta."
+        fecho = ""
     inner = f"""\
 <h1 style="margin:0 0 12px 0;font-size:18px;color:{_INK};">{saudacao}</h1>
 <p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:{_MUTED};">
-  Sua conta no FiscWise está pronta. Você tem {dias_teste} dias de teste grátis com
-  tudo do Premium, sem cartão.
+  {abertura}
 </p>
 <p style="margin:0 0 8px 0;font-size:14px;line-height:1.6;color:{_INK};">Para começar:</p>
 <ul style="margin:0 0 20px 0;padding-left:18px;font-size:14px;line-height:1.6;color:{_MUTED};">
@@ -616,10 +633,7 @@ def render_boas_vindas_email(nome: str, link_painel: str, dias_teste: int = 14) 
   <li>Confira o calendário de obrigações de cada cliente.</li>
   <li>Convide seus clientes para o portal, para receberem e enviarem documentos.</li>
 </ul>
-{_button(link_painel, "Abrir o FiscWise")}
-<p style="margin:0;font-size:13px;line-height:1.6;color:{_MUTED};">
-  Antes do fim do teste, escolha um plano para continuar cadastrando e editando.
-</p>"""
+{_button(link_painel, "Abrir o FiscWise")}{fecho}"""
     return assunto, _base_layout(inner)
 
 

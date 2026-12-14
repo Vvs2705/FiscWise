@@ -236,18 +236,33 @@ async def _create_tenant_and_owner(
         )
 
 
-# EML-03: e-mail de boas-vindas ao concluir o cadastro. DESLIGADO até o dono
-# aprovar o texto (decisão D-09); o texto está em email_service.render_boas_vindas_email.
-ENVIAR_BOAS_VINDAS_NO_CADASTRO = False
+# EML-03: e-mail de boas-vindas ao concluir o cadastro. Texto aprovado pelo
+# dono em 14/12/2026 (D-09); está em email_service.render_boas_vindas_email.
+ENVIAR_BOAS_VINDAS_NO_CADASTRO = True
 
 
-async def enviar_boas_vindas(email: str, nome: Optional[str]) -> bool:
+async def _plano_do_teste(db: AsyncSession, tenant_id) -> Optional[str]:
+    """Nome do plano do teste grátis do escritório, ou None se não está em teste."""
+    return (
+        await db.execute(
+            select(Plan.name)
+            .join(TenantSubscription, TenantSubscription.plan_id == Plan.id)
+            .where(
+                TenantSubscription.tenant_id == tenant_id,
+                TenantSubscription.status == "trialing",
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def enviar_boas_vindas(email: str, nome: Optional[str], plano_teste: Optional[str]) -> bool:
     """Envia as boas-vindas (em background, depois da resposta)."""
     from app.core.config import settings
     from app.services import email_service
 
     assunto, html = email_service.render_boas_vindas_email(
-        nome or "", f"{settings.APP_URL.rstrip('/')}/painel", TRIAL_DAYS,
+        nome or "", f"{settings.APP_URL.rstrip('/')}/painel", TRIAL_DAYS, plano_teste,
     )
     sent = await email_service.send_email(to=email, subject=assunto, html=html)
     if not sent:
@@ -255,9 +270,21 @@ async def enviar_boas_vindas(email: str, nome: Optional[str]) -> bool:
     return sent
 
 
-def _agendar_boas_vindas(background_tasks: BackgroundTasks, email: str, nome: Optional[str]) -> None:
-    if ENVIAR_BOAS_VINDAS_NO_CADASTRO:
-        background_tasks.add_task(enviar_boas_vindas, email, nome)
+async def _agendar_boas_vindas(
+    background_tasks: BackgroundTasks,
+    db: AsyncSession,
+    tenant_id,
+    email: str,
+    nome: Optional[str],
+) -> None:
+    if not ENVIAR_BOAS_VINDAS_NO_CADASTRO:
+        return
+    try:
+        plano_teste = await _plano_do_teste(db, tenant_id)
+    except Exception:
+        logger.warning("Boas-vindas: plano do teste não lido", exc_info=True)
+        return
+    background_tasks.add_task(enviar_boas_vindas, email, nome, plano_teste)
 
 
 async def _email_ja_cadastrado(db: AsyncSession, email: str) -> bool:
@@ -348,7 +375,9 @@ async def register_tenant(
         background_tasks.add_task(
             auth_endpoints.enviar_confirmacao_email, response.user.id, owner_email
         )
-    _agendar_boas_vindas(background_tasks, owner_email, registration.owner_full_name)
+    await _agendar_boas_vindas(
+        background_tasks, db, uuid.UUID(response.tenant_id), owner_email, registration.owner_full_name
+    )
     return response
 
 
@@ -408,7 +437,9 @@ async def register_tenant_google(
         ip_address=get_client_ip(request),
         user_agent=request.headers.get("User-Agent"),
     )
-    _agendar_boas_vindas(background_tasks, email, response.user.full_name)
+    await _agendar_boas_vindas(
+        background_tasks, db, uuid.UUID(response.tenant_id), email, response.user.full_name
+    )
     return response
 
 
@@ -470,7 +501,9 @@ async def complete_signup(
         ip_address=get_client_ip(request),
         user_agent=request.headers.get("User-Agent"),
     )
-    _agendar_boas_vindas(background_tasks, current_user.email, current_user.full_name)
+    await _agendar_boas_vindas(
+        background_tasks, db, current_user.tenant_id, current_user.email, current_user.full_name
+    )
     return {"signup_complete": True}
 
 

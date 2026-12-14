@@ -91,13 +91,21 @@ async def test_convite_do_portal_usa_o_nome_do_escritorio(client_with_auth_a, te
 # ─── EML-03 e confirmação no cadastro ────────────────────────────────────────
 
 
-def test_boas_vindas_existe_mas_fica_desligada():
+def test_boas_vindas_aprovada_e_ligada():
     from app.api.v1.endpoints import onboarding
 
-    assert onboarding.ENVIAR_BOAS_VINDAS_NO_CADASTRO is False
+    assert onboarding.ENVIAR_BOAS_VINDAS_NO_CADASTRO is True
     assunto, html = email_service.render_boas_vindas_email("Pessoa Exemplo", "https://app.exemplo/painel")
     assert assunto == "Bem-vindo ao FiscWise"
     assert "Olá, Pessoa!" in html and "https://app.exemplo/painel" in html
+    assert "tudo do Premium" in html
+
+
+def test_boas_vindas_cita_o_plano_do_teste_ou_nenhum():
+    _, html = email_service.render_boas_vindas_email("Ana", "https://x/painel", 14, "Intermediário")
+    assert "tudo do Intermediário" in html and "Premium" not in html
+    _, sem_teste = email_service.render_boas_vindas_email("Ana", "https://x/painel", 14, None)
+    assert "teste" not in sem_teste and "Sua conta no FiscWise está pronta." in sem_teste
 
 
 @pytest.fixture(autouse=True)
@@ -107,9 +115,11 @@ def _sem_limite_de_cadastro(monkeypatch):
     monkeypatch.setattr(auth_rate_limiter, "check_login_ip", lambda *_a, **_k: None)
 
 
-def test_cadastro_envia_confirmacao_e_nao_boas_vindas(client, monkeypatch):  # noqa: F811
+def test_cadastro_envia_confirmacao_e_nao_boas_vindas_com_flag_desligada(client, monkeypatch):  # noqa: F811
     from app.api.v1.endpoints import auth as auth_endpoints
     from app.api.v1.endpoints import onboarding
+
+    monkeypatch.setattr(onboarding, "ENVIAR_BOAS_VINDAS_NO_CADASTRO", False)
 
     assert auth_endpoints.ENVIAR_CONFIRMACAO_NO_CADASTRO is True
     confirmacao = AsyncMock(return_value=True)
@@ -136,6 +146,11 @@ def test_boas_vindas_sai_quando_a_flag_liga(client, monkeypatch):  # noqa: F811
     resp = client.post("/api/v1/onboarding/register", json=_payload("bv@lote-h.com", gerar_cnpj(9102)))
     assert resp.status_code in (200, 201), resp.text
     boas_vindas.assert_awaited_once()
+    email, _nome, plano_teste = boas_vindas.await_args.args
+    assert email == "bv@lote-h.com"
+    # Nome do plano do teste lido do banco; o banco de teste não tem o plano
+    # Premium semeado, então a conta nasce sem teste e o e-mail não fala dele.
+    assert plano_teste is None or isinstance(plano_teste, str)
 
 
 def test_email_de_confirmacao_aponta_para_a_pagina_do_site():

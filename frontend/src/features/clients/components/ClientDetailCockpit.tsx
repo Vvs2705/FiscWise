@@ -1361,7 +1361,7 @@ FiscWise`,
                   {!editBilling ? (
                     <p className="text-2xl font-semibold text-foreground">{formatBRL(billingConfig.monthly_fee)}</p>
                   ) : (
-                    <Input type="text" value={billingFee} onChange={(e) => setBillingFee(maskBRLInput(e.target.value))} />
+                    <Input aria-label="Valor mensal" type="text" value={billingFee} onChange={(e) => setBillingFee(maskBRLInput(e.target.value))} />
                   )}
                 </Card>
                 <Card className="p-4">
@@ -1369,7 +1369,7 @@ FiscWise`,
                   {!editBilling ? (
                     <p className="text-2xl font-semibold text-foreground">Dia {billingConfig.billing_day}</p>
                   ) : (
-                    <Select value={billingDay} onChange={(e) => setBillingDay(Number(e.target.value))}>
+                    <Select aria-label="Dia de cobrança" value={billingDay} onChange={(e) => setBillingDay(Number(e.target.value))}>
                       {Array.from({ length: 28 }).map((_, i) => (
                         <option key={i + 1} value={i + 1}>Dia {i + 1}</option>
                       ))}

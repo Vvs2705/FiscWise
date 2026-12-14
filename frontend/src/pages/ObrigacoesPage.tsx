@@ -364,8 +364,8 @@ function CreateObligationDrawer({ isOpen, onClose, clients, rules, defaultCompet
         </DrawerHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
-          <FormField label="Cliente" required>
-            <Select value={clientId} onChange={(e) => setClientId(e.target.value)}>
+          <FormField htmlFor="ff-cliente" label="Cliente" required>
+            <Select id="ff-cliente" value={clientId} onChange={(e) => setClientId(e.target.value)}>
               <option value="">Selecione o cliente</option>
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -375,8 +375,8 @@ function CreateObligationDrawer({ isOpen, onClose, clients, rules, defaultCompet
             </Select>
           </FormField>
 
-          <FormField label="Obrigação / Regra" required>
-            <Select value={ruleId} onChange={(e) => setRuleId(e.target.value)}>
+          <FormField htmlFor="ff-obrigacao-regra" label="Obrigação / Regra" required>
+            <Select id="ff-obrigacao-regra" value={ruleId} onChange={(e) => setRuleId(e.target.value)}>
               <option value="">Obrigação Avulsa (Manual)</option>
               {rules.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -387,8 +387,8 @@ function CreateObligationDrawer({ isOpen, onClose, clients, rules, defaultCompet
           </FormField>
 
           {!ruleId && (
-            <FormField label="Nome da Obrigação Avulsa" required>
-              <Input
+            <FormField htmlFor="ff-nome-da-obrigacao-avulsa" label="Nome da Obrigação Avulsa" required>
+              <Input id="ff-nome-da-obrigacao-avulsa"
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder="Ex: Taxa de Localização Municipal"
@@ -397,16 +397,16 @@ function CreateObligationDrawer({ isOpen, onClose, clients, rules, defaultCompet
           )}
 
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Competência (Mês/Ano)" required>
-              <Input
+            <FormField htmlFor="ff-competencia-mes-ano" label="Competência (Mês/Ano)" required>
+              <Input id="ff-competencia-mes-ano"
                 type="month"
                 value={competence}
                 onChange={(e) => setCompetence(e.target.value)}
               />
             </FormField>
 
-            <FormField label="Vencimento" required>
-              <Input
+            <FormField htmlFor="ff-vencimento" label="Vencimento" required>
+              <Input id="ff-vencimento"
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
@@ -414,8 +414,8 @@ function CreateObligationDrawer({ isOpen, onClose, clients, rules, defaultCompet
             </FormField>
           </div>
 
-          <FormField label="Prioridade" required>
-            <Select
+          <FormField htmlFor="ff-prioridade" label="Prioridade" required>
+            <Select id="ff-prioridade"
               value={priority}
               onChange={(e) =>
                 setPriority(e.target.value as 'low' | 'medium' | 'high' | 'critical')
@@ -428,8 +428,8 @@ function CreateObligationDrawer({ isOpen, onClose, clients, rules, defaultCompet
             </Select>
           </FormField>
 
-          <FormField label="Observações / Detalhes">
-            <Input
+          <FormField htmlFor="ff-observacoes-detalhes" label="Observações / Detalhes">
+            <Input id="ff-observacoes-detalhes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex: Guia consolidada anual"

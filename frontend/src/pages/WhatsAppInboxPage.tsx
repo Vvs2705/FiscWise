@@ -211,7 +211,7 @@ export function WhatsAppInboxPage() {
           </h2>
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <input
+            <input aria-label="Buscar contatos"
               type="text"
               placeholder="Buscar contatos..."
               value={searchQuery}
@@ -520,7 +520,7 @@ export function WhatsAppInboxPage() {
             ) : (
             <div className="border-t border-border p-4 bg-card">
               <form onSubmit={handleSendMessage} className="flex gap-2">
-                <input
+                <input aria-label="Mensagem"
                   type="text"
                   placeholder="Escreva uma mensagem..."
                   value={messageText}

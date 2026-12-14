@@ -99,7 +99,7 @@ export function MonthlyClosingsPage() {
           icon={<CalendarCheck2 className="h-5 w-5" />}
           actions={
             <div className="flex items-center gap-2">
-              <select
+              <select aria-label="Competência"
                 value={competence}
                 onChange={e => setCompetence(e.target.value)}
                 className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
@@ -137,7 +137,7 @@ export function MonthlyClosingsPage() {
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
+          <input aria-label="Buscar fechamentos"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Buscar por cliente ou CNPJ..."

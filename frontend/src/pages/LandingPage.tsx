@@ -72,7 +72,7 @@ const pains = [
   {
     icon: KeyRound,
     pain: 'Certificado digital vencendo sem ninguém ver.',
-    answer: 'Cadastro de certificados A1 e A3 com alerta de validade.',
+    answer: 'Cofre cifrado para o A1, cadastro do A3 e destaque no painel para os que vencem nos próximos 30 dias.',
   },
 ];
 
@@ -150,9 +150,9 @@ const available = [
       'Registro de DAS, DARF, GPS e ISS, conciliação do pagamento e comprovantes. A guia ainda não é gerada automaticamente na Receita.',
   },
   {
-    title: 'Certificados com alerta',
+    title: 'Cofre de certificados',
     description:
-      'Cadastro de certificados A1 e A3 e alerta de validade. Ainda não guarda a chave nem assina documentos.',
+      'Certificados A1 guardados num cofre cifrado, sem download de volta; A3 cadastrado. O painel destaca os que vencem nos próximos 30 dias.',
   },
   {
     title: 'Honorários e inadimplência',
@@ -184,7 +184,7 @@ const faqs = [
   },
   {
     q: 'O que o FiscWise já faz hoje?',
-    a: 'Cadastro de clientes e documentos, calendário de obrigações fiscais, fechamento mensal com dossiê em PDF, portal do cliente, registro e conciliação de guias, alerta de validade de certificados e controle de honorários.',
+    a: 'Cadastro de clientes e documentos, calendário de obrigações fiscais, fechamento mensal com dossiê em PDF, portal do cliente, registro e conciliação de guias, cofre de certificados A1 com destaque dos que vencem em 30 dias e controle de honorários.',
   },
   {
     q: 'Como assino e como cancelo?',
@@ -237,10 +237,6 @@ function TopBar() {
           <a href="/faq/" className={cn(NAV_LINK, 'hidden md:inline-flex')}>
             Perguntas frequentes
           </a>
-          <InstallAppButton
-            label="Instalar app"
-            className="hidden h-10 border border-primary/40 bg-card px-3 text-sm text-primary hover:bg-accent md:inline-flex"
-          />
           <ThemeToggle />
           <Link to="/login" className={NAV_LINK}>
             Entrar
@@ -404,7 +400,7 @@ function PricingSection() {
   const visible = sortPlans(plans ?? []);
 
   return (
-    <section id="planos" aria-labelledby="planos-title" className="scroll-mt-4 border-t border-border py-14 sm:py-20">
+    <section id="planos" aria-labelledby="planos-title" className="scroll-mt-4 border-t border-border bg-card/60 py-14 sm:py-20">
       <div className={SECTION}>
         <SectionHeading
           id="planos-title"
@@ -466,7 +462,7 @@ export function LandingPage() {
         <section className={cn(SECTION, 'grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16 lg:py-20')}>
           <div className="animate-fade-in-up [animation-duration:200ms]">
             <p className="text-sm font-medium text-primary">Para contadores e escritórios contábeis</p>
-            <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+            <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
               Sua carteira de clientes em dia, sem planilha e sem prazo perdido.
             </h1>
             <p className="mt-5 max-w-xl text-base text-muted-foreground sm:text-lg">
@@ -622,7 +618,7 @@ export function LandingPage() {
         </section>
 
         {/* O que já funciona */}
-        <section aria-labelledby="funciona-title" className="border-t border-border bg-card/60 py-14 sm:py-20">
+        <section aria-labelledby="funciona-title" className="border-t border-border py-14 sm:py-20">
           <div className={SECTION}>
             <SectionHeading
               id="funciona-title"

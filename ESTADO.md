@@ -9,6 +9,8 @@ conferido_em: 2026-11-22
 ## Onde paramos
 - A auditoria de segurança, LGPD e consumidor (40 itens) foi aplicada e está na `main`; o redesign do login, do menu e do painel (PR #131) também entrou hoje.
 - Pagamento real pelo Mercado Pago, backup diário do banco e teste grátis de 14 dias estão configurados e documentados.
+- Lote S do documento único de correções (14/12/2026): FAQ pública, preços, Termos, Privacidade, README, landing e 404 descrevem o produto como ele é (cofre A1 cifrado, A3 só cadastrado, destaque dos certificados que vencem em 30 dias, nota fiscal "ainda não"); e2e 360×740 nas rotas públicas. A página do FiscWise no site V-STACK foi corrigida no repositório `vstack-site-v2` (SITE-01).
+- Lote N5 (módulo Equipe, EQP-01): aba Equipe em Configurações (listar, convidar por e-mail como administrador ou contador, reenviar, cancelar convite, remover), tela pública `/convite-equipe` e limite `max_users` contando convites pendentes. Planos voltam a mostrar "Até N usuários" e a aba Plano mostra a barra de usuários (PLA-03, D-03). Migração aditiva `n5eqp1` (tabela `team_invites`, RLS forçada). Sem Resend configurado, o convite é criado e a tela mostra o link para o dono enviar por outro canal.
 - Emissão de nota (NFS-e), e-CAC e WhatsApp oficial ainda dependem de contrato ou homologação externa: o sistema não finge que são oficiais.
 - Em aberto: 8 PRs automáticos de atualização de dependências, sem ninguém olhando ainda.
 - Próximo passo: decidir quais atualizações aceitar e fechar as pendências manuais da seção 4 do `COMPLIANCE-40.md`.
@@ -32,7 +34,7 @@ conferido_em: 2026-11-22
 - Mais notas: `docs/arquitetura/OFFLINE_SYNC.md` e `docs/audit/` (prontidão de release, homologação do Mercado Pago, sistema de design).
 
 ## Em andamento
-- Lote B (cobrança, planos e cota de IA) aplicado no checkout, sem commit: autorizar a assinatura mensal não ativa mais (só a cobrança aprovada); mensal vence no fim do período + 7 dias; rota do Asaas removida; cota de IA única (`plans.max_ai_calls_month`, chat + documentos + calculadora); superusuário por e-mail desligado em produção. Migração de texto dos planos `lb1textoplanos` espera o sim do dono (re-apontar o `down_revision` para o head da main ao mesclar).
+- Documento único de correções (14/12/2026): leva 0 (Lote F, PR #138) e leva 1 (lotes A a D, PR #139) na `main`. Deploy do backend agora só roda depois do CI verde (`workflow_run`). As levas 2 em diante rodam em threads separadas. PR #142 (rascunho) guarda as migrações SEC-B14, índice único de e-mail (SEC-A3) e textos dos planos (PLA-02): só mesclar com o sim do dono. Ao mesclar o #142, re-apontar o `down_revision` dele para o head atual (`n5eqp1`, do módulo Equipe), senão a cadeia fica com duas heads.
 - PRs #117, #118, #119: atualização de GitHub Actions (checkout/upload-artifact, auth e setup-gcloud do Google). Abertos pelo Dependabot.
 - PRs #120, #124: backend, `pydantic >= 2.14.3` e `google-auth 2.62.2`. Dependabot.
 - PRs #121, #122, #123: frontend, `framer-motion` 12 para 14 (salto de versão maior), `postcss` e `react-hook-form`. Dependabot.
@@ -50,6 +52,10 @@ conferido_em: 2026-11-22
 - Dependências com CVE alto sobem na hora; salto de versão maior só com o build e os testes passando.
 
 ## Armadilhas
+- A `main` tem ruleset: só entra por PR com os 5 checks verdes e histórico linear (mesclar pela API com `merge_method=rebase`; depois, nova branch a partir da `main`).
+- Checagem de unicidade global (e-mail, CNPJ) dentro de requisição autenticada precisa de `executar_sem_escritorio` (deps.py): com o escritório no contexto, a RLS esconde os outros escritórios e o SELECT nunca acha nada.
+- Sem `CERT_ENCRYPTION_KEY` em produção, gravar 2FA/certificado responde 503 e o boot loga CRITICAL (não aborta).
+- Confirmação de e-mail (SEC-M5): envio desligado por `ENVIAR_CONFIRMACAO_NO_CADASTRO` em `auth.py` até existir a página `/confirmar-email` no front.
 - Push na `main` que toque `backend/**` ou `cloudrun.env.yaml` dispara deploy no Cloud Run. Mudança só de docs ou de `frontend/` não dispara o deploy do backend.
 - No Cloud Run a instância desliga: APScheduler interno e `BackgroundTasks` não servem; use `SCHEDULER_MODE=external` e a fila `background_jobs` (DEPLOY.md).
 - O tick horário também impede o Supabase Free de pausar por inatividade.

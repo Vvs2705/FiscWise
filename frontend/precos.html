@@ -31,7 +31,10 @@
     .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
     header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
     .brand{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:1.05rem;color:hsl(var(--foreground));text-decoration:none}
-    .brand img{width:28px;height:28px}
+    .brand img{width:117px;height:32px}
+    .logo-dark{display:none}
+    html.dark .logo-light{display:none}
+    html.dark .logo-dark{display:block}
     nav{display:flex;gap:4px}
     nav a{padding:8px;border-radius:6px;font-size:.875rem;font-weight:500;color:hsl(var(--muted-foreground));text-decoration:none}
     nav a:hover{color:hsl(var(--foreground))}
@@ -68,7 +71,7 @@
 <body>
   <header>
     <div class="wrap">
-      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />FiscWise</a>
+      <a class="brand" href="/"><img class="logo-light" src="/logo.svg" alt="FiscWise" width="117" height="32" /><img class="logo-dark" src="/logo-dark.svg" alt="FiscWise" width="117" height="32" /></a>
       <nav aria-label="Principal">
         <a href="/faq/">Dúvidas</a>
         <a href="/login">Entrar</a>
@@ -78,6 +81,7 @@
   <main class="wrap">
     <h1>Planos e preços</h1>
     <p class="lead">Para o contador autônomo e o escritório contábil. Teste grátis por 14 dias com tudo do Premium, sem cartão de crédito. Assine quando quiser e cancele quando quiser, sem multa, direto no sistema.</p>
+    <a class="btn btn-primary" href="/register">Testar grátis por 14 dias</a>
     <div id="planos-lista"><!--precos:planos--></div>
     <ul class="notes">
       <li>Teste grátis de 14 dias, sem cartão. No fim, sem assinatura, a conta fica só para leitura e você pode exportar seus dados.</li>

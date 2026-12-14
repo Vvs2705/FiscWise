@@ -50,7 +50,7 @@ for (const spec of pages) {
 test('/: página inicial pública mostra o H1 e o cadastro', async ({ page }) => {
   await page.goto('/', { waitUntil: 'load' })
 
-  await expect(page).toHaveTitle(/obrigações fiscais/)
+  await expect(page).toHaveTitle(/obrigações e carteira de clientes/)
   const h1 = page.getByRole('heading', { level: 1 })
   await expect(h1).toHaveCount(1)
   await expect(h1).toHaveText('Sua carteira de clientes em dia, sem planilha e sem prazo perdido.')
@@ -70,4 +70,58 @@ test('/: planos e preços sem plano Gratuito e com o teste grátis em cada plano
   await expect(teste).toHaveAttribute('href', '/register')
   await expect(page.getByRole('heading', { name: 'Gratuito' })).toHaveCount(0)
   await expect(page.getByText('Sem multa', { exact: false }).first()).toBeVisible()
+})
+
+/* PUB-06: celular estreito (360×740). Nada pode vazar na horizontal e o
+   convite ao teste grátis precisa aparecer sem rolar de lado. */
+test.describe('rotas públicas em 360×740', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+
+  const rotas: Array<{ path: string; cta?: string }> = [
+    { path: '/', cta: 'Testar grátis por 14 dias' },
+    { path: '/precos', cta: 'Testar grátis por 14 dias' },
+    { path: '/faq/', cta: 'Testar grátis por 14 dias' },
+    { path: '/termos' },
+    { path: '/privacidade' },
+    { path: '/dpa' },
+    { path: '/login' },
+    { path: '/register' },
+    { path: '/esqueci-senha' },
+    { path: '/rota-que-nao-existe' },
+  ]
+
+  for (const { path, cta } of rotas) {
+    test(`${path}: sem rolagem horizontal${cta ? ' e com o CTA visível' : ''}`, async ({ page }) => {
+      await page.goto(path, { waitUntil: 'load' })
+      await expect(page.locator('body')).not.toBeEmpty()
+      const largura = await page.evaluate(() => document.documentElement.scrollWidth)
+      expect(largura, `scrollWidth ${largura} em ${path}`).toBeLessThanOrEqual(360)
+      if (cta) await expect(page.getByRole('link', { name: cta }).first()).toBeVisible()
+    })
+  }
+})
+
+test('FAQ pública: diz que ainda não emite nota e volta para a página inicial', async ({ page }) => {
+  await page.goto('/faq/')
+  await expect(page.getByText('Ainda não. A emissão de NFS-e', { exact: false })).toBeVisible()
+  const jsonLd = await page.locator('script[type="application/ld+json"]').textContent()
+  expect(jsonLd).toContain('Ainda não. A emissão de NFS-e')
+  await expect(page.getByRole('link', { name: '← FiscWise' })).toHaveAttribute('href', '/')
+})
+
+test('404: leva à página inicial e oferece entrar a quem não tem sessão', async ({ page }) => {
+  await page.goto('/rota-que-nao-existe')
+  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ir para a página inicial' })).toHaveAttribute('href', '/')
+  await expect(page.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login')
+})
+
+test('Termos: a logo leva ao início e "Voltar" retorna à página anterior', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByRole('link', { name: 'Termos' }).first().click()
+  await expect(page).toHaveURL(/\/termos$/)
+  await expect(page.getByRole('link', { name: 'FiscWise, página inicial' })).toHaveAttribute('href', '/')
+  // Chegou por um link da aplicação: "Voltar" usa navigate(-1) e volta ao login.
+  await page.getByRole('button', { name: 'Voltar' }).click()
+  await expect(page).toHaveURL(/\/login$/)
 })

@@ -6,8 +6,8 @@
  * Revisar com advogado antes de considerar definitivo.
  */
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Shield } from 'lucide-react';
-import { Logo } from '@/components/Logo';
+import { Shield } from 'lucide-react';
+import { LegalPageHeader } from '@/components/LegalPageHeader';
 import { COMPANY_ADDRESS, COMPANY_CNPJ, COMPANY_LEGAL_NAME } from '@/lib/company';
 
 const P = 'mt-2 text-sm leading-relaxed text-muted-foreground';
@@ -24,19 +24,7 @@ function Email({ to }: { to: string }) {
 export function PrivacyPage() {
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
-          <Logo variant="full" theme="auto" size={28} />
-          <Link
-            to="/register"
-            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Voltar ao cadastro
-          </Link>
-        </div>
-      </header>
+      <LegalPageHeader />
 
       {/* Content */}
       <main className="mx-auto max-w-3xl px-4 py-10 pb-20">
@@ -266,7 +254,8 @@ export function PrivacyPage() {
               ficam guardados criptografados, assim como a senha de cada certificado. Ninguém consegue
               baixá-los de volta, nem a equipe FiscWise. Eles são usados somente para emitir, consultar e
               cancelar notas fiscais a pedido do escritório, cada uso fica registrado, e o escritório pode
-              bloqueá-los ou removê-los a qualquer momento.
+              bloqueá-los ou removê-los a qualquer momento. Certificados A3 (token ou cartão) são apenas
+              cadastrados, para acompanhar a validade: o FiscWise não recebe nem guarda a chave deles.
             </p>
             <p className={P}>
               Se acontecer um incidente de segurança que possa causar risco ou dano relevante, avisamos a

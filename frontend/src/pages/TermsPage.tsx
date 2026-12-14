@@ -6,26 +6,13 @@
  * Revisar com advogado antes de considerar definitivo.
  */
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { Logo } from '@/components/Logo';
+import { LegalPageHeader } from '@/components/LegalPageHeader';
 import { COMPANY_ADDRESS, COMPANY_CITY, COMPANY_CNPJ, COMPANY_LEGAL_NAME } from '@/lib/company';
 
 export function TermsPage() {
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
-          <Logo variant="full" theme="auto" size={28} />
-          <Link
-            to="/register"
-            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Voltar ao cadastro
-          </Link>
-        </div>
-      </header>
+      <LegalPageHeader />
 
       {/* Content */}
       <main className="mx-auto max-w-3xl px-4 py-10 pb-20">
@@ -54,7 +41,8 @@ export function TermsPage() {
               O FiscWise é uma plataforma SaaS de gestão contábil e fiscal voltada a escritórios
               de contabilidade brasileiros. O serviço inclui gestão da carteira de clientes, controle de
               documentos, calendário de obrigações e prazos fiscais, registro e conciliação de guias
-              (DAS/DARF/GPS/ISS), cofre de certificados digitais, portal do cliente, fechamento mensal,
+              (DAS/DARF/GPS/ISS), cofre cifrado de certificados digitais A1 e cadastro de certificados A3, com destaque
+              no painel dos que vencem nos próximos 30 dias, portal do cliente, fechamento mensal,
               relatórios financeiros e recursos de apoio com inteligência artificial.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

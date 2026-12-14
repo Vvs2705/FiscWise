@@ -15,13 +15,16 @@ import { matchPath, useLocation } from 'react-router-dom';
 const SUFFIX = 'FiscWise';
 
 /** Título da página inicial pública (e fallback de marca). */
-export const HOME_TITLE = 'FiscWise — Gestão de obrigações fiscais e carteira de clientes para contadores';
+export const HOME_TITLE = 'FiscWise: obrigações e carteira de clientes para contadores';
 
 const ROUTE_TITLES: ReadonlyArray<readonly [string, string]> = [
   // Public
   ['/login', 'Entrar'],
   ['/register', 'Criar conta'],
+  ['/esqueci-senha', 'Esqueci minha senha'],
+  ['/redefinir-senha', 'Redefinir senha'],
   ['/concluir-cadastro', 'Concluir cadastro'],
+  ['/convite-equipe', 'Convite para a equipe'],
   ['/portal/login', 'Portal do Cliente'],
   ['/portal/dashboard', 'Meu Portal'],
   ['/termos', 'Termos de Uso'],
@@ -108,6 +111,15 @@ function setNamedMeta(name: string, content: string) {
   el.setAttribute('content', content);
 }
 
+function setPropertyMeta(property: string, content: string) {
+  const el = upsertMeta(`meta[property="${property}"]`, () => {
+    const m = document.createElement('meta');
+    m.setAttribute('property', property);
+    return m;
+  });
+  el.setAttribute('content', content);
+}
+
 function setCanonical(href: string) {
   const el = upsertMeta('link[rel="canonical"]', () => {
     const l = document.createElement('link');
@@ -124,10 +136,14 @@ export function applyRouteMeta(pathname: string) {
     setNamedMeta('robots', 'index, follow, max-image-preview:large');
     setNamedMeta('description', description);
     setCanonical(`${SITE}${pathname}`);
+    setPropertyMeta('og:title', resolveTitle(pathname));
+    setPropertyMeta('og:url', `${SITE}${pathname}`);
   } else {
     // Área autenticada, portal e rotas inexistentes: fora do índice.
     setNamedMeta('robots', 'noindex, nofollow');
     setCanonical(`${SITE}/`);
+    setPropertyMeta('og:title', HOME_TITLE);
+    setPropertyMeta('og:url', `${SITE}/`);
   }
 }
 

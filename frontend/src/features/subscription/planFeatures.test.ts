@@ -22,6 +22,7 @@ describe('planFeatureList', () => {
     });
     expect(list).toEqual([
       'Até 80 clientes',
+      'Até 5 usuários',
       'IA Fiscal (20 usos/mês: chat e leitura de documentos)',
       'Calculadora fiscal',
       'Portal do cliente',
@@ -31,9 +32,13 @@ describe('planFeatureList', () => {
   it('ilimitado quando o limite é nulo e sem IA quando é zero', () => {
     expect(planFeatureList({ max_clients: null, max_users: null, max_ai_calls_month: null, features: null })).toEqual([
       'Clientes ilimitados',
+      'Usuários ilimitados',
       'IA Fiscal sem limite mensal',
     ]);
-    expect(planFeatureList({ max_clients: 10, max_users: 2, max_ai_calls_month: 0, features: {} })).toHaveLength(1);
+    expect(planFeatureList({ max_clients: 10, max_users: 2, max_ai_calls_month: 0, features: {} })).toEqual([
+      'Até 10 clientes',
+      'Até 2 usuários',
+    ]);
   });
 
   it('humaniza chave desconhecida', () => {
@@ -80,9 +85,9 @@ describe('planFeatureList com limite de documentos', () => {
 });
 
 describe('ofertas sem lastro (PLA-02, PLA-03)', () => {
-  it('não promete usuários enquanto a equipe não existe', () => {
-    const list = planFeatureList({ max_clients: 80, max_users: 5, max_ai_calls_month: 20, features: {} });
-    expect(list.join(' ')).not.toMatch(/usu[aá]rio/i);
+  it('volta a falar em usuários com o módulo Equipe no ar (D-03)', () => {
+    expect(planFeatureList({ max_clients: 80, max_users: 5, max_ai_calls_month: 20, features: {} })).toContain('Até 5 usuários');
+    expect(planFeatureList({ max_clients: 80, max_users: 1, max_ai_calls_month: 20, features: {} })).toContain('1 usuário');
   });
 
   it('Enterprise sem SLA dedicado, migração assistida nem "recursos para grandes escritórios"', () => {

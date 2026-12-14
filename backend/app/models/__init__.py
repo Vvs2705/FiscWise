@@ -24,6 +24,7 @@ from app.models.obligation import (
 )
 from app.models.plan import Plan
 from app.models.portal import PortalMagicToken
+from app.models.team import TeamInvite
 from app.models.notification import NotificationTemplate, NotificationMessage
 from app.models.billing import TenantSubscription, BillingWebhookEvent, RetentionOffer
 from app.models.whatsapp import WhatsAppInbox, WhatsAppMessage
@@ -48,6 +49,7 @@ __all__ = [
     "SubscriptionStatus",
     "User",
     "UserRole",
+    "TeamInvite",
     "AuditEvent",
     "AccountingClient",
     "DeadlineItem",

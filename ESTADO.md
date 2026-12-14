@@ -33,7 +33,7 @@ conferido_em: 2026-11-22
 - Mais notas: `docs/arquitetura/OFFLINE_SYNC.md` e `docs/audit/` (prontidão de release, homologação do Mercado Pago, sistema de design).
 
 ## Em andamento
-- Lote B (cobrança, planos e cota de IA) aplicado no checkout, sem commit: autorizar a assinatura mensal não ativa mais (só a cobrança aprovada); mensal vence no fim do período + 7 dias; rota do Asaas removida; cota de IA única (`plans.max_ai_calls_month`, chat + documentos + calculadora); superusuário por e-mail desligado em produção. Migração de texto dos planos `lb1textoplanos` espera o sim do dono (re-apontar o `down_revision` para o head da main ao mesclar).
+- Documento único de correções (14/12/2026): leva 0 (Lote F, PR #138) e leva 1 (lotes A a D, PR #139) na `main`. Deploy do backend agora só roda depois do CI verde (`workflow_run`). As levas 2 em diante rodam em threads separadas. PR #142 (rascunho) guarda as migrações SEC-B14, índice único de e-mail (SEC-A3) e textos dos planos (PLA-02): só mesclar com o sim do dono.
 - PRs #117, #118, #119: atualização de GitHub Actions (checkout/upload-artifact, auth e setup-gcloud do Google). Abertos pelo Dependabot.
 - PRs #120, #124: backend, `pydantic >= 2.14.3` e `google-auth 2.62.2`. Dependabot.
 - PRs #121, #122, #123: frontend, `framer-motion` 12 para 14 (salto de versão maior), `postcss` e `react-hook-form`. Dependabot.
@@ -51,6 +51,10 @@ conferido_em: 2026-11-22
 - Dependências com CVE alto sobem na hora; salto de versão maior só com o build e os testes passando.
 
 ## Armadilhas
+- A `main` tem ruleset: só entra por PR com os 5 checks verdes e histórico linear (mesclar pela API com `merge_method=rebase`; depois, nova branch a partir da `main`).
+- Checagem de unicidade global (e-mail, CNPJ) dentro de requisição autenticada precisa de `executar_sem_escritorio` (deps.py): com o escritório no contexto, a RLS esconde os outros escritórios e o SELECT nunca acha nada.
+- Sem `CERT_ENCRYPTION_KEY` em produção, gravar 2FA/certificado responde 503 e o boot loga CRITICAL (não aborta).
+- Confirmação de e-mail (SEC-M5): envio desligado por `ENVIAR_CONFIRMACAO_NO_CADASTRO` em `auth.py` até existir a página `/confirmar-email` no front.
 - Push na `main` que toque `backend/**` ou `cloudrun.env.yaml` dispara deploy no Cloud Run. Mudança só de docs ou de `frontend/` não dispara o deploy do backend.
 - No Cloud Run a instância desliga: APScheduler interno e `BackgroundTasks` não servem; use `SCHEDULER_MODE=external` e a fila `background_jobs` (DEPLOY.md).
 - O tick horário também impede o Supabase Free de pausar por inatividade.

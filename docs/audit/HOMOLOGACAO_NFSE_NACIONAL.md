@@ -36,9 +36,10 @@ produção.
   rejeição E1235, então é omitido com aviso. A partir da competência
   01/01/2027 a DPS 1.02 sem IBS/CBS é recusada antes do envio; a 1.01 sai com
   aviso para migrar. O cancelamento segue a mesma versão.
-- **Esquema 1.02.** O XSD 1.01 vem no pacote `nfelib`. O XSD 1.02 oficial ainda
-  não está em pacote nenhum: sem ele, a DPS 1.02 **não sai** ("o esquema oficial
-  da versão 1.02 não está instalado"). O passo 2 instala.
+- **Esquema 1.02.** O XSD 1.01 vem no pacote `nfelib`. O XSD 1.02 oficial
+  (pacote de 08/12/2026) fica no repositório, em
+  `backend/app/domain/nfse_nacional/esquemas_v1_02/`. Nada sai sem passar no
+  esquema da versão.
 
 ## 1. Escolher o certificado (pendente com você)
 
@@ -55,23 +56,19 @@ de qualquer emissão. O certificado fica só no seu computador: nada deste
 roteiro sobe para o banco, o cofre ou o Cloud Run, e nada vai para o
 repositório (que é público).
 
-## 2. Instalar o esquema 1.02 (uma vez)
+## 2. Esquema 1.02 (já instalado)
 
-1. Baixe o pacote **"Esquemas XSD v1.02"** na página
-   [Documentação Atual](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual)
-   do Portal NFS-e (arquivo `esquemas-xsd-v1.02-AAAAMMDD.zip`).
-2. Descompacte os `.xsd` em `backend/app/domain/nfse_nacional/esquemas_v1_02/`.
-   Precisam ficar lá, entre outros, `DPS_v1.02.xsd`, `pedRegEvento_v1.02.xsd`,
-   `tiposComplexos_v1.02.xsd`, `tiposSimples_v1.02.xsd` e
-   `xmldsig-core-schema.xsd`.
-3. Rode `pytest tests/test_nfse_n1_convenio_versao.py` para conferir que nada
-   quebrou. Os esquemas são públicos e podem ir para o repositório num PR
-   próprio ("NFS-03: esquemas oficiais 1.02"), para o servidor ter os mesmos
-   arquivos. Outra opção é apontar `NFSE_XSD_DIR_V102` para a pasta onde eles
-   estão.
+O pacote oficial `Esquemas_XSD-v1.02-20261208.zip` do Portal NFS-e
+([Documentação Atual](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual))
+está versionado em `backend/app/domain/nfse_nacional/esquemas_v1_02/`, e os
+testes validam a DPS 1.02 (com e sem IBS/CBS, assinada) e o cancelamento
+nesse esquema. Quando o governo publicar um pacote novo, troque os `.xsd` dessa
+pasta pelos novos e rode `pytest tests/test_nfse_n1_convenio_versao.py`.
 
-Se preferir homologar primeiro na 1.01, use `NFSE_VERSAO_DPS_RESTRITA=1.01`,
-mas a produção restrita já recebeu o release 3 da NT 009 e pode recusar a 1.01.
+O que o XSD 1.02 mudou e o FiscWise já segue: `indDest` saiu do grupo IBSCBS e
+é obrigatório em `infDPS`, logo depois do tomador (o FiscWise manda 0, "o
+destinatário é o próprio tomador"; destinatário diferente ainda não é
+enviado), e a chave de acesso aceita letras nas posições 46 a 49.
 
 ## 3. Testar a conexão e o convênio
 
@@ -138,7 +135,7 @@ Só depois dos passos 3 e 4 verdes no município:
 2. Front: build com `VITE_MODULOS_EM_HOMOLOGACAO=true` só no ambiente de teste.
    Em produção o módulo continua fora do menu até a decisão de liberar.
 3. Produção começa na 1.01 (`NFSE_VERSAO_DPS_PRODUCAO=1.01`). Para passar para a
-   1.02: instalar o esquema 1.02 (passo 2), trocar para `1.02` (vai para o
+   1.02: trocar para `1.02` (vai para o
    endpoint `/v2`) e repetir os passos 3 e 4 em restrita. A NT 009 recomenda a
    adequação até 01/01/2027; o desligamento do endpoint 1.01 ainda não tem data.
 4. A trava do convênio continua ligada (`NFSE_VERIFICAR_CONVENIO=true`):

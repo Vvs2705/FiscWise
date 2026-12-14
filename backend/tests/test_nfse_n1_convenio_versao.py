@@ -14,9 +14,12 @@ Tudo sem rede: httpx.MockTransport.
 """
 
 import datetime as dt
+import json
 
 import httpx
 import pytest
+from lxml import etree
+
 from app.core.config import settings
 from app.domain.invoices.providers.base import TransientEmissionError
 from app.domain.invoices.providers.nfse_nacional import NfseNacionalProvider
@@ -30,8 +33,6 @@ from app.domain.nfse_nacional.leiaute import (
     leiaute_do_ambiente,
     validar_no_leiaute,
 )
-from lxml import etree
-
 from tests.test_nfse_nacional import CNPJ, MATERIAL, _dados
 
 NS = "{http://www.sped.fazenda.gov.br/nfse}"
@@ -234,34 +235,59 @@ def test_dps_1_02_leva_a_versao_e_o_grupo_ibscbs():
     dps = montar_dps(_dados(ibscbs=IBSCBS), versao="1.02")
     raiz = etree.fromstring(dps.xml)
     assert raiz.get("versao") == "1.02"
-    grupo = raiz.find(f"{NS}infDPS/{NS}IBSCBS")
+    inf = raiz.find(f"{NS}infDPS")
+    grupo = inf.find(f"{NS}IBSCBS")
     assert grupo is not None
     assert grupo.findtext(f"{NS}cIndOp") == "030101"
-    assert grupo.findtext(f"{NS}indDest") == "0"
+    # XSD 1.02: indDest saiu do grupo e fica em infDPS, depois de toma.
+    assert grupo.find(f"{NS}indDest") is None
+    filhos = [etree.QName(e).localname for e in inf]
+    assert inf.findtext(f"{NS}indDest") == "0"
+    assert filhos.index("indDest") == filhos.index("toma") + 1
     # NT 009 item 2.16: CST e cClassTrib direto em valores/trib, sem gIBSCBS.
     assert grupo.findtext(f"{NS}valores/{NS}trib/{NS}CST") == "000"
     assert grupo.findtext(f"{NS}valores/{NS}trib/{NS}cClassTrib") == "000001"
     assert grupo.find(f"{NS}valores/{NS}trib/{NS}gIBSCBS") is None
-    # O grupo vem depois de valores, como no leiaute.
-    filhos = [etree.QName(e).localname for e in raiz.find(f"{NS}infDPS")]
     assert filhos.index("IBSCBS") == filhos.index("valores") + 1
 
 
-def test_dps_1_01_nunca_leva_ibscbs_e_avisa():
+def test_dps_1_01_nunca_leva_ibscbs_nem_inddest_e_avisa():
     dps = montar_dps(_dados(ibscbs=IBSCBS), versao="1.01")
     raiz = etree.fromstring(dps.xml)
     assert raiz.get("versao") == "1.01"
     assert raiz.find(f"{NS}infDPS/{NS}IBSCBS") is None
+    assert raiz.find(f"{NS}infDPS/{NS}indDest") is None
     assert any("E1235" in a for a in dps.avisos)
     validar_xml(dps.xml)
 
 
-def test_grupo_ibscbs_da_1_02_tem_a_mesma_forma_que_o_xsd_1_01_aceita():
-    # Sem o XSD 1.02 aqui, confere a forma do grupo no XSD 1.01 (que o aceita
-    # como opcional): ordem dos elementos e tipos dos campos.
+@pytest.mark.parametrize("extra", [{}, {"ibscbs": IBSCBS}, {"ibscbs": {**IBSCBS, "ind_final": "1"}},
+                                   {"tomador_cpf_cnpj": None, "tomador_nome": None, "tomador_email": None}])
+def test_dps_1_02_valida_no_xsd_oficial(extra):
+    validar_no_leiaute(montar_dps(_dados(**extra), versao="1.02").xml, leiaute_do_ambiente("2"), "DPS")
+
+
+def test_dps_1_02_assinada_continua_valida_no_xsd_oficial():
+    from app.domain.nfse_nacional.assinatura import assinar_xml
+
     dps = montar_dps(_dados(ibscbs=IBSCBS), versao="1.02")
-    xml_101 = dps.xml.replace(b'versao="1.02"', b'versao="1.01"')
-    validar_xml(xml_101)
+    assinado = assinar_xml(dps.xml, referencia_id=dps.id_dps, chave_pem=MATERIAL.chave_pem, cert_pem=MATERIAL.cert_pem)
+    validar_no_leiaute(assinado, leiaute_do_ambiente("2"), "DPS")
+
+
+def test_cancelamento_1_02_valida_no_xsd_oficial():
+    ev = montar_cancelamento(
+        chave_acesso="1400159" + "1" + "2" + CNPJ + "0" * 22 + "A1B2" + "0",
+        documento_autor=CNPJ,
+        motivo="Erro na emissão da nota de teste",
+        versao="1.02",
+    )
+    validar_no_leiaute(ev.xml, leiaute_do_ambiente("2"), "evento")
+
+
+def test_destinatario_diferente_do_tomador_ainda_nao_sai():
+    with pytest.raises(DpsInvalida, match="indDest"):
+        montar_dps(_dados(ind_dest="1"), versao="1.02")
 
 
 def test_ibscbs_obrigatorio_a_partir_de_2027_na_1_02():
@@ -388,3 +414,23 @@ def test_homologacao_recusa_certificado_fora_da_icp(tmp_path, monkeypatch, capsy
     monkeypatch.setenv("NFSE_PFX_SENHA", senha)
     assert homologacao.main(["conexao", "--pfx", caminho, "--municipio", MUNICIPIO]) == 1
     assert "ICP-Brasil" in capsys.readouterr().out
+
+
+async def test_restrita_envia_dps_1_02_validada_e_assinada():
+    from app.domain.nfse_nacional.cliente import de_gzip_b64
+
+    enviados = []
+
+    def transporte(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/convenio"):
+            return httpx.Response(200, json=CONVENIO_OK)
+        enviados.append(de_gzip_b64(json.loads(request.content)["dpsXmlGZipB64"]))
+        return httpx.Response(400, json={"erros": [{"Codigo": "E0001", "Descricao": "teste"}]})
+
+    prov = NfseNacionalProvider(transport=httpx.MockTransport(transporte))
+    await prov.emit(_dados(ibscbs=IBSCBS), MATERIAL)
+    assert len(enviados) == 1
+    raiz = etree.fromstring(enviados[0])
+    assert raiz.get("versao") == "1.02"
+    assert raiz.find(f"{NS}infDPS/{NS}IBSCBS") is not None
+    validar_no_leiaute(enviados[0], leiaute_do_ambiente("2"), "DPS")

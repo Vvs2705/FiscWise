@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatBRL, maskBRLInput, parseBRL } from './format';
 
 // Intl usa espaço sem quebra (U+00A0) entre "R$" e o número.
-const norm = (s: string) => s.replace(/ /g, ' ');
+const norm = (s: string) => s.replace(/\u00a0/g, ' ');
 
 describe('formatBRL', () => {
   it('formata número como moeda brasileira', () => {

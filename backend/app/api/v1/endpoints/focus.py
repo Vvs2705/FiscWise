@@ -5,15 +5,19 @@ pending deadline items, unread fiscal mailbox messages, unpaid tax guides,
 expiring digital certificates and pending client documents. Read-only —
 no new tables.
 
-A ordem é regra fixa e auditável, não IA (FOC-01): dentro de cada grupo,
-primeiro o risco, depois o prazo mais próximo e, por fim, o nome do cliente.
-Certificado que vence em até 15 dias é crítico; de 16 a 30 dias fica na
-semana (CER-01).
+A ordem é regra fixa e auditável, não IA (FOC-01 e PRI-01): dentro de cada
+grupo, a maior pontuação primeiro (prazo + multa estimada + atrasos do
+cliente, ver ``app.domain.obligations.prioridade``), depois o prazo mais
+próximo e, por fim, o nome do cliente. Cada item traz os motivos da
+pontuação. Certificado que vence em até 15 dias é crítico; de 16 a 30 dias
+fica na semana (CER-01).
 """
 
 import uuid
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List
+from decimal import Decimal
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import and_, func, or_, select
@@ -30,6 +34,8 @@ from app.models.operations import (
 )
 from app.domain.fiscal_mailbox.models import FiscalMailboxMessage
 from app.domain.guias.models import TaxGuide
+from app.domain.obligations.prioridade import codigo_pelo_titulo, pontuar, regras_publicas
+from app.models.obligation import ObligationInstance, ObligationRule
 
 router = APIRouter(prefix="/focus", tags=["Daily Focus"])
 
@@ -42,10 +48,21 @@ CERT_WARNING_DAYS = 30
 _RISK_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 
+_OPEN_INSTANCE_STATUSES = ("pending", "in_progress", "overdue")
+_PAID_GUIDE_STATUSES = ("paga", "paid", "cancelada")
+
+
 def _sort_key(item: Dict[str, Any]) -> tuple:
-    """Risco, depois prazo (sem prazo vai para o fim), depois cliente."""
+    """Pontuação (maior primeiro), depois prazo (sem prazo no fim), depois cliente.
+
+    Sem pontuação, cai no risco, como era antes do PRI-01.
+    """
+    if "score" in item:
+        primeiro: Any = -int(item["score"])
+    else:
+        primeiro = _RISK_RANK.get(item.get("risk") or "", len(_RISK_RANK))
     return (
-        _RISK_RANK.get(item.get("risk") or "", len(_RISK_RANK)),
+        primeiro,
         item.get("deadline") or "9999-12-31",
         (item.get("client") or "").casefold(),
     )
@@ -79,6 +96,11 @@ def _item(
     secondary_label: str | None = None,
     secondary_href: str | None = None,
     responsible: str = "Você",
+    client_id: Optional[uuid.UUID] = None,
+    due: Optional[date] = None,
+    code: Optional[str] = None,
+    amount: Optional[Decimal] = None,
+    severity: Optional[str] = None,
 ) -> Dict[str, Any]:
     item: Dict[str, Any] = {
         "id": id,
@@ -95,7 +117,70 @@ def _item(
     }
     if secondary_label and secondary_href:
         item["secondary_action"] = {"label": secondary_label, "href": secondary_href}
+    # Dados só para pontuar (PRI-01); saem da resposta em _score_items.
+    item["_meta"] = {
+        "client_id": client_id,
+        "due": due,
+        "code": code,
+        "amount": amount,
+        "severity": severity,
+    }
     return item
+
+
+async def _overdue_by_client(db: AsyncSession, tenant_id: uuid.UUID, today: date) -> Counter:
+    """Itens em atraso por cliente: tarefas, obrigações e guias (risco do cliente)."""
+    counts: Counter = Counter()
+    queries = [
+        select(DeadlineItem.client_id, func.count())
+        .where(
+            DeadlineItem.tenant_id == tenant_id,
+            DeadlineItem.status == "pending",
+            DeadlineItem.due_date < today,
+        )
+        .group_by(DeadlineItem.client_id),
+        select(ObligationInstance.client_id, func.count())
+        .where(
+            ObligationInstance.tenant_id == tenant_id,
+            ObligationInstance.status.in_(_OPEN_INSTANCE_STATUSES),
+            ObligationInstance.due_date < today,
+        )
+        .group_by(ObligationInstance.client_id),
+        select(TaxGuide.client_id, func.count())
+        .where(
+            TaxGuide.tenant_id == tenant_id,
+            TaxGuide.status.notin_(_PAID_GUIDE_STATUSES),
+            TaxGuide.vencimento < today,
+            TaxGuide.client_id.is_not(None),
+        )
+        .group_by(TaxGuide.client_id),
+    ]
+    for query in queries:
+        for client_id, total in (await db.execute(query)).all():
+            counts[client_id] += int(total)
+    return counts
+
+
+def _score_items(items: List[Dict[str, Any]], overdue: Counter, today: date) -> List[Dict[str, Any]]:
+    """Pontua cada item pela regra fixa (PRI-01) e tira os dados internos."""
+    for item in items:
+        meta = item.pop("_meta", {})
+        client_id = meta.get("client_id")
+        due = meta.get("due")
+        others = overdue.get(client_id, 0) if client_id else 0
+        if others and due is not None and due < today and item["type"] in ("obligation", "guide"):
+            others -= 1  # o próprio item já conta no prazo
+        item.update(
+            pontuar(
+                prazo=due,
+                hoje=today,
+                codigo=meta.get("code"),
+                valor=meta.get("amount"),
+                gravidade_mensagem=meta.get("severity"),
+                atrasos_do_cliente=max(others, 0),
+            )
+        )
+    return items
 
 
 @router.get("")
@@ -124,6 +209,7 @@ async def get_focus_items(
         .limit(_SOURCE_LIMIT)
     )
     for deadline, client_name in deadlines.all():
+        code = codigo_pelo_titulo(deadline.title)
         if deadline.due_date < today:
             group, risk, suffix = "critical", "critical", " — em atraso"
         elif deadline.due_date == today:
@@ -143,6 +229,51 @@ async def get_focus_items(
                 status=deadline.status,
                 primary_label="Ver obrigação",
                 primary_href="/obrigacoes",
+                client_id=deadline.client_id,
+                due=deadline.due_date,
+                code=code,
+            )
+        )
+
+    # 1b. Obrigações do calendário (motor de obrigações) abertas até a semana
+    instances = await db.execute(
+        select(ObligationInstance, ObligationRule.code, ObligationRule.name, AccountingClient.name)
+        .join(AccountingClient, AccountingClient.id == ObligationInstance.client_id)
+        .outerjoin(ObligationRule, ObligationRule.id == ObligationInstance.rule_id)
+        .where(
+            and_(
+                ObligationInstance.tenant_id == tenant_id,
+                ObligationInstance.status.in_(_OPEN_INSTANCE_STATUSES),
+                ObligationInstance.due_date <= week_limit,
+            )
+        )
+        .order_by(ObligationInstance.due_date.asc())
+        .limit(_SOURCE_LIMIT)
+    )
+    for instance, rule_code, rule_name, client_name in instances.all():
+        if instance.due_date < today:
+            group, risk, suffix = "critical", "critical", " — em atraso"
+        elif instance.due_date == today:
+            group, risk, suffix = "today", "high", " — vence hoje"
+        else:
+            group, risk, suffix = "week", "medium", ""
+        name = rule_name or rule_code or "Obrigação"
+        items.append(
+            _item(
+                id=f"obligation-{instance.id}",
+                group=group,
+                type="obligation",
+                title=f"{name}{suffix}",
+                client=client_name,
+                competence=instance.competence_month.strftime("%Y-%m"),
+                deadline=instance.due_date.isoformat(),
+                risk=risk,
+                status=instance.status,
+                primary_label="Ver obrigação",
+                primary_href="/obrigacoes",
+                client_id=instance.client_id,
+                due=instance.due_date,
+                code=rule_code or codigo_pelo_titulo(name),
             )
         )
 
@@ -174,6 +305,9 @@ async def get_focus_items(
                 status=msg.status,
                 primary_label="Ver mensagem",
                 primary_href="/caixa-postal-fiscal",
+                client_id=msg.client_id,
+                due=msg.deadline.date() if msg.deadline else None,
+                severity=msg.risk,
             )
         )
 
@@ -184,7 +318,7 @@ async def get_focus_items(
         .where(
             and_(
                 TaxGuide.tenant_id == tenant_id,
-                TaxGuide.status.notin_(["paga", "paid", "cancelada"]),
+                TaxGuide.status.notin_(_PAID_GUIDE_STATUSES),
                 TaxGuide.vencimento <= week_limit,
             )
         )
@@ -211,6 +345,10 @@ async def get_focus_items(
                 status=guide.status,
                 primary_label="Ver guia",
                 primary_href=f"/guias/{guide.id}",
+                client_id=guide.client_id,
+                due=guide.vencimento,
+                code=guide.tipo,
+                amount=guide.valor,
             )
         )
 
@@ -245,6 +383,8 @@ async def get_focus_items(
                 status="expiring",
                 primary_label="Renovar certificado",
                 primary_href="/certificados",
+                client_id=cert.client_id,
+                due=cert.valid_until,
             )
         )
 
@@ -286,6 +426,8 @@ async def get_focus_items(
                 status="expiring",
                 primary_label="Renovar certificado",
                 primary_href="/certificados",
+                client_id=cert.client_id,
+                due=fim.date(),
             )
         )
 
@@ -319,10 +461,18 @@ async def get_focus_items(
                 primary_href="/documentos",
                 secondary_label="Enviar WhatsApp",
                 secondary_href="/whatsapp",
+                client_id=doc.client_id,
             )
         )
 
-    return {"items": sort_focus_items(items)}
+    overdue = await _overdue_by_client(db, tenant_id, today)
+    return {"items": sort_focus_items(_score_items(items, overdue, today))}
+
+
+@router.get("/score-rules")
+async def get_score_rules(current_user: User = Depends(get_current_user)):
+    """Regras da pontuação do Foco (PRI-01): faixas, tabela de multas e base legal."""
+    return regras_publicas()
 
 
 @router.get("/first-steps")

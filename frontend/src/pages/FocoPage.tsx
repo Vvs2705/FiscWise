@@ -17,7 +17,9 @@ import { FeatureGate } from '@/components/ui/FeatureGate';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { fetchFocusItems, type FocusGroup, type FocusItem, type FocusItemType } from '@/features/focus/api';
+import {
+  fetchFocusItems, fetchScoreRules, type FocusGroup, type FocusItem, type FocusItemType, type ScoreReason,
+} from '@/features/focus/api';
 import { sortFocusItems, type SortMode } from '@/features/focus/sort';
 
 const GROUP_CONFIG: Record<FocusGroup, { label: string; icon: typeof AlertTriangle; color: string; bg: string }> = {
@@ -84,7 +86,7 @@ export function FocoPage() {
       <div className="space-y-6">
         <PageHeader
           title="Foco de hoje"
-          subtitle="O que pede ação agora, do mais urgente ao menos urgente: risco, depois prazo, depois cliente."
+          subtitle="O que pede ação agora, pela pontuação de regras fixas: prazo, multa estimada e atrasos do cliente."
           icon={<Target className="h-5 w-5" />}
           actions={
             <button
@@ -161,6 +163,8 @@ export function FocoPage() {
             </Select>
           </label>
         </div>
+
+        <ScoreRulesPanel />
 
         {/* Content */}
         {isLoading ? (
@@ -249,12 +253,19 @@ function FocusItemCard({ item }: { item: FocusItem }) {
           <span className="text-sm font-medium text-foreground">{item.title}</span>
           <RiskBadge risk={item.risk} />
           <StatusBadge status={item.status} />
+          <span
+            className="rounded-md border border-border px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground"
+            title="Pontuação de 0 a 100 pela regra fixa"
+          >
+            Prioridade {item.score}
+          </span>
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1"><Users className="h-3 w-3" />{item.client}</span>
           <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{item.competence}</span>
           <span className="flex items-center gap-1"><Clock className="h-3 w-3" />Prazo: {item.deadline}</span>
         </div>
+        {item.scoreReasons.length > 0 && <ScoreReasons reasons={item.scoreReasons} />}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {item.primaryAction.href && (
@@ -276,5 +287,110 @@ function FocusItemCard({ item }: { item: FocusItem }) {
         )}
       </div>
     </div>
+  );
+}
+
+const FACTOR_LABEL: Record<ScoreReason['factor'], string> = {
+  deadline: 'Prazo',
+  fine: 'Multa',
+  client: 'Cliente',
+};
+
+/** Por que o item está nesta posição: os pontos de cada regra (PRI-01). */
+function ScoreReasons({ reasons }: { reasons: ScoreReason[] }) {
+  return (
+    <details className="mt-2 text-xs text-muted-foreground">
+      <summary className="cursor-pointer select-none hover:text-foreground">Por que está aqui</summary>
+      <ul className="mt-1.5 space-y-1">
+        {reasons.map(reason => (
+          <li key={reason.factor} className="flex flex-wrap gap-x-2">
+            <span className="tabular-nums text-foreground">
+              {FACTOR_LABEL[reason.factor]}: {reason.points}/{reason.max}
+            </span>
+            <span>{reason.label}</span>
+            {reason.legal_basis && <span className="w-full opacity-80">Base legal: {reason.legal_basis}</span>}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function formatBand(value: string): string {
+  return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+}
+
+/** "Como a prioridade é calculada": as regras vêm do servidor, as mesmas que pontuam. */
+function ScoreRulesPanel() {
+  const [open, setOpen] = useState(false);
+  const { data: rules, isLoading, error } = useQuery({
+    queryKey: ['focus-score-rules'],
+    queryFn: fetchScoreRules,
+    enabled: open,
+    staleTime: Infinity,
+  });
+
+  return (
+    <details
+      className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
+      onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}
+    >
+      <summary className="cursor-pointer select-none font-medium text-foreground">
+        Como a prioridade é calculada
+      </summary>
+      {!open ? null : isLoading ? (
+        <p className="mt-2 text-muted-foreground">Carregando as regras...</p>
+      ) : error || !rules ? (
+        <p className="mt-2 text-muted-foreground">Não foi possível carregar as regras agora.</p>
+      ) : (
+        <div className="mt-3 space-y-3 text-muted-foreground">
+          <p>
+            Cada item soma até {rules.max_score} pontos em três regras fixas. Empate: prazo mais próximo,
+            depois o nome do cliente. {rules.note}
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              <span className="text-foreground">Prazo (até {rules.deadline.max})</span>: em atraso{' '}
+              {rules.deadline.overdue};{' '}
+              {rules.deadline.bands
+                .map(b => (b.up_to_days === 0 ? `vence hoje ${b.points}` : `até ${b.up_to_days} dias ${b.points}`))
+                .join('; ')}
+              .
+            </li>
+            <li>
+              <span className="text-foreground">Multa estimada (até {rules.fine.max})</span>:{' '}
+              {rules.fine.bands.map(b => `a partir de ${formatBand(b.from_brl)} ${b.points}`).join('; ')}; multa
+              sem valor fixo na lei {rules.fine.without_amount}. Guias usam a multa de mora (
+              {rules.fine.late_payment.rule}).
+            </li>
+            <li>
+              <span className="text-foreground">Cliente (até {rules.client.max})</span>:{' '}
+              {rules.client.per_overdue_item} por outro item do mesmo cliente em atraso.
+            </li>
+          </ul>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-xs">
+              <caption className="sr-only">Tabela de multas por tipo de obrigação</caption>
+              <thead className="text-foreground">
+                <tr className="border-b border-border">
+                  <th scope="col" className="py-1.5 pr-3 font-medium">Obrigação</th>
+                  <th scope="col" className="py-1.5 pr-3 font-medium">Regra da multa</th>
+                  <th scope="col" className="py-1.5 font-medium">Base legal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rules.fine.table.map(row => (
+                  <tr key={row.code} className="border-b border-border/60 align-top">
+                    <td className="py-1.5 pr-3 text-foreground">{row.name}</td>
+                    <td className="py-1.5 pr-3">{row.rule}</td>
+                    <td className="py-1.5">{row.legal_basis}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </details>
   );
 }

@@ -27,9 +27,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from cryptography.hazmat.primitives import serialization
+
 from app.core.config import settings
 from app.domain.nfse_nacional.dps import TZ_BR
-from cryptography.hazmat.primitives import serialization
 
 SERIE_HOMOLOGACAO = "900"
 

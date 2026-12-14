@@ -30,10 +30,13 @@ Contrato de ``invoice_data`` (o serviço de notas monta; veja
 Versão (NFS-02): ``montar_dps(..., versao=)`` grava ``DPS/@versao``. A escolha
 por ambiente fica em ``leiaute.py``. Grupo IBSCBS (IBS/CBS da Reforma
 Tributária) só na 1.02: a 1.01 de produção rejeita a DPS que o traz (E1235).
-Na 1.02 ele vem de ``invoice_data["ibscbs"]`` (cst, cclasstrib, cindop,
-ind_dest, ind_final opcional) e é exigido a partir de 01/01/2027. Pela NT 009
-(item 2.16), CST e cClassTrib ficam direto em ``IBSCBS/valores/trib``, sem o
-subgrupo ``gIBSCBS``.
+Na 1.02 ele vem de ``invoice_data["ibscbs"]`` (cst, cclasstrib, cindop e
+ind_final opcional) e é exigido a partir de 01/01/2027. Pela NT 009 (item
+2.16), CST e cClassTrib ficam direto em ``IBSCBS/valores/trib``, sem o
+subgrupo ``gIBSCBS``. No XSD oficial 1.02 (pacote de 08/12/2026) ``indDest``
+saiu do grupo IBSCBS e é obrigatório em ``infDPS``, logo depois de ``toma``
+(0 = o destinatário é o próprio tomador; vem de ``invoice_data["ind_dest"]``
+ou ``ibscbs["ind_dest"]``, padrão 0).
 """
 
 from __future__ import annotations
@@ -192,21 +195,19 @@ def aceita_ibscbs(versao: str) -> bool:
 def _grupo_ibscbs(inf: etree._Element, dados: Any) -> None:
     """Grupo IBSCBS da DPS 1.02, depois de ``valores``.
 
-    Ordem do leiaute: indFinal, cIndOp, indDest, valores/trib (CST, cClassTrib).
+    Ordem do XSD 1.02: indFinal, cIndOp, valores/trib (CST, cClassTrib).
+    O ``indDest`` fica em ``infDPS`` (veja ``_ind_dest``).
     """
     if not isinstance(dados, dict):
         raise DpsInvalida("Dados de IBS/CBS em formato inválido.")
     cst = _digitos(dados.get("cst"))
     classe = _digitos(dados.get("cclasstrib"))
     ind_op = _digitos(dados.get("cindop"))
-    ind_dest = str(dados.get("ind_dest") if dados.get("ind_dest") is not None else "0").strip()
     faltando = [nome for nome, valor in (("CST", cst), ("cClassTrib", classe), ("cIndOp", ind_op)) if not valor]
     if faltando:
         raise DpsInvalida(f"IBS/CBS incompleto: informe {', '.join(faltando)}.")
     if len(cst) != 3 or len(classe) != 6 or len(ind_op) != 6:
         raise DpsInvalida("IBS/CBS: CST tem 3 dígitos, cClassTrib e cIndOp têm 6.")
-    if ind_dest not in ("0", "1"):
-        raise DpsInvalida("IBS/CBS: indDest deve ser 0 ou 1.")
     grupo = _sub(inf, "IBSCBS")
     ind_final = dados.get("ind_final")
     if ind_final is not None:
@@ -214,10 +215,25 @@ def _grupo_ibscbs(inf: etree._Element, dados: Any) -> None:
             raise DpsInvalida("IBS/CBS: indFinal deve ser 0 ou 1.")
         _sub(grupo, "indFinal", str(ind_final))
     _sub(grupo, "cIndOp", ind_op)
-    _sub(grupo, "indDest", ind_dest)
     trib = _sub(_sub(grupo, "valores"), "trib")
     _sub(trib, "CST", cst)
     _sub(trib, "cClassTrib", classe)
+
+
+def _ind_dest(invoice_data: dict) -> str:
+    """indDest da 1.02: 0 = destinatário é o próprio tomador (padrão)."""
+    ibscbs = invoice_data.get("ibscbs") if isinstance(invoice_data.get("ibscbs"), dict) else {}
+    valor = invoice_data.get("ind_dest")
+    if valor is None:
+        valor = ibscbs.get("ind_dest")
+    texto = "0" if valor is None else str(valor).strip()
+    if texto not in ("0", "1"):
+        raise DpsInvalida("indDest deve ser 0 (destinatário é o tomador) ou 1.")
+    if texto == "1":
+        raise DpsInvalida(
+            "Destinatário diferente do tomador (indDest = 1) ainda não é enviado pelo FiscWise."
+        )
+    return texto
 
 
 def _pessoa_documento(pai: etree._Element, documento: str) -> None:
@@ -314,6 +330,10 @@ def montar_dps(
             _sub(toma, "email", email[:80])
     else:
         avisos.append("Nota sem tomador identificado.")
+
+    if versao != "1.01":
+        # XSD 1.02: indDest obrigatório em infDPS, logo depois de toma.
+        _sub(inf, "indDest", _ind_dest(invoice_data))
 
     serv = _sub(inf, "serv")
     loc = _sub(serv, "locPrest")

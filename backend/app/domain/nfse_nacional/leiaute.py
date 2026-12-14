@@ -18,10 +18,11 @@ Grupo IBSCBS: a 1.01 de produção rejeita a DPS que o traz (E1235, falha de
 schema); só a 1.02 recebe o grupo. A partir de 01/01/2027 ele é exigido.
 
 Esquemas: o XSD 1.01 vem no pacote ``nfelib``. O XSD 1.02 oficial
-(``esquemas-xsd-v1.02-*.zip`` da página "Documentação Atual" do Portal NFS-e)
-não está em nenhum pacote Python ainda: fica na pasta ``NFSE_XSD_DIR_V102``
-(padrão: ``esquemas_v1_02`` ao lado deste arquivo). Sem ele a DPS 1.02 não sai:
-nada é enviado sem passar no esquema oficial.
+(``Esquemas_XSD-v1.02-20261208.zip`` da página "Documentação Atual" do Portal
+NFS-e) não está em nenhum pacote Python: os arquivos ficam versionados em
+``esquemas_v1_02`` ao lado deste arquivo (ou em ``NFSE_XSD_DIR_V102``). Quando o
+governo publicar um pacote novo, troque os arquivos dessa pasta. Sem eles a DPS
+1.02 não sai: nada é enviado sem passar no esquema oficial.
 """
 
 from __future__ import annotations

@@ -20,6 +20,10 @@ from app.domain.nfse_nacional.dps import NS_NFSE, VERSAO_LEIAUTE, DpsInvalida, _
 
 EVENTO_CANCELAMENTO = "101101"
 MOTIVOS_CANCELAMENTO = {"1", "2", "9"}
+PADRAO_CHAVE = {
+    "1.01": r"[0-9]{6}[0-9A-Z]{14}[0-9]{30}",
+    "1.02": r"[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9]",
+}
 
 
 @dataclass
@@ -39,9 +43,10 @@ def montar_cancelamento(
     versao: str = VERSAO_LEIAUTE,
 ) -> EventoMontado:
     chave = str(chave_acesso or "").strip()
-    # Na 1.02 (NT 009, item 2.17) as posições 46 a 49 da chave (código
-    # aleatório) passam a aceitar letras.
-    if not re.fullmatch(r"[0-9]{6}[0-9A-Z]{14}[0-9]{25}[0-9A-Z]{4}[0-9]", chave):
+    # Padrão TSChaveNFSe de cada XSD. Na 1.02 (NT 009, item 2.17) as posições
+    # 46 a 49 (código aleatório) passam a aceitar letras.
+    padrao = PADRAO_CHAVE.get(versao, PADRAO_CHAVE[VERSAO_LEIAUTE])
+    if not re.fullmatch(padrao, chave):
         raise DpsInvalida("Chave de acesso da NFS-e inválida para cancelamento.")
     texto = " ".join(str(motivo or "").split())
     if len(texto) < 15:

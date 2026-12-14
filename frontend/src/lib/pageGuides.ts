@@ -35,7 +35,7 @@ export const PAGE_GUIDES: PageGuide[] = [
         title: 'Começar o dia pelo que é urgente',
         steps: [
           'Olhe o quadro "Foco de hoje": ele junta obrigações em atraso, documentos para conferir e prazos do dia.',
-          'Clique em "Resolver agora" para abrir a lista completa em ordem de prioridade.',
+          'Clique em "Resolver agora" para tratar as pendências uma por uma no Modo Foco.',
           'Use os números (obrigações em aberto, clientes ativos, documentos, recebíveis) para ir direto à tela de cada assunto.',
         ],
       },
@@ -55,7 +55,7 @@ export const PAGE_GUIDES: PageGuide[] = [
     path: '/foco',
     title: 'Foco de hoje',
     summary:
-      'Lista única com tudo que pede ação, separada em crítico, hoje, esta semana, aguardando cliente e aguardando órgão.',
+      'Lista única com tudo que pede ação, separada em crítico, hoje, esta semana, aguardando cliente e aguardando órgão. Dentro de cada grupo, a ordem é por risco, depois prazo, depois cliente; mude em "Ordenar por".',
     tasks: [
       {
         title: 'Resolver as pendências do dia',
@@ -260,19 +260,20 @@ export const PAGE_GUIDES: PageGuide[] = [
   {
     path: '/certificados',
     title: 'Certificados',
-    summary: 'Certificados digitais A1 e A3 dos clientes com aviso antes de vencer.',
+    summary:
+      'Duas abas: Cofre A1, onde fica o certificado usado para emitir NFS-e, e Vencimentos, para acompanhar a validade de qualquer certificado dos clientes.',
     tasks: [
       {
-        title: 'Cadastrar um certificado',
+        title: 'Registrar o vencimento de um certificado',
         steps: [
-          'Clique em "Novo certificado".',
+          'Abra a aba Vencimentos e clique em "Registrar vencimento".',
           'Escolha o cliente, dê um nome (por exemplo "e-CNPJ Padaria"), o tipo A1 ou A3 e a data de validade.',
-          'Clique em salvar. O FiscWise avisa 30 dias antes de vencer.',
+          'Clique em salvar. Até 15 dias do vencimento ele aparece como crítico no painel e no Foco; de 16 a 30 dias, como atenção.',
         ],
       },
       {
         title: 'Avisar o cliente da renovação',
-        steps: ['No cartão do certificado que está vencendo, clique em "Avisar cliente".'],
+        steps: ['Na aba Vencimentos, no certificado que está vencendo, clique em "Avisar cliente".'],
       },
     ],
     lessonId: 'certificados',

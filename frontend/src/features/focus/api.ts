@@ -14,6 +14,8 @@ export interface FocusItem {
   client: string;
   competence: string;
   deadline: string;
+  /** Prazo em AAAA-MM-DD (para ordenar); null quando o item não tem prazo. */
+  deadlineISO: string | null;
   risk: 'critical' | 'high' | 'medium' | 'low';
   status: string;
   responsible: string;
@@ -61,6 +63,7 @@ function mapItem(item: ApiFocusItem): FocusItem {
     client: item.client,
     competence: formatCompetence(item.competence),
     deadline: formatDeadline(item.deadline),
+    deadlineISO: item.deadline,
     risk: item.risk,
     status: item.status,
     responsible: item.responsible,
@@ -85,4 +88,25 @@ const FOCUS_TYPE_FEATURE: Partial<Record<FocusItemType, string>> = {
 export function isFocusTypeEnabled(item: { type: FocusItemType }): boolean {
   const feature = FOCUS_TYPE_FEATURE[item.type];
   return !feature || isFeatureEnabled(feature);
+}
+
+/** Passo do card "Primeiros passos" do painel (PAI-01), marcado pelos dados reais. */
+export interface FirstStep {
+  id: 'clients' | 'certificate' | 'registry' | 'portal';
+  label: string;
+  description: string;
+  href: string;
+  done: boolean;
+}
+
+export interface FirstStepsResponse {
+  steps: FirstStep[];
+  completed: number;
+  total: number;
+  active_clients: number;
+}
+
+export async function fetchFirstSteps(): Promise<FirstStepsResponse> {
+  const { data } = await api.get<FirstStepsResponse>('/api/v1/focus/first-steps');
+  return data;
 }

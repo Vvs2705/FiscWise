@@ -1,17 +1,14 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  X,
   CheckCircle,
   Calendar,
   Key,
   DollarSign,
   ChevronRight,
-  Sparkles,
   Clock,
   Send,
   User,
-  ArrowRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -21,13 +18,14 @@ import {
   useClients,
   useUpdateDeadline,
   useUpdateReceivable,
-  moneyBRL,
   dateBR,
   type AccountReceivable,
   type DeadlineItem,
   type DigitalCertificate,
 } from '@/lib/hooks/useOperations';
 import { Button } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
+import { formatBRL } from '@/lib/format';
 import { getApiErrorMessage } from '@/lib/api';
 import {
   describeClientEmailResult,
@@ -40,7 +38,6 @@ import { addLocalDays, parseLocalDate, toLocalISODate } from '@/lib/dates';
 interface ModoFocoModalProps {
   isOpen: boolean;
   onClose: () => void;
-  beforeScore: number;
 }
 
 interface FocusTask {
@@ -53,7 +50,11 @@ interface FocusTask {
   originalItem: DeadlineItem | DigitalCertificate | AccountReceivable;
 }
 
-export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalProps) {
+/**
+ * Modo Foco (D-11): uma pendência por vez, com ação real em cada uma.
+ * Sem pontuação: o resumo final mostra só o que foi feito (PAI-02).
+ */
+export function ModoFocoModal({ isOpen, onClose }: ModoFocoModalProps) {
   const { data: clients = [] } = useClients();
   const { data: deadlines = [] } = useDeadlines();
   const { data: certificates = [] } = useCertificates();
@@ -109,7 +110,7 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
         list.push({
           id: `certificate-${cert.id}`,
           type: 'certificate',
-          title: `Renovar Certificado: ${cert.label}`,
+          title: `Renovar certificado: ${cert.label}`,
           clientName: clientMap.get(cert.client_id) || 'Cliente não identificado',
           dueDate: cert.valid_until,
           description: `Certificado do tipo ${cert.certificate_type.toUpperCase()} está próximo do vencimento.`,
@@ -127,7 +128,7 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
           title: `Cobrança: ${rec.description}`,
           clientName: clientMap.get(rec.client_id) || 'Cliente não identificado',
           dueDate: rec.due_date,
-          description: `Mensalidade em atraso no valor de ${moneyBRL(rec.amount)}.`,
+          description: `Honorário em atraso no valor de ${formatBRL(rec.amount)}.`,
           originalItem: rec,
         });
       }
@@ -142,8 +143,6 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
   const isCompleted = queue.finished;
   const busy =
     sendReminder.isPending || updateDeadlineMutation.isPending || updateReceivableMutation.isPending;
-
-  if (!isOpen) return null;
 
   const markHandled = (taskId: string) => {
     setDirection(1);
@@ -266,22 +265,22 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
 
   const taskTypeConfig = {
     deadline: {
-      label: 'Obrigação Fiscal',
+      label: 'Obrigação fiscal',
       icon: Calendar,
       color: 'text-warning bg-warning/10 border-warning/30',
-      actionLabel: 'Concluir Obrigação',
+      actionLabel: 'Concluir obrigação',
     },
     certificate: {
-      label: 'Certificado Digital',
+      label: 'Certificado digital',
       icon: Key,
       color: 'text-primary bg-primary/10 border-primary/30',
-      actionLabel: 'Notificar Cliente',
+      actionLabel: 'Avisar cliente',
     },
     receivable: {
-      label: 'Cobrança / Honorário',
+      label: 'Honorário em atraso',
       icon: DollarSign,
       color: 'text-success bg-success/10 border-success/30',
-      actionLabel: 'Confirmar Pagamento',
+      actionLabel: 'Confirmar pagamento',
     },
   };
 
@@ -300,30 +299,18 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
     }),
   };
 
-  // Re-calculate mock score improvement
-  const afterScore = Math.min(100, beforeScore + resolvedCount * 4 + snoozedCount * 2);
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4">
-      <div className="relative w-full max-w-2xl overflow-hidden rounded-panel border border-border bg-card shadow-token">
-
-        {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary animate-pulse" />
-            <h2 className="text-lg font-bold text-foreground">Modo Foco</h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-full border border-border bg-muted p-1.5 text-muted-foreground hover:text-foreground transition"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Progress bar */}
+    <Dialog open={isOpen} onClose={onClose} title="Modo Foco" className="max-w-2xl">
+        {/* Progresso */}
         {totalTasks > 0 && !isCompleted && (
-          <div className="h-1 w-full bg-muted">
+          <div
+            className="-mx-5 -mt-4 mb-4 h-1 bg-muted"
+            role="progressbar"
+            aria-label="Progresso do Modo Foco"
+            aria-valuemin={0}
+            aria-valuemax={totalTasks}
+            aria-valuenow={queue.position}
+          >
             <div
               className="h-full bg-primary transition-all duration-300"
               style={{ width: `${(queue.position / totalTasks) * 100}%` }}
@@ -331,16 +318,16 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
           </div>
         )}
 
-        <div className="p-6 md:p-8">
+        <div className="py-2">
           {totalTasks === 0 ? (
             <div className="text-center py-10 space-y-4">
               <CheckCircle className="h-16 w-16 text-success mx-auto" />
-              <h3 className="text-xl font-bold text-foreground">Nenhuma pendência crítica</h3>
+              <h3 className="text-xl font-semibold text-foreground">Nenhuma pendência para hoje</h3>
               <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                Sua carteira está 100% atualizada para hoje! Não há obrigações atrasadas, certificados vencendo ou mensalidades pendentes.
+                Não há obrigações vencidas ou vencendo hoje, certificados vencendo em 30 dias nem honorários em atraso.
               </p>
               <Button onClick={onClose} className="mt-4">
-                Voltar ao Painel
+                Voltar ao painel
               </Button>
             </div>
           ) : isCompleted || !currentTask ? (
@@ -352,9 +339,9 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
                 </div>
               </div>
               <div className="space-y-2">
-                <h3 className="text-2xl font-bold text-foreground">Modo Foco Concluído!</h3>
+                <h3 className="text-2xl font-semibold text-foreground">Modo Foco concluído</h3>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  Excelente trabalho! Você resolveu e organizou suas pendências mais críticas de hoje de forma eficiente.
+                  Você passou por todas as pendências da fila. Veja abaixo o que foi feito.
                 </p>
               </div>
 
@@ -374,25 +361,9 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
                 </div>
               </div>
 
-              {/* Score impact display */}
-              <div className="flex items-center justify-center gap-4 bg-accent border border-primary/20 rounded-card p-4 max-w-md mx-auto">
-                <div className="text-right">
-                  <p className="text-[10px] uppercase font-bold text-muted-foreground">Score Anterior</p>
-                  <p className="text-xl font-bold text-foreground">{beforeScore}</p>
-                </div>
-                <ArrowRight className="text-primary h-5 w-5 shrink-0" />
-                <div className="text-left">
-                  <p className="text-[10px] uppercase font-bold text-primary">Novo Score Estimado</p>
-                  <p className="text-2xl font-extrabold text-success flex items-center gap-1.5">
-                    {afterScore}
-                    <Sparkles className="h-4 w-4 animate-bounce text-primary" />
-                  </p>
-                </div>
-              </div>
-
               <div className="flex justify-center gap-3 pt-4">
-                <Button onClick={onClose} variant="default" className="px-8 py-3 rounded-full">
-                  Voltar ao Painel
+                <Button onClick={onClose} variant="default">
+                  Voltar ao painel
                 </Button>
               </div>
             </div>
@@ -401,7 +372,7 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
             <div className="space-y-6">
               {/* Stepper info */}
               <div className="flex justify-between items-center text-xs font-semibold text-muted-foreground">
-                <span>TAREFA {queue.position} DE {totalTasks}</span>
+                <span>Tarefa {queue.position} de {totalTasks}</span>
                 <span className="px-2 py-0.5 rounded bg-muted border border-border text-primary">
                   {taskTypeConfig[currentTask.type].label}
                 </span>
@@ -478,7 +449,7 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
                   className="disabled:opacity-60 inline-flex items-center justify-center gap-1.5 rounded-card border border-primary/20 bg-primary/10 text-primary py-3 text-xs font-bold hover:bg-primary/15 active:scale-98 transition"
                 >
                   <Send className="h-4 w-4" />
-                  {currentTask.type === 'deadline' ? 'Aguardar Cliente' : 'Lembrar por E-mail'}
+                  {currentTask.type === 'deadline' ? 'Aguardar cliente' : 'Lembrar por e-mail'}
                 </button>
                 <button
                   onClick={handleSkip}
@@ -491,7 +462,6 @@ export function ModoFocoModal({ isOpen, onClose, beforeScore }: ModoFocoModalPro
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

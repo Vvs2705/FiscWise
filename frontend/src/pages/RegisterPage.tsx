@@ -5,24 +5,25 @@ import { GoogleLogin } from '@react-oauth/google';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { PasswordToggle } from '@/features/auth/components/PasswordToggle';
 import {
   Building2,
   User,
   Mail,
   Phone,
   Lock,
-  Eye,
-  EyeOff,
   Check,
   ChevronRight,
   Gift,
   ArrowLeft,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { FormField } from '@/components/ui/FormField';
+import { AuthPage } from '@/features/auth/components/LoginShell';
+import { LoginPitch } from '@/features/auth/components/LoginPitch';
+import { TermsConsent, TERMS_REQUIRED_MESSAGE } from '@/features/auth/components/TermsConsent';
 import { useAuth } from '@/lib/hooks/useAuth';
 import {
   clearGoogleSignup,
@@ -84,12 +85,12 @@ type GoogleStep2Values = z.infer<typeof googleStep2Schema>;
 
 function StepIndicator({ current, total }: { current: number; total: number }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2" aria-hidden="true">
       {Array.from({ length: total }, (_, i) => i + 1).map((s) => (
         <div key={s} className="flex items-center">
           <div
             className={cn(
-              'flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition-all duration-300',
+              'flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition-colors duration-150',
               s < current
                 ? 'bg-primary text-primary-foreground'
                 : s === current
@@ -97,12 +98,12 @@ function StepIndicator({ current, total }: { current: number; total: number }) {
                 : 'border border-border text-muted-foreground',
             )}
           >
-            {s < current ? <Check className="h-3.5 w-3.5" /> : s}
+            {s < current ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : s}
           </div>
           {s < total && (
             <div
               className={cn(
-                'mx-1.5 h-px w-8 transition-all duration-300',
+                'mx-1.5 h-px w-8 transition-colors duration-150',
                 s < current ? 'bg-primary' : 'bg-border',
               )}
             />
@@ -113,63 +114,10 @@ function StepIndicator({ current, total }: { current: number; total: number }) {
   );
 }
 
-// ─── Brand Panel ──────────────────────────────────────────────────────────────
-
-function BrandPanel() {
-  return (
-    <div
-      className={cn(
-        'relative hidden overflow-hidden lg:flex lg:w-[420px] lg:shrink-0 lg:flex-col',
-        'bg-sidebar',
-      )}
-    >
-      <div className="relative flex flex-1 flex-col justify-between p-10">
-        <Logo variant="full" theme="dark" size={36} />
-
-        <div className="space-y-6">
-          <div>
-            <h2 className="text-2xl font-bold text-sidebar-foreground">
-              Estruture sua rotina desde o início
-            </h2>
-            <p className="mt-2 text-sm text-sidebar-muted">
-              Monte sua central fiscal, organize clientes e comece a trabalhar com mais previsibilidade.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            {[
-              { icon: '📁', text: 'Organize documentos e certificados por cliente' },
-              { icon: '📅', text: 'Acompanhe vencimentos e obrigações em um só lugar' },
-              { icon: '💰', text: 'Controle honorários, recebíveis e pendências da carteira' },
-            ].map(({ icon, text }) => (
-              <div key={text} className="flex items-start gap-3 text-sm text-sidebar-foreground/85">
-                <span className="mt-0.5 text-base leading-none">{icon}</span>
-                <span>{text}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <p className="text-xs text-sidebar-muted">
-          Desenvolvido por{' '}
-          <a
-            href="https://vstack-solutions.com.br"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-2 hover:text-sidebar-foreground"
-          >
-            Vstack Solutions
-          </a>
-        </p>
-      </div>
-    </div>
-  );
-}
-
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export function RegisterPage() {
-  const { register: registerUser, registerWithGoogle, loginWithGoogle, isLoading } = useAuth();
+  const { register: registerUser, registerWithGoogle, loginWithGoogle, reportGoogleError, authError, isLoading } = useAuth();
   // Veio do botão do Google com um e-mail ainda sem conta: o cadastro do
   // escritório (termos + plano) é obrigatório antes de entrar no sistema.
   const [googleSignup, setGoogleSignup] = useState<GoogleSignupRequired | null>(() =>
@@ -244,7 +192,7 @@ export function RegisterPage() {
   async function handleFinish() {
     if (!step1Data) return;
     if (!termsAccepted) {
-      setTermsError('Você deve aceitar os Termos de Uso e a Política de Privacidade para continuar.');
+      setTermsError(TERMS_REQUIRED_MESSAGE);
       return;
     }
     setTermsError('');
@@ -302,36 +250,28 @@ export function RegisterPage() {
   const stepLabel = ['Seu ambiente', 'Seus dados', 'Seu teste grátis'][step - 1];
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <BrandPanel />
-
-      {/* Form side */}
-      <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 sm:px-8">
-        {/* Mobile logo */}
-        <div className="mb-8 lg:hidden">
-          <Logo variant="full" theme="auto" size={32} />
-        </div>
-
-        <div className="w-full max-w-md animate-fade-in-up">
-          {/* Header */}
-          <div className="mb-8 space-y-1">
-            <div className="flex items-center justify-between">
-              <h1 className="text-2xl font-bold">Criar conta</h1>
+    <AuthPage aside={<LoginPitch />}>
+        <div className="w-full animate-fade-in-up [animation-duration:200ms]">
+          {/* Cabeçalho: o indicador de passos fica abaixo do título (PUB-06, 360 px). */}
+          <div className="mb-8">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Criar conta</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <StepIndicator current={step} total={3} />
+              <p className="text-sm text-muted-foreground">
+                Passo {step} de 3 — <span className="font-medium text-foreground">{stepLabel}</span>
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Passo {step} de 3 — <span className="font-medium text-foreground">{stepLabel}</span>
-            </p>
           </div>
 
           {/* ── Step 1: Company ── */}
           {step === 1 && (
-            <form onSubmit={form1.handleSubmit(handleStep1)} className="space-y-5 animation-delay-75 animate-fade-in-up" noValidate>
+            <form onSubmit={form1.handleSubmit(handleStep1)} className="space-y-5" noValidate>
               <FormField label="Nome do escritório / empresa" htmlFor="company_name" error={form1.formState.errors.company_name?.message} required>
                 <div className="relative">
                   <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="company_name"
+                    autoComplete="organization"
                     className="pl-9"
                     placeholder="Seu nome profissional ou marca contábil"
                     {...form1.register('company_name')}
@@ -364,7 +304,7 @@ export function RegisterPage() {
 
               <p className="text-center text-sm text-muted-foreground">
                 Já tem conta?{' '}
-                <Link to="/login" className="font-medium text-primary hover:underline">
+                <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">
                   Fazer login
                 </Link>
               </p>
@@ -373,7 +313,7 @@ export function RegisterPage() {
 
           {/* Aviso do cadastro com Google */}
           {googleSignup && (
-            <div className="mb-5 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
+            <div className="mb-5 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
               <p className="font-medium text-foreground">Criando conta com o Google</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {googleSignup.email} ainda não tem conta no FiscWise. Complete o cadastro do seu
@@ -389,7 +329,7 @@ export function RegisterPage() {
           {step === 2 && googleSignup && (
             <form
               onSubmit={formGoogle.handleSubmit(() => setStep(3))}
-              className="space-y-4 animation-delay-75 animate-fade-in-up"
+              className="space-y-4"
               noValidate
             >
               <FormField label="E-mail (Google)" htmlFor="google_email">
@@ -401,13 +341,13 @@ export function RegisterPage() {
               <FormField label="Nome completo" htmlFor="g_owner_full_name" error={formGoogle.formState.errors.owner_full_name?.message} required>
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input id="g_owner_full_name" className="pl-9" placeholder="João Silva" {...formGoogle.register('owner_full_name')} />
+                  <Input id="g_owner_full_name" autoComplete="name" className="pl-9" placeholder="João Silva" {...formGoogle.register('owner_full_name')} />
                 </div>
               </FormField>
               <FormField label="Telefone (opcional)" htmlFor="g_owner_phone">
                 <div className="relative">
                   <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input id="g_owner_phone" className="pl-9" placeholder="(11) 99999-9999" {...formGoogle.register('owner_phone')} />
+                  <Input id="g_owner_phone" type="tel" autoComplete="tel" className="pl-9" placeholder="(11) 99999-9999" {...formGoogle.register('owner_phone')} />
                 </div>
               </FormField>
               <div className="flex gap-2 pt-1">
@@ -423,19 +363,25 @@ export function RegisterPage() {
 
           {/* ── Step 2: Personal data ── */}
           {step === 2 && !googleSignup && (
-            <div className="space-y-5 animation-delay-75 animate-fade-in-up">
+            <div className="space-y-5">
               {/* Google shortcut */}
               {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
                 <div className="space-y-3">
                   <div className="flex justify-center">
                     <GoogleLogin
                       onSuccess={handleGoogleSuccess}
-                      onError={() => {}}
+                      onError={reportGoogleError}
                       text="signup_with"
-                      shape="pill"
+                      shape="rectangular"
+                      logo_alignment="left"
                       width="100%"
                     />
                   </div>
+                  {authError && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {authError}
+                    </p>
+                  )}
                   <div className="flex items-center gap-3">
                     <div className="h-px flex-1 bg-border" />
                     <span className="text-xs text-muted-foreground">ou preencha abaixo</span>
@@ -448,7 +394,7 @@ export function RegisterPage() {
                 <FormField label="Nome completo" htmlFor="owner_full_name" error={form2.formState.errors.owner_full_name?.message} required>
                   <div className="relative">
                     <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input id="owner_full_name" className="pl-9" placeholder="João Silva" {...form2.register('owner_full_name')} />
+                    <Input id="owner_full_name" autoComplete="name" className="pl-9" placeholder="João Silva" {...form2.register('owner_full_name')} />
                   </div>
                 </FormField>
 
@@ -458,6 +404,7 @@ export function RegisterPage() {
                     <Input
                       id="owner_email"
                       type="email"
+                      autoComplete="email"
                       className="pl-9"
                       placeholder="voce@seudominio.com"
                       {...form2.register('owner_email', { onChange: () => setEmailEmUso(false) })}
@@ -479,7 +426,7 @@ export function RegisterPage() {
                 <FormField label="Telefone (opcional)" htmlFor="owner_phone" error={form2.formState.errors.owner_phone?.message}>
                   <div className="relative">
                     <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input id="owner_phone" className="pl-9" placeholder="(11) 99999-9999" {...form2.register('owner_phone')} />
+                    <Input id="owner_phone" type="tel" autoComplete="tel" className="pl-9" placeholder="(11) 99999-9999" {...form2.register('owner_phone')} />
                   </div>
                 </FormField>
 
@@ -489,19 +436,16 @@ export function RegisterPage() {
                     <Input
                       id="owner_password"
                       type={showPassword ? 'text' : 'password'}
-                      className="pl-9 pr-10"
+                      autoComplete="new-password"
+                      className="pl-9 pr-11"
                       placeholder="Mínimo 8 caracteres"
                       {...form2.register('owner_password')}
                     />
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
+                    <PasswordToggle
+                      shown={showPassword}
+                      onToggle={() => setShowPassword((v) => !v)}
+                      controls="owner_password confirm_password"
+                    />
                   </div>
                 </FormField>
 
@@ -510,7 +454,8 @@ export function RegisterPage() {
                     <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="confirm_password"
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       className="pl-9"
                       placeholder="Repita a senha"
                       {...form2.register('confirm_password')}
@@ -532,8 +477,8 @@ export function RegisterPage() {
 
           {/* ── Step 3: Plan ── */}
           {step === 3 && (
-            <div className="space-y-5 animation-delay-75 animate-fade-in-up">
-              <div className="rounded-xl border border-primary bg-primary/5 p-4 shadow-sm">
+            <div className="space-y-5">
+              <div className="rounded-lg border border-primary bg-primary/5 p-4">
                 <div className="flex items-center gap-2">
                   <Gift className="h-4 w-4 text-primary" aria-hidden="true" />
                   <span className="font-semibold">14 dias grátis com tudo do Premium</span>
@@ -542,7 +487,7 @@ export function RegisterPage() {
                 <div className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5">
                   {TRIAL_FEATURES.map((f) => (
                     <span key={f} className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Check className="h-3 w-3 text-success" />
+                      <Check className="h-3 w-3 text-success" aria-hidden="true" />
                       {f}
                     </span>
                   ))}
@@ -554,32 +499,14 @@ export function RegisterPage() {
                 </p>
               </div>
 
-              {/* LGPD — terms acceptance checkbox */}
-              <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={termsAccepted}
-                  onChange={(e) => {
-                    setTermsAccepted(e.target.checked);
-                    if (e.target.checked) setTermsError('');
-                  }}
-                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary"
-                />
-                <span className="text-xs text-muted-foreground leading-relaxed">
-                  Li e aceito os{' '}
-                  <Link to="/termos" target="_blank" className="font-medium text-primary hover:underline">
-                    Termos de Uso
-                  </Link>{' '}
-                  e a{' '}
-                  <Link to="/privacidade" target="_blank" className="font-medium text-primary hover:underline">
-                    Política de Privacidade
-                  </Link>{' '}
-                  do FiscWise, conforme exigido pela LGPD.
-                </span>
-              </label>
-              {termsError && (
-                <p className="text-xs text-destructive">{termsError}</p>
-              )}
+              <TermsConsent
+                checked={termsAccepted}
+                onChange={(checked) => {
+                  setTermsAccepted(checked);
+                  if (checked) setTermsError('');
+                }}
+                error={termsError}
+              />
 
               <div className="flex gap-2 pt-1">
                 <Button type="button" variant="outline" className="gap-1" onClick={() => setStep(2)}>
@@ -597,7 +524,6 @@ export function RegisterPage() {
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </AuthPage>
   );
 }

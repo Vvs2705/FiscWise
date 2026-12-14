@@ -319,6 +319,15 @@ export async function installDemoApi(context: BrowserContext): Promise<DemoApi> 
     if (path === '/api/v1/dashboard/overview') return json(route, overview())
     if (path === '/api/v1/dashboard/productivity') return json(route, productivity())
     if (path === '/api/v1/focus') return json(route, { items: FOCUS() })
+    if (path === '/api/v1/focus/first-steps') {
+      const steps = [
+        { id: 'clients', label: 'Cadastrar ou importar seus clientes', description: 'Pelo CNPJ, um a um, ou por planilha.', href: '/clientes', done: true },
+        { id: 'certificate', label: 'Enviar um certificado A1 para o cofre', description: 'O A1 fica cifrado e o painel avisa quando estiver perto de vencer.', href: '/certificados', done: true },
+        { id: 'registry', label: 'Conferir regime, CNAE e município dos clientes', description: 'Com esses dados o calendário de obrigações sai certo.', href: '/clientes', done: false },
+        { id: 'portal', label: 'Convidar um cliente para o portal', description: 'O cliente vê guias, documentos pedidos e o andamento do mês.', href: '/clientes', done: false },
+      ]
+      return json(route, { steps, completed: 2, total: steps.length, active_clients: tables.clients.length })
+    }
 
     // ── Cadastros REST (espelham o banco local) ──
     for (const name of ['clients', 'deadlines', 'certificates', 'receivables'] as const) {

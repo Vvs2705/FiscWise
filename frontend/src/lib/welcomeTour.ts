@@ -1,3 +1,4 @@
+import type { NavigateFunction } from 'react-router-dom';
 import { loadDriver } from '@/lib/tours';
 import { getCurrentUser } from '@/lib/auth';
 import { api } from '@/lib/api';
@@ -50,10 +51,21 @@ async function seenOnServer(): Promise<boolean> {
 const nav = (href: string) => `[data-tour="nav-${href}"]`;
 
 let running = false;
+let goToClientsOnDone = false;
 
-export async function startWelcomeTour(): Promise<void> {
+/** Abre /clientes com o cadastro aberto (mesmo `state` dos atalhos do painel). */
+function openClientCreate(navigate?: NavigateFunction) {
+  if (navigate) {
+    navigate('/clientes', { state: { openCreate: true } });
+    return;
+  }
+  window.location.assign('/clientes');
+}
+
+export async function startWelcomeTour(navigate?: NavigateFunction): Promise<void> {
   if (running) return;
   running = true;
+  goToClientsOnDone = false;
   const driver = await loadDriver();
   const firstName = getCurrentUser()?.full_name?.split(' ')[0];
   const d = driver({
@@ -63,6 +75,10 @@ export async function startWelcomeTour(): Promise<void> {
     onDestroyed: () => {
       running = false;
       markWelcomeTourSeen();
+      if (goToClientsOnDone) {
+        goToClientsOnDone = false;
+        openClientCreate(navigate);
+      }
     },
     steps: [
       {
@@ -84,7 +100,7 @@ export async function startWelcomeTour(): Promise<void> {
         element: nav('/foco'),
         popover: {
           title: 'Foco de hoje',
-          description: 'Tudo que pede ação hoje, em ordem de prioridade. O número vermelho mostra quantos itens são urgentes.',
+          description: 'Tudo que pede ação hoje, por uma regra fixa: risco, depois prazo, depois cliente. O número vermelho mostra quantos itens são urgentes.',
           side: 'right',
         },
       },
@@ -108,7 +124,7 @@ export async function startWelcomeTour(): Promise<void> {
         element: nav('/fechamento'),
         popover: {
           title: 'Fechamento mensal',
-          description: 'Checklist do fechamento de cada cliente por competência, com score e dossiê em PDF no final.',
+          description: 'Checklist do fechamento de cada cliente por competência, com o percentual concluído e dossiê em PDF no final.',
           side: 'right',
         },
       },
@@ -116,7 +132,7 @@ export async function startWelcomeTour(): Promise<void> {
         element: nav('/certificados'),
         popover: {
           title: 'Certificados',
-          description: 'Cadastre os certificados digitais dos clientes. Você é avisado 30 dias antes de vencer.',
+          description: 'Guarde o A1 no cofre e registre o vencimento dos outros. O painel destaca os que vencem em até 30 dias, e os de até 15 dias aparecem como críticos.',
           side: 'right',
         },
       },
@@ -145,20 +161,35 @@ export async function startWelcomeTour(): Promise<void> {
           side: 'right',
         },
       },
+      {
+        popover: {
+          title: 'Primeiro passo: seus clientes',
+          description:
+            'Tudo no FiscWise parte da carteira. Ao concluir, abrimos o cadastro de cliente para você começar: pelo CNPJ, um a um, ou importando uma planilha.',
+          doneBtnText: 'Cadastrar clientes',
+          // PAI-01: o último passo leva ao cadastro já aberto.
+          onNextClick: () => {
+            goToClientsOnDone = true;
+            d.destroy();
+          },
+        },
+      },
     ],
   });
   d.drive();
 }
 
-/** Inicia o tour sozinho no primeiro acesso (não durante testes automatizados). */
-/** Abre o tour só se esta conta ainda não o viu (primeiro acesso depois do cadastro). */
-export async function maybeStartWelcomeTour(): Promise<void> {
+/**
+ * Abre o tour só se esta conta ainda não o viu (primeiro acesso depois do
+ * cadastro), e nunca durante testes automatizados.
+ */
+export async function maybeStartWelcomeTour(navigate?: NavigateFunction): Promise<void> {
   const forced = new URLSearchParams(window.location.search).get('tour') === '1';
-  if (forced) return startWelcomeTour();
+  if (forced) return startWelcomeTour(navigate);
   if (hasSeenWelcomeTour() || navigator.webdriver) return;
   if (await seenOnServer()) {
     markSeenLocally();
     return;
   }
-  await startWelcomeTour();
+  await startWelcomeTour(navigate);
 }

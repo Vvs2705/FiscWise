@@ -73,6 +73,8 @@ describe('seloCertificado', () => {
   it('válido, vencendo, vencido, bloqueado', () => {
     expect(seloCertificado({ ...base, dias_para_vencer: 200 })).toEqual({ label: 'Válido', tom: 'success' });
     expect(seloCertificado({ ...base, dias_para_vencer: 30 })).toEqual({ label: 'Vence em 30 dias', tom: 'warning' });
+    expect(seloCertificado({ ...base, dias_para_vencer: 16 }).tom).toBe('warning');
+    expect(seloCertificado({ ...base, dias_para_vencer: 15 })).toEqual({ label: 'Vence em 15 dias', tom: 'danger' });
     expect(seloCertificado({ ...base, dias_para_vencer: 1 }).label).toBe('Vence em 1 dia');
     expect(seloCertificado({ ...base, dias_para_vencer: 0 }).tom).toBe('danger');
     expect(seloCertificado({ ...base, status: 'vencido', dias_para_vencer: -3 }).label).toBe('Vencido');

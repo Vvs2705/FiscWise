@@ -1,11 +1,11 @@
-'use client';
-
 import { useState, useEffect, useCallback, useRef, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Loader2, ShieldCheck, CheckCircle2, Mail } from 'lucide-react';
+import { Loader2, Mail, MailWarning } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { FormField } from '@/components/ui/FormField';
+import { AuthPage } from '@/features/auth/components/LoginShell';
 import { useAuthStore } from '@/stores/authStore';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { useSelfRequestPortalLink } from '@/features/portal/api';
@@ -15,7 +15,7 @@ import { clearApiCacheIfTenantChanged } from '@/lib/offline/apiCache';
 // Portal Login — verifica o link mágico da URL ou deixa o cliente pedir um novo
 // ---------------------------------------------------------------------------
 
-type Phase = 'verifying' | 'success' | 'error' | 'request' | 'requested';
+type Phase = 'verifying' | 'error' | 'request' | 'requested';
 
 export function PortalLoginPage() {
   const [searchParams] = useSearchParams();
@@ -43,12 +43,8 @@ export function PortalLoginPage() {
         localStorage.setItem('user', JSON.stringify(portalUser));
         login(portalUser);
 
-        setPhase('success');
-        toast.success('Bem-vindo ao portal!');
-
-        setTimeout(() => {
-          navigate('/portal/dashboard', { replace: true });
-        }, 1500);
+        // PRT-03: entra direto, sem tela intermediária.
+        navigate('/portal/dashboard', { replace: true });
       } catch (err: unknown) {
         setPhase('error');
         setErrorMessage(
@@ -91,98 +87,88 @@ export function PortalLoginPage() {
     }
   };
 
+  const H1 = 'text-2xl font-semibold tracking-tight text-foreground sm:text-3xl';
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm space-y-6 text-center">
-        <div className="flex justify-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-card bg-primary/10 text-primary">
-            <ShieldCheck className="h-7 w-7" />
-          </div>
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold">Portal do Cliente</h1>
-          <p className="mt-1 text-sm text-muted-foreground">FiscWise</p>
-        </div>
+    <AuthPage>
+      <div className="animate-fade-in-up [animation-duration:200ms]" aria-live="polite">
+        <p className="text-sm font-medium text-primary">Portal do cliente</p>
 
         {phase === 'verifying' && (
-          <div className="rounded-xl border border-border bg-card p-8 shadow-sm">
-            <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-primary" />
-            <p className="font-medium">Verificando seu link de acesso...</p>
-            <p className="mt-1 text-sm text-muted-foreground">Aguarde um momento.</p>
-          </div>
-        )}
-
-        {phase === 'success' && (
-          <div className="rounded-xl border border-success/20 bg-success/5 p-8 shadow-sm">
-            <CheckCircle2 className="mx-auto mb-4 h-8 w-8 text-success" />
-            <p className="font-semibold text-success">Acesso verificado!</p>
-            <p className="mt-1 text-sm text-muted-foreground">Redirecionando para o portal...</p>
+          <div role="status" className="mt-1">
+            <h1 className={H1}>Verificando seu link</h1>
+            <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+              Só um instante.
+            </p>
           </div>
         )}
 
         {phase === 'request' && (
-          <form
-            onSubmit={e => void submitRequest(e)}
-            className="space-y-4 rounded-xl border border-border bg-card p-6 text-left shadow-sm"
-          >
-            <div>
-              <p className="font-semibold text-foreground">Receba seu link de acesso</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Informe o e-mail cadastrado no seu escritório contábil. Enviaremos um link de uso
-                único, válido por 24 horas.
-              </p>
-            </div>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-foreground">E-mail</span>
-              <Input
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="voce@empresa.com.br"
-              />
-            </label>
-            <Button type="submit" className="w-full gap-1.5" disabled={selfRequest.isPending}>
-              {selfRequest.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-              Enviar link de acesso
-            </Button>
-          </form>
+          <>
+            <h1 className={`mt-1 ${H1}`}>Receba seu link de acesso</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Informe o e-mail cadastrado no seu escritório contábil. O link vale por 24 horas.
+            </p>
+            <form onSubmit={e => void submitRequest(e)} className="mt-8 space-y-4" noValidate>
+              <FormField label="E-mail" htmlFor="portal-email" required>
+                <Input
+                  id="portal-email"
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  inputMode="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="voce@empresa.com.br"
+                  className="h-11"
+                />
+              </FormField>
+              <Button type="submit" size="lg" className="h-11 w-full" disabled={selfRequest.isPending}>
+                {selfRequest.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                )}
+                Enviar link de acesso
+              </Button>
+            </form>
+          </>
         )}
 
         {phase === 'requested' && (
-          <div className="rounded-xl border border-border bg-card p-8 shadow-sm">
-            <Mail className="mx-auto mb-4 h-8 w-8 text-primary" />
-            <p className="font-semibold text-foreground">Verifique seu e-mail</p>
+          <div role="status">
+            <h1 className={`mt-1 ${H1}`}>Verifique seu e-mail</h1>
             <p className="mt-2 text-sm text-muted-foreground">{requestedMessage}</p>
-            <p className="mt-3 text-xs text-muted-foreground">
+            <p className="mt-3 text-sm text-muted-foreground">
               Não chegou? Confira a caixa de spam ou peça ao seu escritório para confirmar o seu
               e-mail cadastrado.
             </p>
-            <Button variant="outline" size="sm" className="mt-4" onClick={() => setPhase('request')}>
+            <Button variant="outline" className="mt-6 w-full" onClick={() => setPhase('request')}>
               Usar outro e-mail
             </Button>
           </div>
         )}
 
         {phase === 'error' && (
-          <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-8 shadow-sm">
-            <div className="mx-auto mb-4 flex h-8 w-8 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-              <span className="text-lg font-bold">!</span>
-            </div>
-            <p className="font-semibold text-destructive">Link inválido ou expirado</p>
-            <p className="mt-2 text-sm text-muted-foreground">{errorMessage}</p>
-            <Button variant="outline" size="sm" className="mt-4" onClick={askNewLink}>
+          <div>
+            <span className="mt-4 flex h-11 w-11 items-center justify-center rounded-lg border border-destructive/25 bg-destructive/10 text-destructive">
+              <MailWarning className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h1 className={`mt-6 ${H1}`}>Link inválido ou expirado</h1>
+            <p role="alert" className="mt-2 text-sm text-muted-foreground">{errorMessage}</p>
+            <Button size="lg" className="mt-8 h-11 w-full" onClick={askNewLink}>
               Pedir novo link
             </Button>
           </div>
         )}
 
-        <p className="text-xs text-muted-foreground">
-          Acesso seguro via link mágico de uso único
+        <p className="mt-8 border-t border-border pt-5 text-xs text-muted-foreground">
+          Acesso por link enviado ao seu e-mail, de uso único.
         </p>
       </div>
-    </div>
+    </AuthPage>
   );
 }
 

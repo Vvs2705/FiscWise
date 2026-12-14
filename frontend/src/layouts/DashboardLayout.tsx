@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useLocation, Outlet } from 'react-router-dom';
+import { useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { Sidebar } from '@/components/Sidebar';
 import { Header } from '@/components/Header';
 import { TrialBanner } from '@/components/TrialBanner';
@@ -9,15 +9,16 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 export function DashboardLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const role = useAuthStore((state) => state.user?.role);
 
   // Primeiro acesso do escritório: tour de boas-vindas pelas partes principais.
   // Espera a primeira tela pintar para o tour encontrar o menu e o botão Ajuda.
   useEffect(() => {
     if (!role || role === 'client') return;
-    const timer = window.setTimeout(() => void maybeStartWelcomeTour(), 900);
+    const timer = window.setTimeout(() => void maybeStartWelcomeTour(navigate), 900);
     return () => window.clearTimeout(timer);
-  }, [role]);
+  }, [role, navigate]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">

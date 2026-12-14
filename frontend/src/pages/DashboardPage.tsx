@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { dateBR, moneyBRL, useDashboardOverview, useProductivityOverview } from '@/lib/hooks/useOperations';
+import { dateBR, useCertificates, useDashboardOverview, useProductivityOverview } from '@/lib/hooks/useOperations';
 import { DashboardHero, QuickActions } from '@/features/dashboard/components/DashboardHero';
 import { DailyFocusCard } from '@/features/dashboard/components/DailyFocusCard';
 import { MetricsGrid } from '@/features/dashboard/components/MetricsGrid';
@@ -8,7 +8,10 @@ import { ClientAttentionList } from '@/features/dashboard/components/ClientAtten
 import { FiscalWeekTimeline } from '@/features/dashboard/components/FiscalWeekTimeline';
 import { PendingDocumentsCard } from '@/features/dashboard/components/PendingDocumentsCard';
 import { MonthlyClosingCard } from '@/features/dashboard/components/MonthlyClosingCard';
-import { PortfolioRiskCard } from '@/features/dashboard/components/PortfolioRiskCard';
+import { PortfolioRiskCard, type PortfolioFactor } from '@/features/dashboard/components/PortfolioRiskCard';
+import { FirstStepsCard } from '@/features/dashboard/components/FirstStepsCard';
+import { certificateExpiryCounts } from '@/lib/certificateExpiry';
+import { formatBRL } from '@/lib/format';
 import { ModoFocoModal } from '@/features/dashboard/components/ModoFocoModal';
 import { staggerContainer, fadeIn } from '@/lib/motion';
 import { addLocalDays, daysUntilLocal, isSameLocalDay, localDayLabel, toLocalISODate } from '@/lib/dates';
@@ -17,6 +20,10 @@ export function DashboardPage() {
   const [isModoFocoOpen, setIsModoFocoOpen] = useState(false);
   const { data, isLoading, isError } = useDashboardOverview();
   const { data: prod } = useProductivityOverview();
+  const { data: certificates } = useCertificates();
+
+  // CER-01: até 15 dias é crítico; de 16 a 30 dias, atenção.
+  const certCounts = useMemo(() => certificateExpiryCounts(certificates ?? []), [certificates]);
 
   const upcomingDeadlines = useMemo(
     () => data?.upcoming_deadlines ?? [],
@@ -54,18 +61,21 @@ export function DashboardPage() {
         tone: (prod?.docs_awaiting_approval ?? 0) > 0 ? ('warning' as const) : ('success' as const),
       },
       {
+        id: 'certificates-critical',
+        label: 'certificados vencem em até 15 dias',
+        value: certCounts.within15,
+        tone: 'danger' as const,
+      },
+      {
         id: 'certificates',
-        label: 'certificados vencendo em 30 dias',
-        value: data?.certificates_expiring_30d ?? prod?.certificates_expiring_30d ?? 0,
-        tone:
-          (data?.certificates_expiring_30d ?? prod?.certificates_expiring_30d ?? 0) > 0
-            ? ('warning' as const)
-            : ('info' as const),
+        label: 'certificados vencem de 16 a 30 dias',
+        value: certCounts.from16to30,
+        tone: 'warning' as const,
       },
     ];
 
     return items.filter((item) => item.value > 0).slice(0, 3);
-  }, [data?.certificates_expiring_30d, data?.overdue_deadlines, prod?.certificates_expiring_30d, prod?.docs_awaiting_approval, todaysDeadlines.length]);
+  }, [certCounts, data?.overdue_deadlines, prod?.docs_awaiting_approval, todaysDeadlines.length]);
 
   const totalFocusCount = focusItems.reduce((sum, item) => sum + item.value, 0);
 
@@ -97,7 +107,7 @@ export function DashboardPage() {
         id: 'receivables',
         label: 'Recebíveis em atraso',
         value: data?.overdue_receivables ?? 0,
-        detail: moneyBRL(data?.receivables_amount_overdue ?? 0),
+        detail: formatBRL(data?.receivables_amount_overdue ?? 0),
         icon: 'receipt' as const,
       },
     ],
@@ -125,7 +135,7 @@ export function DashboardPage() {
         id: `receivable-${item.id}`,
         clientId: item.client_id,
         name: item.client_name,
-        reason: `Recebível em atraso de ${moneyBRL(item.amount)}`,
+        reason: `Recebível em atraso de ${formatBRL(item.amount)}`,
         risk: 'Médio' as const,
         icon: 'clock' as const,
       }));
@@ -198,55 +208,52 @@ export function DashboardPage() {
     };
   }, [prod]);
 
-  // Portfolio risk for PortfolioRiskCard
-  const portfolioRisk = useMemo(() => {
-    let score = 100;
-
-    // Deduct points for issues
-    const overdueDeadlines = data?.overdue_deadlines ?? 0;
-    const pendingDocs = prod?.docs_awaiting_approval ?? 0;
-    const expiringCerts = data?.certificates_expiring_30d ?? 0;
-    const overdueReceivables = data?.overdue_receivables ?? 0;
-
-    score -= overdueDeadlines * 5;
-    score -= pendingDocs * 2;
-    score -= expiringCerts * 3;
-    score -= overdueReceivables * 4;
-
-    score = Math.max(0, Math.min(100, score));
-
-    const factors = [];
-    if (overdueDeadlines > 0) {
-      factors.push({
-        label: 'Obrigações atrasadas',
-        impact: -overdueDeadlines * 5,
-        status: 'critical' as const,
-      });
-    }
-    if (pendingDocs > 0) {
-      factors.push({
-        label: 'Documentos pendentes',
-        impact: -pendingDocs * 2,
-        status: 'warning' as const,
-      });
-    }
-    if (expiringCerts > 0) {
-      factors.push({
-        label: 'Certificados vencendo',
-        impact: -expiringCerts * 3,
-        status: 'warning' as const,
-      });
-    }
-    if (overdueReceivables > 0) {
-      factors.push({
-        label: 'Recebíveis em atraso',
-        impact: -overdueReceivables * 4,
-        status: 'critical' as const,
-      });
-    }
-
-    return { score, factors };
-  }, [data, prod]);
+  // Saúde da carteira: só contagens reais por fator, sem pontuação (PAI-02, D-11).
+  const portfolioFactors = useMemo<PortfolioFactor[]>(
+    () => [
+      {
+        id: 'overdue-deadlines',
+        label: 'obrigações em atraso',
+        count: data?.overdue_deadlines ?? 0,
+        status: 'critical',
+        onAction: () => setIsModoFocoOpen(true),
+        actionLabel: 'Resolver',
+      },
+      {
+        id: 'certificates-critical',
+        label: 'certificados vencem em até 15 dias',
+        count: certCounts.within15,
+        status: 'critical',
+        href: '/certificados',
+        actionLabel: 'Ver certificados',
+      },
+      {
+        id: 'certificates-warning',
+        label: 'certificados vencem de 16 a 30 dias',
+        count: certCounts.from16to30,
+        status: 'warning',
+        href: '/certificados',
+        actionLabel: 'Ver certificados',
+      },
+      {
+        id: 'overdue-receivables',
+        label: 'honorários em atraso',
+        count: data?.overdue_receivables ?? 0,
+        status: 'critical',
+        href: '/financeiro',
+        actionLabel: 'Cobrar',
+      },
+      {
+        id: 'pending-docs',
+        label: 'documentos para conferir',
+        count: prod?.docs_awaiting_approval ?? 0,
+        status: 'warning',
+        href: '/documentos',
+        actionLabel: 'Conferir',
+      },
+    ],
+    [certCounts, data?.overdue_deadlines, data?.overdue_receivables, prod?.docs_awaiting_approval]
+  );
 
   // Frase-resumo do topo: pendências e prazos primeiro.
   const summary = useMemo(() => {
@@ -256,22 +263,21 @@ export function DashboardPage() {
     const parts: string[] = [];
     if (todaysDeadlines.length > 0) parts.push(`${plural(todaysDeadlines.length, 'obrigação vence', 'obrigações vencem')} hoje`);
     if (overdue > 0) parts.push(plural(overdue, 'obrigação em atraso', 'obrigações em atraso'));
+    if (certCounts.within15 > 0) parts.push(`${plural(certCounts.within15, 'certificado vence', 'certificados vencem')} em até 15 dias`);
     if (docs > 0) parts.push(`${plural(docs, 'documento', 'documentos')} para conferir`);
     return parts.length > 0 ? `${parts.join(' · ')}.` : 'Nada urgente agora. Acompanhe a semana abaixo.';
-  }, [data?.overdue_deadlines, prod?.docs_awaiting_approval, todaysDeadlines.length]);
+  }, [certCounts.within15, data?.overdue_deadlines, prod?.docs_awaiting_approval, todaysDeadlines.length]);
 
   const currentMonth = new Date().toLocaleDateString('pt-BR', { month: 'long' });
   const currentYear = new Date().getFullYear();
 
   return (
-    <div
-      className="min-h-full rounded-panel border border-border bg-background text-foreground"
-    >
+    <div className="min-h-full text-foreground">
       <motion.div
         variants={staggerContainer}
         initial="initial"
         animate="animate"
-        className="mx-auto max-w-[1400px] space-y-6 p-4 md:p-8"
+        className="mx-auto max-w-[1400px] space-y-6"
       >
         {/* 1. O que fazer agora: resumo do dia */}
         <motion.div variants={fadeIn}>
@@ -282,6 +288,11 @@ export function DashboardPage() {
             hasPending={totalFocusCount > 0}
             onStartFocusMode={() => setIsModoFocoOpen(true)}
           />
+        </motion.div>
+
+        {/* Conta nova: o próximo passo antes de qualquer número (PAI-01). */}
+        <motion.div variants={fadeIn}>
+          <FirstStepsCard />
         </motion.div>
 
         {/* 2. Prazos e pendências: foco do dia + agenda da semana */}
@@ -335,21 +346,12 @@ export function DashboardPage() {
           </motion.div>
 
           <motion.div variants={fadeIn} id="tour-risk">
-            <PortfolioRiskCard
-              score={portfolioRisk.score}
-              factors={portfolioRisk.factors}
-              isLoading={isLoading}
-              onStartFocusMode={() => setIsModoFocoOpen(true)}
-            />
+            <PortfolioRiskCard factors={portfolioFactors} isLoading={isLoading} />
           </motion.div>
         </div>
       </motion.div>
 
-      <ModoFocoModal
-        isOpen={isModoFocoOpen}
-        onClose={() => setIsModoFocoOpen(false)}
-        beforeScore={portfolioRisk.score}
-      />
+      <ModoFocoModal isOpen={isModoFocoOpen} onClose={() => setIsModoFocoOpen(false)} />
     </div>
   );
 }

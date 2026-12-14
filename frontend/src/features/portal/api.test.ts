@@ -19,6 +19,19 @@ describe('mapPortalPreview', () => {
     ]);
     expect(mapped.closing?.score).toBe(40);
     expect(mapped.guides[0]?.value).toBe(120.5);
+    expect(mapped.office).toBeNull();
+  });
+
+  it('traz o nome do escritório quando a API manda (PRT-01)', () => {
+    const mapped = mapPortalPreview({
+      client: { id: 'c1', name: 'Padaria Boa', document: null },
+      office: { name: 'Escritório Exemplo' },
+      closing: null,
+      documents: [],
+      guides: [],
+      pendencies: [],
+    });
+    expect(mapped.office).toEqual({ name: 'Escritório Exemplo' });
   });
 });
 

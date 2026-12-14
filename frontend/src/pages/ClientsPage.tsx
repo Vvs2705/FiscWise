@@ -12,7 +12,6 @@ import {
   Download,
   Upload,
   Loader2,
-  Lock,
   Briefcase,
   Search,
   X,
@@ -33,7 +32,6 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Dialog } from '@/components/ui/Dialog';
-import { SecureNotesDrawer } from '@/components/SecureNotesDrawer';
 import { ClientDetailsDrawer } from '@/features/clients/components/ClientDetailsDrawer';
 import { FormField } from '@/components/ui/FormField';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -312,12 +310,11 @@ interface ClientItemProps {
   client: WithSyncStatus<AccountingClient>;
   deadlines: DeadlineItem[];
   onManage: () => void;
-  onNotes: () => void;
   onDeactivate: () => void;
   onReactivate: () => void;
 }
 
-function ClientTableRow({ client, deadlines, onManage, onNotes, onDeactivate, onReactivate }: ClientItemProps) {
+function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivate }: ClientItemProps) {
   const clientDeadlines = useMemo(
     () => deadlines.filter((d) => d.client_id === client.id && d.status !== 'cancelled'),
     [deadlines, client.id],
@@ -397,16 +394,6 @@ function ClientTableRow({ client, deadlines, onManage, onNotes, onDeactivate, on
             <Briefcase className="h-4 w-4" />
             <span className="sr-only sm:not-sr-only text-[10px] font-bold">Gerenciar</span>
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onNotes}
-            className="h-8 gap-1 text-warning hover:text-warning hover:bg-warning/10"
-            title="Notas seguras"
-          >
-            <Lock className="h-4 w-4" />
-            <span className="sr-only sm:not-sr-only text-[10px] font-bold">Notas</span>
-          </Button>
           {client.status !== 'inactive' && (
             <Button
               variant="ghost"
@@ -437,7 +424,7 @@ function ClientTableRow({ client, deadlines, onManage, onNotes, onDeactivate, on
   );
 }
 
-function ClientGridCard({ client, deadlines, onManage, onNotes, onDeactivate, onReactivate }: ClientItemProps) {
+function ClientGridCard({ client, deadlines, onManage, onDeactivate, onReactivate }: ClientItemProps) {
   const clientDeadlines = useMemo(
     () => deadlines.filter((d) => d.client_id === client.id && d.status !== 'cancelled'),
     [deadlines, client.id],
@@ -520,15 +507,6 @@ function ClientGridCard({ client, deadlines, onManage, onNotes, onDeactivate, on
         >
           <Briefcase className="h-3.5 w-3.5" />
           <span>Gerenciar</span>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onNotes}
-          className="flex-1 h-8 gap-1.5 text-warning hover:bg-warning/10 hover:text-warning"
-        >
-          <Lock className="h-3.5 w-3.5" />
-          <span>Notas</span>
         </Button>
         {client.status !== 'inactive' && (
           <Button
@@ -644,7 +622,6 @@ function ImportMenu({ importing, onImport }: { importing: boolean; onImport: () 
 
 export function ClientsPage() {
   const [open, setOpen] = useState(false);
-  const [secureNotes, setSecureNotes] = useState<{ id: string; name: string } | null>(null);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const { data: clients, isLoading, isError, refetch } = useClients();
   const { data: deadlines = [] } = useDeadlines();
@@ -1153,7 +1130,6 @@ export function ClientsPage() {
                   client={client}
                   deadlines={deadlines}
                   onManage={() => setSelectedClientId(client.id)}
-                  onNotes={() => setSecureNotes({ id: client.id, name: client.name })}
                   onDeactivate={() => handleDeactivate(client.id, client.name)}
                   onReactivate={() => handleReactivate(client.id, client.name)}
                 />
@@ -1181,7 +1157,6 @@ export function ClientsPage() {
                     client={client}
                     deadlines={deadlines}
                     onManage={() => setSelectedClientId(client.id)}
-                    onNotes={() => setSecureNotes({ id: client.id, name: client.name })}
                     onDeactivate={() => handleDeactivate(client.id, client.name)}
                     onReactivate={() => handleReactivate(client.id, client.name)}
                   />
@@ -1198,7 +1173,6 @@ export function ClientsPage() {
                   client={client}
                   deadlines={deadlines}
                   onManage={() => setSelectedClientId(client.id)}
-                  onNotes={() => setSecureNotes({ id: client.id, name: client.name })}
                   onDeactivate={() => handleDeactivate(client.id, client.name)}
                   onReactivate={() => handleReactivate(client.id, client.name)}
                 />
@@ -1234,14 +1208,6 @@ export function ClientsPage() {
       </Dialog>
 
       {confirmDialog}
-
-      {/* Secure notes drawer */}
-      <SecureNotesDrawer
-        open={!!secureNotes}
-        onClose={() => setSecureNotes(null)}
-        clientId={secureNotes?.id ?? ''}
-        clientName={secureNotes?.name ?? ''}
-      />
 
       {/* Client details drawer */}
       <ClientDetailsDrawer

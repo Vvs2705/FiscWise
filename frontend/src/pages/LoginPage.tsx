@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, MailOpen, RefreshCcw, Smartphone } from 'lucide-react';
-import { useAuth } from '@/lib/hooks/useAuth';
+import { destinoAposEntrar, useAuth } from '@/lib/hooks/useAuth';
+import { useAuthStore } from '@/stores/authStore';
+import { PORTAL_HOME } from '@/features/portal/access';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/utils';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { passwordResetAvailable } from '@/lib/auth';
 import { LoginPitch } from '@/features/auth/components/LoginPitch';
-import { LoginFooter, LoginTopBar } from '@/features/auth/components/LoginShell';
+import { AuthPage } from '@/features/auth/components/LoginShell';
 import { OtpInput } from '@/features/auth/components/OtpInput';
 
 /* Coluna do formulário: sem cartão, direto sobre o fundo. Entrada de 200 ms. */
@@ -32,6 +34,7 @@ function TwoFAScreen({
   onVerify,
   onBack,
   isLoading,
+  authError,
 }: {
   method: 'totp' | 'email';
   message: string;
@@ -39,6 +42,7 @@ function TwoFAScreen({
   onVerify: (code: string) => Promise<void>;
   onBack: () => void;
   isLoading: boolean;
+  authError: string | null;
 }) {
   const [code, setCode] = useState('');
   const [countdown, setCountdown] = useState(method === 'email' ? 60 : 0);
@@ -82,8 +86,7 @@ function TwoFAScreen({
     try {
       await onVerify(trimmed);
     } catch {
-      // A mensagem detalhada já sai no toast do useAuth.
-      setError('Código inválido ou expirado. Tente novamente.');
+      // A mensagem certa (código errado, 429...) vem de authError.
     }
   };
 
@@ -111,9 +114,9 @@ function TwoFAScreen({
         <p
           aria-live="polite"
           role="status"
-          className={cn('text-center text-sm text-destructive', !error && '-mt-4')}
+          className={cn('text-center text-sm text-destructive', !(error || authError) && '-mt-4')}
         >
-          {error}
+          {error || authError}
         </p>
 
         <Button
@@ -166,15 +169,23 @@ function TwoFAScreen({
 /* ─── Formulário de login ──────────────────────────────────────────────── */
 type AuthApi = ReturnType<typeof useAuth>;
 
+const LINK_CLASS =
+  'rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/** Texto do 2FA conforme a decisão D-08 (a regra fica no backend, LOG-07). */
+export const TWO_FACTOR_NOTE =
+  'Verificação em 2 etapas: opcional nos planos Intermediário e Premium, obrigatória no Enterprise.';
+
 function LoginForm({
   login,
   loginWithGoogle,
+  reportGoogleError,
+  authError,
   isLoading,
-}: Pick<AuthApi, 'login' | 'loginWithGoogle' | 'isLoading'>) {
+}: Pick<AuthApi, 'login' | 'loginWithGoogle' | 'reportGoogleError' | 'authError' | 'isLoading'>) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
-  const [error, setError] = useState('');
   // Link "Esqueci minha senha" só aparece quando o backend tem e-mail
   // configurado (GET /auth/password-reset/available); sem isso, nada muda.
   const [resetAvailable, setResetAvailable] = useState(false);
@@ -188,16 +199,15 @@ function LoginForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
     try {
       await login({ email, password });
     } catch {
-      // A mensagem detalhada já sai no toast do useAuth.
-      setError('Não foi possível entrar. Confira e-mail e senha e tente novamente.');
+      // A mensagem certa (senha errada, 429, conta inativa) vem de authError.
     }
   };
 
   const hasGoogle = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
+  const error = authError ?? '';
 
   return (
     <div className={FORM_COLUMN_CLASS}>
@@ -206,7 +216,30 @@ function LoginForm({
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">Acesse seus clientes, prazos e documentos.</p>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-4" noValidate>
+      {hasGoogle && (
+        <>
+          <div className={cn('mt-8', isLoading && 'pointer-events-none opacity-50')}>
+            <GoogleLogin
+              onSuccess={(res) => {
+                if (res.credential) void loginWithGoogle(res.credential);
+                else reportGoogleError();
+              }}
+              onError={reportGoogleError}
+              width="100%"
+              text="signin_with"
+              shape="rectangular"
+              logo_alignment="left"
+            />
+          </div>
+          <div className="mt-6 flex items-center gap-3" role="separator" aria-label="ou">
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-xs text-muted-foreground" aria-hidden="true">ou</span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      )}
+
+      <form onSubmit={handleSubmit} className={cn('space-y-4', hasGoogle ? 'mt-6' : 'mt-8')} noValidate>
         <div className="space-y-1.5">
           <label htmlFor="email" className="text-sm font-medium text-foreground">
             E-mail
@@ -215,7 +248,8 @@ function LoginForm({
             id="email"
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
+            inputMode="email"
             placeholder="voce@empresa.com.br"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -228,9 +262,16 @@ function LoginForm({
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="password" className="text-sm font-medium text-foreground">
-            Senha
-          </label>
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="password" className="text-sm font-medium text-foreground">
+              Senha
+            </label>
+            {resetAvailable && (
+              <Link to="/esqueci-senha" className={cn(LINK_CLASS, 'text-sm')}>
+                Esqueci minha senha
+              </Link>
+            )}
+          </div>
           <div className="relative">
             <Input
               id="password"
@@ -284,52 +325,16 @@ function LoginForm({
         </Button>
       </form>
 
-      {resetAvailable && (
-        <p className="mt-3 text-center">
-          <Link
-            to="/esqueci-senha"
-            className="inline-flex h-10 items-center rounded-md px-2 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Esqueci minha senha
-          </Link>
-        </p>
-      )}
-
-      {hasGoogle && (
-        <>
-          <div className="mt-4 flex items-center gap-3" role="separator">
-            <div className="h-px flex-1 bg-border" />
-            <span className="text-xs text-muted-foreground">ou</span>
-            <div className="h-px flex-1 bg-border" />
-          </div>
-          <div className={cn('mt-4', isLoading && 'pointer-events-none opacity-50')}>
-            <GoogleLogin
-              onSuccess={(res) => {
-                if (res.credential) loginWithGoogle(res.credential);
-              }}
-              onError={() => {}}
-              width="100%"
-              text="signin_with"
-              shape="rectangular"
-              logo_alignment="left"
-            />
-          </div>
-        </>
-      )}
-
       <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">
         Ainda não tem conta?{' '}
-        <Link
-          to="/register"
-          className="rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
+        <Link to="/register" className={cn(LINK_CLASS, 'font-semibold')}>
           Teste grátis por 14 dias
         </Link>
       </p>
 
-      <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-        <LockKeyhole className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Acesso protegido com verificação em 2 etapas
+      <p className="mt-4 flex items-start justify-center gap-2 text-center text-xs text-muted-foreground">
+        <LockKeyhole className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        {TWO_FACTOR_NOTE}
       </p>
     </div>
   );
@@ -338,38 +343,41 @@ function LoginForm({
 /* ─── Página de login ──────────────────────────────────────────────────── */
 export function LoginPage() {
   // Uma única instância do hook: o desafio de MFA vive no estado dele.
-  const { login, loginWithGoogle, verify2FA, cancelMfa, mfaChallenge, isLoading } = useAuth();
+  const {
+    login, loginWithGoogle, reportGoogleError, verify2FA, cancelMfa, mfaChallenge, authError, isLoading,
+  } = useAuth();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const hasUser = useAuthStore((s) => !!s.user);
+  const role = useAuthStore((s) => s.user?.role);
+  const location = useLocation();
+
+  // LOG-06: quem já está logado não vê o formulário; vai direto para a área dele.
+  if (isAuthenticated && hasUser && !mfaChallenge && !isLoading) {
+    const destino = role === 'client' ? PORTAL_HOME : destinoAposEntrar(location.search);
+    return <Navigate to={destino} replace />;
+  }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <main className="grid flex-1 grid-cols-1 lg:grid-cols-2">
-        {/* Coluna do formulário: marca, título, subtítulo, campos, ações */}
-        <section className="flex flex-col px-4 sm:px-6 lg:px-12">
-          <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col">
-            <LoginTopBar />
-            <div className="flex flex-1 items-start py-8 lg:items-center lg:py-10">
-              <div className="w-full">
-                {mfaChallenge ? (
-                  <TwoFAScreen
-                    method={mfaChallenge.two_factor_method}
-                    message={mfaChallenge.message}
-                    mfaToken={mfaChallenge.mfa_token}
-                    onVerify={verify2FA}
-                    onBack={cancelMfa}
-                    isLoading={isLoading}
-                  />
-                ) : (
-                  <LoginForm login={login} loginWithGoogle={loginWithGoogle} isLoading={isLoading} />
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <LoginPitch />
-      </main>
-
-      <LoginFooter />
-    </div>
+    <AuthPage aside={<LoginPitch />}>
+      {mfaChallenge ? (
+        <TwoFAScreen
+          method={mfaChallenge.two_factor_method}
+          message={mfaChallenge.message}
+          mfaToken={mfaChallenge.mfa_token}
+          onVerify={verify2FA}
+          onBack={cancelMfa}
+          isLoading={isLoading}
+          authError={authError}
+        />
+      ) : (
+        <LoginForm
+          login={login}
+          loginWithGoogle={loginWithGoogle}
+          reportGoogleError={reportGoogleError}
+          authError={authError}
+          isLoading={isLoading}
+        />
+      )}
+    </AuthPage>
   );
 }

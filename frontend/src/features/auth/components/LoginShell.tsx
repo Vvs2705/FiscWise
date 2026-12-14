@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { COMPANY_ADDRESS, COMPANY_CNPJ } from '@/lib/company';
@@ -67,5 +69,42 @@ export function LoginFooter() {
         </span>
       </div>
     </footer>
+  );
+}
+
+/**
+ * Casca única das telas de entrada (CAD-05): mesma barra do topo, coluna do
+ * formulário de até 420 px e rodapé do login. Com `aside` (login e cadastro),
+ * a prova do produto ocupa a metade direita em telas largas.
+ */
+export function AuthPage({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <main className={aside ? 'grid flex-1 grid-cols-1 lg:grid-cols-2' : 'flex flex-1 flex-col'}>
+        <section className="flex flex-1 flex-col px-4 sm:px-6 lg:px-12">
+          <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col">
+            <LoginTopBar />
+            <div className="flex flex-1 items-start py-8 lg:items-center lg:py-10">
+              <div className="w-full">{children}</div>
+            </div>
+          </div>
+        </section>
+        {aside}
+      </main>
+      <LoginFooter />
+    </div>
+  );
+}
+
+/** Link discreto "Voltar para o login", usado abaixo dos formulários. */
+export function BackToLogin({ to = '/login', label = 'Voltar para o login' }: { to?: string; label?: string }) {
+  return (
+    <Link
+      to={to}
+      className={`mt-6 inline-flex h-10 items-center gap-1.5 rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline ${FOCUS_RING}`}
+    >
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      {label}
+    </Link>
   );
 }

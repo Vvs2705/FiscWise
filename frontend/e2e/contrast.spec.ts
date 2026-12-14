@@ -178,6 +178,8 @@ const PUBLIC_ROUTES: Array<{ path: string; ready: (p: Page) => ReturnType<Page['
   { path: '/privacidade', ready: (p) => p.getByRole('heading', { level: 1 }) },
   { path: '/404', ready: (p) => p.getByRole('heading', { level: 1 }) },
   { path: '/portal/login', ready: (p) => p.getByRole('heading', { level: 1 }) },
+  // Sem token: estado "link incompleto" da confirmação de e-mail.
+  { path: '/confirmar-email', ready: (p) => p.getByRole('heading', { level: 1 }) },
 ]
 
 // ─── Telas do escritório (API em memória) ──────────────────────────────────────

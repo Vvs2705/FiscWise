@@ -16,10 +16,11 @@ import {
   type MfaChallenge,
 } from '@/lib/auth';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import axios from 'axios';
 import { getApiErrorMessage } from '@/lib/api';
+import { OFFICE_HOME } from '@/features/portal/access';
 
 /**
  * Resolve a user-friendly auth error message while distinguishing failure
@@ -33,7 +34,7 @@ import { getApiErrorMessage } from '@/lib/api';
  * The real error is always logged so it shows up in the browser console and
  * any monitoring (Sentry) for diagnosis.
  */
-function getAuthErrorMessage(error: unknown, fallback: string): string {
+export function getAuthErrorMessage(error: unknown, fallback: string): string {
   // Always log the underlying error for diagnostics.
   console.error('[auth] login failed:', error);
 
@@ -50,6 +51,10 @@ function getAuthErrorMessage(error: unknown, fallback: string): string {
       return getApiErrorMessage(error, 'E-mail ou senha incorretos.');
     }
 
+    if (status === 429) {
+      return getApiErrorMessage(error, 'Muitas tentativas. Aguarde alguns minutos e tente de novo.');
+    }
+
     if (status >= 500) {
       return 'Nossos servidores estão instáveis no momento. Tente novamente em instantes.';
     }
@@ -60,46 +65,58 @@ function getAuthErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/**
+ * Destino depois de entrar (LOG-04): a página pedida antes do login (?next=,
+ * só caminho interno do app) ou, vindo do botão "Assinar" da página inicial
+ * (?plano=slug), a contratação daquele plano. Sem nada, o painel.
+ */
+export function destinoAposEntrar(search: string): string {
+  const params = new URLSearchParams(search);
+  const next = params.get('next');
+  if (next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\')) {
+    return next;
+  }
+  const plano = params.get('plano');
+  return plano && /^[a-z0-9_-]{1,40}$/.test(plano)
+    ? `/assinatura?plano=${encodeURIComponent(plano)}`
+    : OFFICE_HOME;
+}
+
 export function useAuth() {
   const { user, isAuthenticated, setUser, logout, checkAuth } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
+  /** Mensagem do último erro de login/2FA, mostrada no formulário (LOG-03). */
+  const [authError, setAuthError] = useState<string | null>(null);
   /**
    * When the server requires 2FA, we store the challenge here so the
    * LoginPage can render the OTP input screen.
    */
   const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null);
   const navigate = useNavigate();
-  // Veio do botão "Assinar" da página inicial (?plano=slug): depois de entrar,
-  // vai direto para a contratação daquele plano.
-  const destinoAposEntrar = () => {
-    const plano = new URLSearchParams(window.location.search).get('plano');
-    return plano && /^[a-z0-9_-]{1,40}$/.test(plano)
-      ? `/assinatura?plano=${encodeURIComponent(plano)}`
-      : '/dashboard';
-  };
+  const location = useLocation();
+  const irAposEntrar = () => navigate(destinoAposEntrar(location.search), { replace: true });
 
+  // Login: o erro aparece no próprio formulário (sem toast duplicado) e o
+  // sucesso não precisa de aviso: a tela muda.
   const login = async (credentials: LoginCredentials) => {
     setIsLoading(true);
+    setAuthError(null);
     try {
       const result = await authLogin(credentials);
       if (isPasswordExpired(result)) {
-        toast(result.message, { icon: '🔑' });
         navigate(passwordExpiredPath(result));
         return;
       }
       if (isMfaChallenge(result)) {
-        // Signal the UI to show the 2FA OTP screen
+        // A tela de 2 etapas mostra a mensagem do desafio.
         setMfaChallenge(result);
-        toast(result.message, { icon: '🔐' });
         return; // Do NOT navigate yet
       }
       setUser(result.user);
       setMfaChallenge(null);
-      toast.success('Login realizado com sucesso!');
-      navigate(destinoAposEntrar());
+      irAposEntrar();
     } catch (error: unknown) {
-      const message = getAuthErrorMessage(error, 'Erro ao fazer login');
-      toast.error(message);
+      setAuthError(getAuthErrorMessage(error, 'Não foi possível entrar. Tente novamente.'));
       throw error;
     } finally {
       setIsLoading(false);
@@ -111,8 +128,7 @@ export function useAuth() {
     try {
       const response = await authRegister(data);
       setUser(response.user);
-      toast.success('Conta criada com sucesso!');
-      navigate(destinoAposEntrar());
+      irAposEntrar();
     } catch (error: unknown) {
       const message = getAuthErrorMessage(error, 'Erro ao criar conta');
       toast.error(message);
@@ -124,48 +140,49 @@ export function useAuth() {
 
   const loginWithGoogle = async (credential: string) => {
     setIsLoading(true);
+    setAuthError(null);
     try {
       const result = await authLoginWithGoogle(credential);
       if (isPasswordExpired(result)) {
-        toast(result.message, { icon: '🔑' });
         navigate(passwordExpiredPath(result));
         return;
       }
       if (isMfaChallenge(result)) {
         setMfaChallenge(result);
-        toast(result.message, { icon: '🔐' });
         return;
       }
       if (isGoogleSignupRequired(result)) {
         // E-mail sem conta: nada foi criado. Leva para o cadastro do escritório
         // (termos + plano) — mantém o ?plano= vindo da página inicial.
         saveGoogleSignup(result);
-        const params = new URLSearchParams(window.location.search);
+        const params = new URLSearchParams(location.search);
         params.set('google', '1');
-        toast('Falta pouco: complete o cadastro do seu escritório.');
         navigate(`/register?${params.toString()}`);
         return result;
       }
       setUser(result.user);
       setMfaChallenge(null);
-      toast.success('Login realizado com sucesso!');
-      navigate(destinoAposEntrar());
+      irAposEntrar();
     } catch (error: unknown) {
-      const message = getAuthErrorMessage(error, 'Erro ao entrar com Google');
-      toast.error(message);
-      throw error;
+      setAuthError(
+        getAuthErrorMessage(error, 'Não foi possível entrar com o Google. Tente de novo ou use e-mail e senha.'),
+      );
+      return undefined;
     } finally {
       setIsLoading(false);
     }
   };
+
+  /** O botão do Google falhou antes de chegar ao servidor (popup fechado, bloqueado). */
+  const reportGoogleError = () =>
+    setAuthError('Não foi possível entrar com o Google. Tente de novo ou use e-mail e senha.');
 
   const registerWithGoogle = async (data: GoogleRegisterData) => {
     setIsLoading(true);
     try {
       const response = await authRegisterWithGoogle(data);
       setUser(response.user);
-      toast.success('Conta criada com sucesso!');
-      navigate(destinoAposEntrar());
+      irAposEntrar();
     } catch (error: unknown) {
       const message = getAuthErrorMessage(error, 'Erro ao criar conta');
       toast.error(message);
@@ -179,21 +196,19 @@ export function useAuth() {
   const verify2FA = async (otpCode: string) => {
     if (!mfaChallenge) return;
     setIsLoading(true);
+    setAuthError(null);
     try {
       const response = await authVerify2FA(mfaChallenge.mfa_token, otpCode);
       if (isPasswordExpired(response)) {
         setMfaChallenge(null);
-        toast(response.message, { icon: '🔑' });
         navigate(passwordExpiredPath(response));
         return;
       }
       setUser(response.user);
       setMfaChallenge(null);
-      toast.success('Login realizado com sucesso!');
-      navigate(destinoAposEntrar());
+      irAposEntrar();
     } catch (error: unknown) {
-      const message = getAuthErrorMessage(error, 'Código inválido. Tente novamente.');
-      toast.error(message);
+      setAuthError(getAuthErrorMessage(error, 'Código inválido ou expirado. Tente novamente.'));
       throw error;
     } finally {
       setIsLoading(false);
@@ -201,13 +216,18 @@ export function useAuth() {
   };
 
   /** Cancel the 2FA challenge and go back to the login form */
-  const cancelMfa = () => setMfaChallenge(null);
+  const cancelMfa = () => {
+    setMfaChallenge(null);
+    setAuthError(null);
+  };
 
   return {
     user,
     isAuthenticated,
     isLoading,
     mfaChallenge,
+    authError,
+    reportGoogleError,
     login,
     register,
     registerWithGoogle,

@@ -186,6 +186,8 @@ const PUBLIC_ROUTES: Array<{ path: string; ready: (p: Page) => ReturnType<Page['
 
 // ─── Telas do escritório (API em memória) ──────────────────────────────────────
 
+// NFS-e, e-CAC, Caixa Postal e WhatsApp ficam fora: no build de produção
+// voltam ao painel (D-04, ver e2e/shell.spec.ts).
 const OFFICE_ROUTES = [
   '/painel',
   '/foco',
@@ -195,15 +197,10 @@ const OFFICE_ROUTES = [
   '/fechamento/fech-cli-padaria',
   '/obrigacoes',
   '/documentos',
-  '/notas-fiscais',
-  '/notas-fiscais/nova',
-  '/ecac',
   '/guias',
-  '/caixa-postal-fiscal',
   '/procuracoes',
   '/certificados',
   '/financeiro',
-  '/whatsapp',
   '/portal',
   '/relatorios',
   '/minicurso',

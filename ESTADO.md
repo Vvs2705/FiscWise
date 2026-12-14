@@ -14,6 +14,7 @@ conferido_em: 2026-11-22
 - Lote I do documento único (14/12/2026, PRs #150 e #153): Foco de hoje ordenado por regra (risco, prazo, cliente; nada de "IA prioriza") com "Ordenar por"; certificado com até 15 dias é crítico no Foco, no painel e no selo do cofre (16 a 30 dias, atenção); painel sem pontuação de risco (só contagens reais) e com card "Primeiros passos" (`GET /focus/first-steps`); Certificados em abas "Cofre A1" e "Vencimentos". O aviso por e-mail de certificado continua sendo o N4 (CER-03). O roteiro de gravação do Minicurso ainda clica em "Novo certificado" (agora "Registrar vencimento", na aba Vencimentos).
 - Lote N5 (módulo Equipe, EQP-01): aba Equipe em Configurações (listar, convidar por e-mail como administrador ou contador, reenviar, cancelar convite, remover), tela pública `/convite-equipe` e limite `max_users` contando convites pendentes. Planos voltam a mostrar "Até N usuários" e a aba Plano mostra a barra de usuários (PLA-03, D-03). Migração aditiva `n5eqp1` (tabela `team_invites`, RLS forçada). Sem Resend configurado, o convite é criado e a tela mostra o link para o dono enviar por outro canal.
 - Emissão de nota (NFS-e), e-CAC e WhatsApp oficial ainda dependem de contrato ou homologação externa: o sistema não finge que são oficiais.
+- Lote G do documento único de correções (14/12) na `main`: NFS-e, e-CAC, Caixa Postal e WhatsApp saem do menu, da busca, do Foco e do widget do cliente em produção (rota direta volta ao painel); erros da API em português; busca no topo; "Pular para o conteúdo"; procurações só em `/procuracoes`.
 - Em aberto: 8 PRs automáticos de atualização de dependências, sem ninguém olhando ainda.
 - Próximo passo: decidir quais atualizações aceitar e fechar as pendências manuais da seção 4 do `COMPLIANCE-40.md`.
 - Depende de você: essas pendências manuais, a revisão dos textos legais por advogado e liberar merges que mexem em `backend/` (disparam deploy).
@@ -56,6 +57,7 @@ conferido_em: 2026-11-22
 - Dependências com CVE alto sobem na hora; salto de versão maior só com o build e os testes passando.
 
 ## Armadilhas
+- Módulos em homologação (NFS-e, e-CAC, Caixa Postal, WhatsApp) só aparecem no `npm run dev` ou num build com `VITE_MODULOS_EM_HOMOLOGACAO=true` (`frontend/src/lib/featureFlags.ts`). Menu e busca saem de `frontend/src/lib/navigation.ts`.
 - Token de acesso sem `auth_time` (emitido antes do Lote E) ou renovado pelo token de dispositivo não registra aparelho novo: `POST /sync/devices` devolve 403 `RECENT_LOGIN_REQUIRED`. Basta entrar de novo.
 - A `main` tem ruleset: só entra por PR com os 5 checks verdes e histórico linear (mesclar pela API com `merge_method=rebase`; depois, nova branch a partir da `main`).
 - Checagem de unicidade global (e-mail, CNPJ) dentro de requisição autenticada precisa de `executar_sem_escritorio` (deps.py): com o escritório no contexto, a RLS esconde os outros escritórios e o SELECT nunca acha nada.

@@ -39,6 +39,7 @@ import { ProgressRing } from '@/components/ui/ProgressRing';
 import { FiscalTimeline, TimelineItem } from '@/components/ui/FiscalTimeline';
 import { ClientStatusReportModal } from './ClientStatusReportModal';
 import { ClientWhatsAppWidget } from './ClientWhatsAppWidget';
+import { isFeatureEnabled } from '@/lib/featureFlags';
 import { PortalAccessButton } from '@/features/portal/PortalAccessButton';
 import {
   useFiscalMonitorStatus,
@@ -1450,7 +1451,10 @@ FiscWise`,
 
               {/* Live WhatsApp chat widget */}
               <div className="space-y-4">
-                <ClientWhatsAppWidget clientId={client.id} clientPhone={client.phone || null} />
+                {/* WhatsApp oficial ainda em homologação (D-04): sem o widget, sem chamar a API. */}
+                {isFeatureEnabled('feature_whatsapp') && (
+                  <ClientWhatsAppWidget clientId={client.id} clientPhone={client.phone || null} />
+                )}
                 
                 {/* Dynamically resolved variables card */}
                 <Card className="p-4 space-y-2 text-xs leading-relaxed text-muted-foreground border border-border bg-card">

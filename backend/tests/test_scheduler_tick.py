@@ -29,8 +29,8 @@ def _utc(*args):
         (_utc(2026, 11, 4, 12, 0), {"avisar_fim_do_teste", "cleanup_auth_rate_limiter", "process_job_queue"}),
         # todo dia 10h: oferta de reconquista
         (_utc(2026, 11, 4, 13, 0), {"oferta_reconquista", "cleanup_auth_rate_limiter", "process_job_queue"}),
-        # todo dia 08h: lembretes de pagamento
-        (_utc(2026, 11, 4, 11, 0), {"send_payment_reminders", "cleanup_auth_rate_limiter", "process_job_queue"}),
+        # todo dia 08h: lembretes de pagamento e aviso de certificados
+        (_utc(2026, 11, 4, 11, 0), {"send_payment_reminders", "avisar_certificados_vencendo", "cleanup_auth_rate_limiter", "process_job_queue"}),
         # hora comum: só a limpeza
         (_utc(2026, 11, 4, 15, 0), {"cleanup_auth_rate_limiter", "process_job_queue"}),
     ],
@@ -72,10 +72,11 @@ async def test_run_due_jobs_runs_only_due_jobs_and_survives_errors(monkeypatch):
 
     assert result["jobs"] == {
         "send_payment_reminders": "error",
+        "avisar_certificados_vencendo": "ok",
         "cleanup_auth_rate_limiter": "ok",
         "process_job_queue": "ok",
     }
-    assert calls == ["ok", "ok"]
+    assert calls == ["ok", "ok", "ok"]
 
 
 def test_tick_is_hidden_when_cron_secret_not_set(client, monkeypatch):

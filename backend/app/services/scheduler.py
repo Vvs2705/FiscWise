@@ -66,6 +66,10 @@ def _job_definitions():
         ("purge_sync_events", "Purge Old Sync Events",
          purge_sync_events_scheduled,
          CronTrigger(hour=4, minute=30, timezone=TZ_BR)),
+        # Certificados digitais que vencem em 30 e em 15 dias (CER-03) — 08:00 (Brasília)
+        ("avisar_certificados_vencendo", "Certificate Expiry Notices",
+         avisar_certificados_vencendo_scheduled,
+         CronTrigger(hour=8, minute=0, timezone=TZ_BR)),
         # Avisos do teste grátis (3 dias, 1 dia, no dia e depois de vencer) — 09:00 (Brasília)
         ("avisar_fim_do_teste", "Trial Ending Notices",
          avisar_fim_do_teste_scheduled,
@@ -535,6 +539,17 @@ async def avisar_fim_do_teste_scheduled(now: datetime | None = None) -> dict:
 
     logger.info("Trial ending notices: %s", counts)
     return counts
+
+
+async def avisar_certificados_vencendo_scheduled(now: datetime | None = None) -> dict:
+    """Resumo diário, por escritório, dos certificados que vencem em 30 e 15 dias.
+
+    Regras em app/services/aviso_certificados.py.
+    """
+    from app.core.deps import get_sessionmaker
+    from app.services.aviso_certificados import avisar_certificados_vencendo
+
+    return await avisar_certificados_vencendo(get_sessionmaker(), now)
 
 
 async def oferta_reconquista_scheduled(now: datetime | None = None) -> dict:

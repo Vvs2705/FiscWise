@@ -20,9 +20,12 @@ conferido_em: 2026-11-22
 - Emissão de nota (NFS-e), e-CAC e WhatsApp oficial ainda dependem de contrato ou homologação externa: o sistema não finge que são oficiais.
 - Lote N1 (NFS-01 a NFS-03, 14/12/2026): antes de emitir, a NFS-e consulta o convênio do município no ADN (`/parametrizacao/{IBGE}/convenio`) e bloqueia com mensagem clara quem não usa o Emissor Nacional (D-14). Versão da DPS por ambiente (`leiaute.py`): produção na 1.01 em `/SefinNacional`, produção restrita na 1.02 (NT 009, em produção desde 08/12 só no `/v2`); IBSCBS só na 1.02 e exigido a partir de 01/01/2027. O XSD 1.02 oficial não está em pacote: sem ele em `nfse_nacional/esquemas_v1_02/` a DPS 1.02 não sai. Roteiro e comando de homologação em `docs/audit/HOMOLOGACAO_NFSE_NACIONAL.md` (`python -m app.domain.nfse_nacional.homologacao`). Depende de você: escolher o e-CNPJ A1, instalar o XSD 1.02 e rodar a homologação; o módulo segue com a flag desligada.
 - Lote G do documento único de correções (14/12) na `main`: NFS-e, e-CAC, Caixa Postal e WhatsApp saem do menu, da busca, do Foco e do widget do cliente em produção (rota direta volta ao painel); erros da API em português; busca no topo; "Pular para o conteúdo"; procurações só em `/procuracoes`.
+- PERF-01 (Lote M) pendente: LCP de `/login` 5,3 s e `/register` 5,7 s no `npm run e2e:mobile` (Slow 4G, CPU 4x), meta de 4 s. O preview local é HTTP/1.1; medir no Cloudflare (HTTP/2) antes de mexer mais. Próximo passo provável: separar o CSS das telas públicas.
+- O job "Frontend E2E (Playwright)" não está nos checks obrigatórios do ruleset; só o dono pode incluí-lo.
 - Em aberto: 8 PRs automáticos de atualização de dependências, sem ninguém olhando ainda.
 - Próximo passo: decidir quais atualizações aceitar e fechar as pendências manuais da seção 4 do `COMPLIANCE-40.md`.
 - Depende de você: aprovar o texto das boas-vindas (`render_boas_vindas_email`) e passar o nome empresarial e os e-mails de contato definitivos (D-07); essas pendências manuais, a revisão dos textos legais por advogado e liberar merges que mexem em `backend/` (disparam deploy).
+- Lote M do documento único (14/12/2026, PRs #163 e o da segunda parte): sistema de design aplicado (peso 600, texto mínimo de 12px, raio até 8px, aliases antigos apagados, só `ui/Skeleton` e `LoadingState`, sem pulse nem bounce fora do esqueleto, transições curtas e sem `transition-all`); botões de ícone, campos e cliques acessíveis (`lib/a11y.ts`); título do topo só no celular, `useConfirm` e `ui/Table` em Procurações e Caixa Postal; teste WCAG A/AA bloqueante em todas as rotas e e2e obrigatório no CI; `read-excel-file` sob demanda. Trava DS-07: `frontend/src/designTokens.test.ts`.
 - Lote K (14/12/2026): respostas da API só em português e sem texto de exceção (`detail=str(exc)` proibido), e-mail/telefone/CNPJ mascarados ou trocados por id nos logs (`app/core/log_seguro.py`); o teste `backend/tests/test_lote_k_mensagens_logs.py` varre o código e reprova regressão.
 
 ## Stack
@@ -44,7 +47,7 @@ conferido_em: 2026-11-22
 
 ## Em andamento
 - Documento único de correções (14/12/2026): leva 0 (Lote F, PR #138) e leva 1 (lotes A a D, PR #139) na `main`. Deploy do backend agora só roda depois do CI verde (`workflow_run`). As levas 2 em diante rodam em threads separadas. PR #142 (rascunho) guarda as migrações SEC-B14, índice único de e-mail (SEC-A3) e textos dos planos (PLA-02): só mesclar com o sim do dono. Ao mesclar o #142, re-apontar o `down_revision` dele para o head atual (`n5eqp1`, do módulo Equipe), senão a cadeia fica com duas heads.
-- Lote J (telas de clientes, obrigações, guias, financeiro e calculadora) na `main` (PRs #144 e do lote). Ficou para outras threads: Header h2 só abaixo de md (G), confirm() e tabelas cruas de procurações e Caixa Postal (G), `moneyBRL` no painel e no Modo Foco (I). Moeda nova: `formatBRL`/`<Money>` de `lib/format.ts`; confirmação: `useConfirm()` de `ui/ConfirmDialog`.
+- Lote J (telas de clientes, obrigações, guias, financeiro e calculadora) na `main` (PRs #144 e do lote). Ficou para outra thread: `moneyBRL` no painel e no Modo Foco (I). Moeda nova: `formatBRL`/`<Money>` de `lib/format.ts`; confirmação: `useConfirm()` de `ui/ConfirmDialog`.
 - PRs #117, #118, #119: atualização de GitHub Actions (checkout/upload-artifact, auth e setup-gcloud do Google). Abertos pelo Dependabot.
 - PRs #120, #124: backend, `pydantic >= 2.14.3` e `google-auth 2.62.2`. Dependabot.
 - PRs #121, #122, #123: frontend, `framer-motion` 12 para 14 (salto de versão maior), `postcss` e `react-hook-form`. Dependabot.
@@ -62,6 +65,7 @@ conferido_em: 2026-11-22
 - Dependências com CVE alto sobem na hora; salto de versão maior só com o build e os testes passando.
 
 ## Armadilhas
+- `frontend/src/designTokens.test.ts` reprova classe fora do sistema (`font-bold`, `text-[10px]`, `rounded-xl`, `transition-all`, `duration-300`, cinza do Tailwind, `backdrop-blur`, gradiente fora da Logo). Use os tokens; não afrouxe a regra.
 - Módulos em homologação (NFS-e, e-CAC, Caixa Postal, WhatsApp) só aparecem no `npm run dev` ou num build com `VITE_MODULOS_EM_HOMOLOGACAO=true` (`frontend/src/lib/featureFlags.ts`). Menu e busca saem de `frontend/src/lib/navigation.ts`.
 - Token de acesso sem `auth_time` (emitido antes do Lote E) ou renovado pelo token de dispositivo não registra aparelho novo: `POST /sync/devices` devolve 403 `RECENT_LOGIN_REQUIRED`. Basta entrar de novo.
 - A `main` tem ruleset: só entra por PR com os 5 checks verdes e histórico linear (mesclar pela API com `merge_method=rebase`; depois, nova branch a partir da `main`).
@@ -90,5 +94,6 @@ conferido_em: 2026-11-22
 - Campo sensível cifrado no banco (segredo do 2FA) · `10e9c40` · `backend/app/core/campo_cifrado.py`, `backend/tests/test_totp_cifrado.py`
 - App offline-first: sincronização, dispositivos e PWA · `9cd1d3e`, `d8e6544` · `backend/app/api/v1/endpoints/sync.py`, `backend/app/models/sync.py`, `docs/arquitetura/OFFLINE_SYNC.md`
 - Guarda de mensagens e logs por varredura do código (AST): reprova `detail=` em inglês, `detail=str(exc)` e log com e-mail/CPF/CNPJ/telefone sem máscara · Lote K · `backend/app/core/log_seguro.py`, `backend/tests/test_lote_k_mensagens_logs.py`
+- Trava do sistema de design por varredura do código-fonte (`import.meta.glob` com `?raw`) e clique acessível por teclado em elemento que não é botão · Lote M · `frontend/src/designTokens.test.ts`, `frontend/src/lib/a11y.ts`
 
 delta: git log --oneline $(git log -1 --format=%H -- ESTADO.md)..HEAD

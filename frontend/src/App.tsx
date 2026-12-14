@@ -42,6 +42,7 @@ const ObrigacoesPage   = lazy(() => import('@/pages/ObrigacoesPage').then(m => (
 const PortalLoginPage  = lazy(() => import('@/pages/PortalLoginPage').then(m => ({ default: m.PortalLoginPage })));
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage  = lazy(() => import('@/pages/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
+const AceitarConviteEquipePage = lazy(() => import('@/pages/AceitarConviteEquipePage').then(m => ({ default: m.AceitarConviteEquipePage })));
 const TermsPage        = lazy(() => import('@/pages/TermsPage').then(m => ({ default: m.TermsPage })));
 const PrivacyPage      = lazy(() => import('@/pages/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 const DpaPage          = lazy(() => import('@/pages/DpaPage').then(m => ({ default: m.DpaPage })));
@@ -181,6 +182,7 @@ function App() {
               <Route path="/portal/login" element={<Public><PortalLoginPage /></Public>} />
               <Route path="/esqueci-senha"   element={<Public><ForgotPasswordPage /></Public>} />
               <Route path="/redefinir-senha" element={<Public><ResetPasswordPage /></Public>} />
+              <Route path="/convite-equipe" element={<Public><AceitarConviteEquipePage /></Public>} />
               <Route path="/concluir-cadastro" element={<Public><CompleteSignupPage /></Public>} />
               <Route path="/termos"      element={<Public><TermsPage /></Public>} />
               <Route path="/privacidade" element={<Public><PrivacyPage /></Public>} />

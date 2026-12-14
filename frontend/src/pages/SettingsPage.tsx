@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import {
   User,
   Building2,
+  Users,
   CreditCard,
   ShieldCheck,
   Sparkles,
@@ -50,6 +51,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
+import { EquipeTab } from '@/components/EquipeTab';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -164,6 +166,7 @@ const TABS = [
   { id: 'perfil',            label: 'Perfil',              icon: User },
   { id: 'escritorio',        label: 'Escritório',           icon: Building2 },
   { id: 'plano',             label: 'Plano',                icon: Sparkles },
+  { id: 'equipe',            label: 'Equipe',               icon: Users },
   { id: 'base_conhecimento', label: 'Base de Conhecimento', icon: FileText },
   { id: 'seguranca',         label: 'Segurança',            icon: ShieldCheck },
   { id: 'pagamento',         label: 'Pagamento',            icon: CreditCard },
@@ -211,7 +214,7 @@ export function SettingsPage() {
       <div>
         <h1 className="text-2xl font-bold md:text-3xl">Configurações</h1>
         <p className="text-muted-foreground">
-          Gerencie perfil, escritório, plano e preferências.
+          Gerencie perfil, escritório, plano, equipe e preferências.
         </p>
       </div>
 
@@ -252,6 +255,7 @@ export function SettingsPage() {
         {activeTab === 'plano' && (
           <PlanoTab tenant={tenant} />
         )}
+        {activeTab === 'equipe' && <EquipeTab />}
         {activeTab === 'seguranca' && <SegurancaTab />}
         {activeTab === 'base_conhecimento' && (
           <BaseConhecimentoTab
@@ -856,7 +860,8 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
           </CardHeader>
           <CardContent className="space-y-3">
             <UsageBar label="Clientes ativos" used={usage.clients.used} limit={usage.clients.limit} />
-            {/* PLA-03: sem barra de usuários enquanto o módulo de equipe não existir (D-03). */}
+            {/* PLA-03: a barra conta a equipe real (módulo Equipe, N5). */}
+            <UsageBar label="Usuários da equipe" used={usage.users.used} limit={usage.users.limit} />
             {usage.ai_calls_this_month.limit !== 0 && (
               <UsageBar
                 label="Usos de IA (chat e leitura de documentos)"

@@ -51,6 +51,30 @@ api.interceptors.request.use(
 export const NETWORK_ERROR_MESSAGE =
   'Sem conexão com o servidor. Esta ação precisa de internet; tente novamente quando a conexão voltar.';
 
+/** Mensagem por status quando o servidor não manda um texto próprio. */
+export const STATUS_ERROR_MESSAGES: Readonly<Record<number, string>> = {
+  401: 'Sua sessão expirou. Entre de novo para continuar.',
+  403: 'Você não tem permissão para fazer isto.',
+  404: 'Não encontramos o que você procurou. Pode ter sido removido.',
+  408: 'O servidor demorou para responder. Tente de novo em instantes.',
+  429: 'Muitas tentativas seguidas. Aguarde um pouco e tente de novo.',
+  500: 'Erro no servidor. Tente de novo; se continuar, fale com o suporte.',
+  502: 'O serviço está indisponível no momento. Tente de novo em alguns minutos.',
+  503: 'O serviço está indisponível no momento. Tente de novo em alguns minutos.',
+  504: 'O servidor demorou para responder. Tente de novo em alguns minutos.',
+};
+
+// Frases padrão do HTTP em inglês (Starlette, Cloud Run, Cloudflare): não servem para o usuário.
+const GENERIC_HTTP_PHRASE =
+  /^(bad request|unauthorized|forbidden|not found|method not allowed|request timeout|too many requests|internal server error|bad gateway|service unavailable|gateway timeout)\.?$/i;
+
+function userFacingText(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  if (!text || GENERIC_HTTP_PHRASE.test(text)) return null;
+  return text;
+}
+
 export function getApiErrorMessage(
   error: unknown,
   fallback = 'Ocorreu um erro inesperado.'
@@ -61,29 +85,19 @@ export function getApiErrorMessage(
       return NETWORK_ERROR_MESSAGE;
     }
     const responseData = error.response?.data;
-    if (
-      responseData &&
-      typeof responseData === 'object' &&
-      'detail' in responseData &&
-      typeof responseData.detail === 'string' &&
-      responseData.detail.trim()
-    ) {
-      return responseData.detail;
+    if (responseData && typeof responseData === 'object') {
+      const own =
+        ('detail' in responseData ? userFacingText(responseData.detail) : null) ??
+        ('message' in responseData ? userFacingText(responseData.message) : null);
+      if (own) return own;
     }
 
-    if (
-      responseData &&
-      typeof responseData === 'object' &&
-      'message' in responseData &&
-      typeof responseData.message === 'string' &&
-      responseData.message.trim()
-    ) {
-      return responseData.message;
-    }
-
-    if (typeof error.message === 'string' && error.message.trim()) {
-      return error.message;
-    }
+    // Sem texto próprio do servidor: traduz pelo status. A mensagem do axios
+    // ("Request failed with status code 503") nunca chega à tela.
+    const status = error.response?.status;
+    if (status && STATUS_ERROR_MESSAGES[status]) return STATUS_ERROR_MESSAGES[status];
+    if (status && status >= 500) return STATUS_ERROR_MESSAGES[500];
+    return fallback;
   }
 
   if (error instanceof Error && error.message.trim()) {

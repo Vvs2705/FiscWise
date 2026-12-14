@@ -3,6 +3,7 @@ import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Mail, Search, RefreshCw, AlertTriangle, CheckCircle2, ExternalLink } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Dialog } from '@/components/ui/Dialog';
 import { StatusBadge, RiskBadge } from '@/components/ui/StatusBadge';
 import { EmptyState, ErrorState, SimulationNotice, SkeletonTable } from '@/components/ui/OperationalStates';
 import { FeatureGate } from '@/components/ui/FeatureGate';
@@ -265,19 +266,53 @@ export function FiscalMailboxPage() {
           </div>
         )}
 
-        {/* Detail drawer */}
-        {selected && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60" onClick={() => setSelected(null)}>
-            <div
-              className="w-full max-w-2xl rounded-t-lg sm:rounded-lg border border-border bg-card p-6 shadow-token max-h-[85vh] overflow-y-auto"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div>
-                  <h2 className="text-base font-semibold text-foreground">{selected.subject}</h2>
-                  <p className="text-sm text-muted-foreground">{selected.clientName} · {selected.organ}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
+        {/* Detalhe da mensagem */}
+        <Dialog
+          open={!!selected}
+          onClose={() => setSelected(null)}
+          title={selected?.subject ?? 'Mensagem'}
+          className="max-w-2xl"
+          footer={
+            selected && (
+              <div className="flex flex-wrap gap-2">
+                {selected.status !== 'resolved' && (
+                  <button
+                    type="button"
+                    onClick={() => resolveMutation.mutate(selected.id)}
+                    disabled={resolveMutation.isPending}
+                    className="flex items-center gap-2 rounded-lg bg-success px-4 py-2 text-sm font-semibold text-success-foreground hover:bg-success/90 transition-colors disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Marcar resolvida
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(selected.id);
+                    toast.info('ID da mensagem copiado.');
+                  }}
+                  className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  Copiar ID
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="ml-auto rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Fechar
+                </button>
+              </div>
+            )
+          }
+        >
+          {selected && (
+            <>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-muted-foreground">{selected.clientName} · {selected.organ}</p>
+                <div className="flex items-center gap-2">
                   <RiskBadge risk={selected.risk} />
                   <StatusBadge status={selected.status} />
                 </div>
@@ -294,42 +329,13 @@ export function FiscalMailboxPage() {
                 </div>
               </div>
 
-              <div className="rounded-lg border border-border bg-muted/20 p-4 mb-4">
-                <p className="text-xs font-semibold text-muted-foreground mb-2">MENSAGEM</p>
+              <div className="rounded-lg border border-border bg-muted/20 p-4">
+                <p className="text-xs font-semibold text-muted-foreground mb-2">Mensagem</p>
                 <pre className="whitespace-pre-wrap font-sans text-sm text-foreground leading-relaxed">{selected.body}</pre>
               </div>
-
-              <div className="flex flex-wrap gap-2">
-                {selected.status !== 'resolved' && (
-                  <button
-                    onClick={() => resolveMutation.mutate(selected.id)}
-                    disabled={resolveMutation.isPending}
-                    className="flex items-center gap-2 rounded-lg bg-success px-4 py-2 text-sm font-semibold text-success-foreground hover:bg-success/90 transition-colors disabled:opacity-50"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    Marcar resolvida
-                  </button>
-                )}
-                <button
-                  onClick={() => {
-                    navigator.clipboard?.writeText(selected.id);
-                    toast.info('ID da mensagem copiado.');
-                  }}
-                  className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  Copiar ID
-                </button>
-                <button
-                  onClick={() => setSelected(null)}
-                  className="ml-auto rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Fechar
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+            </>
+          )}
+        </Dialog>
       </div>
     </FeatureGate>
   );

@@ -11,9 +11,12 @@ import {
   CheckCircle,
   AlertCircle,
   ExternalLink,
+  MessageSquare,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SimulationNotice } from '@/components/ui/OperationalStates';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { safeHref } from '@/lib/safeHref';
 import {
   useWhatsAppInboxes,
   useWhatsAppMessages,
@@ -157,6 +160,12 @@ export function WhatsAppInboxPage() {
 
   return (
     <div className="space-y-3">
+      <PageHeader
+        title="WhatsApp"
+        subtitle="Conversas com os clientes, respostas prontas e tarefas a partir das mensagens."
+        icon={<MessageSquare className="h-5 w-5" aria-hidden="true" />}
+        className="pb-1"
+      />
       {(inboxes.length === 0 || inboxes.some((i) => i.simulated !== false)) && (
         <SimulationNotice>
           O envio pelo WhatsApp não está conectado a um provedor. Mensagens enviadas daqui ficam como
@@ -167,8 +176,8 @@ export function WhatsAppInboxPage() {
       {/* LEFT COLUMN: INBOX THREADS */}
       <Card className="flex w-80 shrink-0 flex-col overflow-hidden">
         <div className="border-b border-border p-4 space-y-3">
-          <h2 className="text-sm font-bold text-foreground">
-            WhatsApp Central
+          <h2 className="text-sm font-semibold text-foreground">
+            Conversas
           </h2>
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -369,15 +378,17 @@ export function WhatsAppInboxPage() {
                                 </span>
                               </div>
                               <div className="flex gap-2">
-                                <a
-                                  href={msg.media_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-[9px] font-bold text-primary hover:underline flex items-center gap-1"
-                                >
-                                  <Paperclip className="h-3 w-3" />
-                                  Baixar Arquivo
-                                </a>
+                                {safeHref(msg.media_url) && (
+                                  <a
+                                    href={safeHref(msg.media_url)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[9px] font-bold text-primary hover:underline flex items-center gap-1"
+                                  >
+                                    <Paperclip className="h-3 w-3" />
+                                    Baixar Arquivo
+                                  </a>
+                                )}
                                 <Badge variant="success" className="text-[8px] py-0 px-1 flex items-center gap-1 select-none">
                                   <CheckCircle className="h-2 w-2" />
                                   Coletado Auto

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { initTheme } from '@/lib/hooks/useTheme';
 
@@ -9,7 +9,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { RouteTitle } from '@/lib/RouteTitle';
 import { OfflineProvider } from '@/lib/offline/OfflineProvider';
-import { captureException } from '@/lib/monitoring';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { Logo } from '@/components/Logo';
+import { isFeatureEnabled } from '@/lib/featureFlags';
+import { installPreloadRecovery } from '@/lib/preloadRecovery';
+
+// Deploy novo com a aba aberta: chunk antigo some; recarrega uma única vez.
+installPreloadRecovery();
 
 // ─── Casca e provedores sob demanda (fora do chunk index) ────────────────────
 // AppShell = MotionConfig (framer-motion) + DashboardLayout + busca global.
@@ -65,8 +71,8 @@ const EcacCentralPage   = lazy(() => import('@/features/ecac/pages/EcacCentralPa
 const GuiasListPage     = lazy(() => import('@/features/guias/pages/GuiasListPage').then(m => ({ default: m.GuiasListPage })));
 const GuiaDetailPage    = lazy(() => import('@/features/guias/pages/GuiaDetailPage').then(m => ({ default: m.GuiaDetailPage })));
 
-// Skeleton leve exibido enquanto um chunk lazy carrega. Só classes Tailwind,
-// sem componentes de ui/, para não puxar dependências para o chunk index.
+// Skeleton do painel exibido enquanto uma tela do app carrega. Só classes
+// Tailwind, sem componentes de ui/, para não puxar dependências para o chunk index.
 function PageLoader() {
   return (
     <div
@@ -89,6 +95,53 @@ function PageLoader() {
   );
 }
 
+// Carregamento leve das rotas públicas (landing, login, termos...): a marca
+// centralizada no lugar do esqueleto de painel, que não tem nada a ver com elas.
+function PublicLoader() {
+  return (
+    <div
+      className="flex min-h-screen items-center justify-center bg-background"
+      role="status"
+      aria-busy="true"
+      aria-label="Carregando"
+    >
+      <div className="animate-pulse text-foreground motion-reduce:animate-none">
+        <Logo variant="full" theme="auto" size={36} />
+      </div>
+    </div>
+  );
+}
+
+/** Rota pública com o carregamento leve próprio. */
+function Public({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<PublicLoader />}>{children}</Suspense>;
+}
+
+/**
+ * Módulo desligado nesta versão (D-04): a rota direta volta ao painel sem
+ * baixar a tela nem chamar a API.
+ */
+function FeatureRoute({ feature, children }: { feature: string; children: ReactNode }) {
+  if (!isFeatureEnabled(feature)) return <Navigate to="/painel" replace />;
+  return <>{children}</>;
+}
+
+/** Toaster segue o tema claro/escuro da tela (classe `dark` no <html>). */
+function ThemedToaster() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+  );
+  useEffect(() => {
+    const root = document.documentElement;
+    const observer = new MutationObserver(() =>
+      setTheme(root.classList.contains('dark') ? 'dark' : 'light'),
+    );
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+  return <Toaster position="top-right" theme={theme} richColors closeButton />;
+}
+
 // Defaults de cache: evita refetch a cada navegação (staleTime 0 gerava
 // tráfego excessivo no banco). As queryKeys das páginas não mudam.
 const queryClient = new QueryClient({
@@ -103,45 +156,6 @@ const queryClient = new QueryClient({
   },
 });
 
-
-class ErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  { hasError: boolean; message: string }
-> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false, message: '' };
-  }
-
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, message: error.message };
-  }
-
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
-    captureException(error, { extra: { componentStack: info.componentStack } });
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="flex min-h-screen items-center justify-center p-8 text-center">
-          <div>
-            <h2 className="mb-2 text-xl font-semibold">Algo deu errado</h2>
-            <p className="mb-4 text-sm text-muted-foreground">{this.state.message}</p>
-            <button
-              className="text-sm text-primary underline"
-              onClick={() => window.location.reload()}
-            >
-              Recarregar página
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    return this.props.children;
-  }
-}
 
 /** /assinatura: atalho fácil de lembrar para Configurações › Plano (mantém ?plano=). */
 function AssinaturaRedirect() {
@@ -161,17 +175,17 @@ function App() {
           <Suspense fallback={<PageLoader />}>
             <Routes>
               {/* Public routes */}
-              <Route path="/"            element={<LandingPage />} />
-              <Route path="/login"       element={<GoogleAuthProvider><LoginPage /></GoogleAuthProvider>} />
-              <Route path="/register"    element={<GoogleAuthProvider><RegisterPage /></GoogleAuthProvider>} />
-              <Route path="/portal/login" element={<PortalLoginPage />} />
-              <Route path="/esqueci-senha"   element={<ForgotPasswordPage />} />
-              <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
-              <Route path="/concluir-cadastro" element={<CompleteSignupPage />} />
-              <Route path="/termos"      element={<TermsPage />} />
-              <Route path="/privacidade" element={<PrivacyPage />} />
-              <Route path="/dpa"         element={<DpaPage />} />
-              <Route path="/404"         element={<NotFoundPage />} />
+              <Route path="/"            element={<Public><LandingPage /></Public>} />
+              <Route path="/login"       element={<Public><GoogleAuthProvider><LoginPage /></GoogleAuthProvider></Public>} />
+              <Route path="/register"    element={<Public><GoogleAuthProvider><RegisterPage /></GoogleAuthProvider></Public>} />
+              <Route path="/portal/login" element={<Public><PortalLoginPage /></Public>} />
+              <Route path="/esqueci-senha"   element={<Public><ForgotPasswordPage /></Public>} />
+              <Route path="/redefinir-senha" element={<Public><ResetPasswordPage /></Public>} />
+              <Route path="/concluir-cadastro" element={<Public><CompleteSignupPage /></Public>} />
+              <Route path="/termos"      element={<Public><TermsPage /></Public>} />
+              <Route path="/privacidade" element={<Public><PrivacyPage /></Public>} />
+              <Route path="/dpa"         element={<Public><DpaPage /></Public>} />
+              <Route path="/404"         element={<Public><NotFoundPage /></Public>} />
 
               {/* Portal do cliente final (role client) — fora do layout da equipe */}
               <Route
@@ -204,14 +218,14 @@ function App() {
                 <Route path="documentos"   element={<DocumentsPage />} />
 
                 {/* ── Fiscal ───────────────────────────────────────────── */}
-                <Route path="notas-fiscais"           element={<InvoicesListPage />} />
-                <Route path="notas-fiscais/nova"      element={<InvoiceNewPage />} />
-                <Route path="notas-fiscais/:id"       element={<InvoiceDetailPage />} />
-                <Route path="notas-fiscais/:id/emitir" element={<InvoiceEmitPage />} />
-                <Route path="ecac"                    element={<EcacCentralPage />} />
+                <Route path="notas-fiscais"           element={<FeatureRoute feature="feature_nfse"><InvoicesListPage /></FeatureRoute>} />
+                <Route path="notas-fiscais/nova"      element={<FeatureRoute feature="feature_nfse"><InvoiceNewPage /></FeatureRoute>} />
+                <Route path="notas-fiscais/:id"       element={<FeatureRoute feature="feature_nfse"><InvoiceDetailPage /></FeatureRoute>} />
+                <Route path="notas-fiscais/:id/emitir" element={<FeatureRoute feature="feature_nfse"><InvoiceEmitPage /></FeatureRoute>} />
+                <Route path="ecac"                    element={<FeatureRoute feature="feature_ecac"><EcacCentralPage /></FeatureRoute>} />
                 <Route path="guias"                   element={<GuiasListPage />} />
                 <Route path="guias/:id"               element={<GuiaDetailPage />} />
-                <Route path="caixa-postal-fiscal"     element={<FiscalMailboxPage />} />
+                <Route path="caixa-postal-fiscal"     element={<FeatureRoute feature="feature_fiscal_mailbox"><FiscalMailboxPage /></FeatureRoute>} />
                 <Route path="procuracoes"             element={<PowersOfAttorneyPage />} />
                 <Route path="certificados"            element={<CertificatesPage />} />
                 <Route path="ajustes-fiscais"         element={<AjustesFiscaisPage />} />
@@ -219,7 +233,7 @@ function App() {
 
                 {/* ── Financeiro & Canais ──────────────────────────────── */}
                 <Route path="financeiro"   element={<FinancePage />} />
-                <Route path="whatsapp"     element={<WhatsAppInboxPage />} />
+                <Route path="whatsapp"     element={<FeatureRoute feature="feature_whatsapp"><WhatsAppInboxPage /></FeatureRoute>} />
                 <Route path="portal"       element={<PortalClientePage />} />
                 <Route path="relatorios"   element={<ReportsPage />} />
 
@@ -242,13 +256,13 @@ function App() {
               </Route>
 
               {/* Rota inexistente: página 404 (noindex via RouteTitle) */}
-              <Route path="*" element={<NotFoundPage />} />
+              <Route path="*" element={<Public><NotFoundPage /></Public>} />
             </Routes>
           </Suspense>
         </BrowserRouter>
         </OfflineProvider>
         <Suspense fallback={null}>
-          <Toaster position="top-right" theme="dark" richColors closeButton />
+          <ThemedToaster />
         </Suspense>
       </QueryClientProvider>
     </ErrorBoundary>

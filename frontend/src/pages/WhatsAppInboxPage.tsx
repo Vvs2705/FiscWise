@@ -501,7 +501,7 @@ export function WhatsAppInboxPage() {
                   placeholder="Nome do modelo (ex.: lembrete_guia)"
                   value={templateName}
                   onChange={(e) => setTemplateName(e.target.value)}
-                  className="flex-1 min-w-40 rounded-xl border border-border bg-card px-4 py-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
+                  className="flex-1 min-w-40 rounded-lg border border-border bg-card px-4 py-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
                 />
                 <input
                   type="text"
@@ -509,7 +509,7 @@ export function WhatsAppInboxPage() {
                   placeholder="Parâmetros, separados por |"
                   value={templateParams}
                   onChange={(e) => setTemplateParams(e.target.value)}
-                  className="flex-1 min-w-40 rounded-xl border border-border bg-card px-4 py-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
+                  className="flex-1 min-w-40 rounded-lg border border-border bg-card px-4 py-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
                 />
                 <Button type="submit" disabled={!templateName.trim() || templateMutation.isPending} className="shrink-0">
                   Enviar modelo

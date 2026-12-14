@@ -30,7 +30,12 @@ describe('resolveTitle', () => {
 
   it('dá à página inicial pública o título focado em contadores', () => {
     expect(resolveTitle('/')).toBe(HOME_TITLE);
-    expect(HOME_TITLE).toContain('obrigações fiscais');
+    expect(HOME_TITLE).toBe('FiscWise: obrigações e carteira de clientes para contadores');
+  });
+
+  it('dá título às telas de recuperação de senha (PUB-01)', () => {
+    expect(resolveTitle('/esqueci-senha')).toBe('Esqueci minha senha · FiscWise');
+    expect(resolveTitle('/redefinir-senha')).toBe('Redefinir senha · FiscWise');
   });
 
   it('falls back to the brand title for unmapped routes', () => {

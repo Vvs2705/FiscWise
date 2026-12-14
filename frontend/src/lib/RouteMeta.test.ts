@@ -52,4 +52,19 @@ describe('applyRouteMeta', () => {
     applyRouteMeta('/painel');
     expect(f.nodes.find((n) => n.attrs.name === 'robots')!.attrs.content).toBe('noindex, nofollow');
   });
+
+  it('atualiza og:title e og:url por rota pública (PUB-01)', () => {
+    const f = fakeDocument();
+    vi.stubGlobal('document', f.document);
+    applyRouteMeta('/termos');
+    expect(f.nodes.find((n) => n.attrs.property === 'og:title')!.attrs.content).toBe('Termos de Uso · FiscWise');
+    expect(f.nodes.find((n) => n.attrs.property === 'og:url')!.attrs.content).toBe('https://www.fiscwise.com.br/termos');
+  });
+
+  it('og:url da área interna aponta para a raiz', () => {
+    const f = fakeDocument();
+    vi.stubGlobal('document', f.document);
+    applyRouteMeta('/painel');
+    expect(f.nodes.find((n) => n.attrs.property === 'og:url')!.attrs.content).toBe('https://www.fiscwise.com.br/');
+  });
 });

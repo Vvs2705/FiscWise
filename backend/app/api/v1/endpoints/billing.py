@@ -35,6 +35,12 @@ from app.services.oferta import (
     reajustar_para_preco_cheio,
     reason_oferta_mensal,
 )
+from app.services.troca_plano import (
+    aplicar_troca,
+    eh_downgrade,
+    limpar_troca,
+    periodo_pago_em_curso,
+)
 from app.services.mercadopago import (
     GatewayNaoConfiguradoError,
     GatewayPagamentoError,
@@ -74,6 +80,14 @@ class SubscriptionOut(BaseModel):
     # Preenchido quando o dono pediu o cancelamento: o acesso pago continua
     # até current_period_end e não há nova cobrança.
     cancelled_at: Optional[str] = None
+    # Troca para um plano mais barato agendada para o fim do período pago.
+    pending_plan_slug: Optional[str] = None
+    pending_plan_name: Optional[str] = None
+    pending_billing_cycle: Optional[str] = None
+    pending_change_at: Optional[str] = None
+    # Troca mensal (só o valor da recorrência muda) pode ser desfeita; a de um
+    # pré-pago já pago, não.
+    pending_cancelavel: bool = False
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -169,7 +183,8 @@ def _oferta_valida(oferta: Optional[RetentionOffer], momento: datetime,
     return fim is not None and momento <= fim
 
 
-def _sub_out(sub: TenantSubscription) -> SubscriptionOut:
+def _sub_out(sub: TenantSubscription, pendente: Optional[Plan] = None) -> SubscriptionOut:
+    tem_troca = pendente is not None and sub.pending_plan_id is not None
     return SubscriptionOut(
         id=sub.id,
         tenant_id=sub.tenant_id,
@@ -183,7 +198,27 @@ def _sub_out(sub: TenantSubscription) -> SubscriptionOut:
         created_at=sub.created_at.isoformat(),
         billing_cycle=sub.billing_cycle or "mensal",
         cancelled_at=_fmt(sub.cancelled_at),
+        pending_plan_slug=pendente.slug if tem_troca else None,
+        pending_plan_name=pendente.name if tem_troca else None,
+        pending_billing_cycle=sub.pending_billing_cycle if tem_troca else None,
+        pending_change_at=_fmt(sub.pending_change_at) if tem_troca else None,
+        pending_cancelavel=bool(tem_troca and _troca_e_so_do_valor_mensal(sub)),
     )
+
+
+def _troca_e_so_do_valor_mensal(sub: TenantSubscription) -> bool:
+    """Troca agendada no mensal: a mesma recorrência passa a cobrar o valor novo."""
+    return (
+        sub.pending_plan_id is not None
+        and sub.pending_billing_cycle == "mensal"
+        and sub.billing_cycle == "mensal"
+        and bool(sub.provider_subscription_id)
+    )
+
+
+async def _sub_out_completo(db: AsyncSession, sub: TenantSubscription) -> SubscriptionOut:
+    pendente = await db.get(Plan, sub.pending_plan_id) if sub.pending_plan_id else None
+    return _sub_out(sub, pendente)
 
 
 def _aware(dt: Optional[datetime]) -> Optional[datetime]:
@@ -311,7 +346,7 @@ async def get_my_subscription(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Nenhuma assinatura encontrada para este tenant",
         )
-    return _sub_out(sub)
+    return await _sub_out_completo(db, sub)
 
 
 # O antigo POST /subscription (criar/trocar assinatura) foi removido: deixava o
@@ -352,7 +387,7 @@ async def cancelar_assinatura(
             detail="Não há assinatura ativa para cancelar.",
         )
     if sub.cancelled_at is not None:
-        return _sub_out(sub)
+        return await _sub_out_completo(db, sub)
     if sub.billing_provider == "manual":
         # Contrato Enterprise: prazo e encerramento seguem o contrato assinado.
         raise HTTPException(
@@ -382,6 +417,9 @@ async def cancelar_assinatura(
 
     agora = datetime.now(timezone.utc)
     sub.cancelled_at = agora
+    if _troca_e_so_do_valor_mensal(sub):
+        # A recorrência acabou de ser cancelada: não há próxima cobrança para trocar.
+        limpar_troca(sub)
     fim = _aware(sub.current_period_end)
     if sub.status != "active" or fim is None or fim <= agora:
         # Nada pago em vigor: encerra já.
@@ -394,7 +432,127 @@ async def cancelar_assinatura(
     await db.commit()
     await db.refresh(sub)
     logger.info("Assinatura cancelada pelo dono: tenant=%s ate=%s", sub.tenant_id, fim)
-    return _sub_out(sub)
+    return await _sub_out_completo(db, sub)
+
+
+# ─── Troca para um plano mais barato (vale no fim do período pago) ─────────────
+
+class TrocaPlanoRequest(BaseModel):
+    plan_slug: str
+
+
+def _exigir_dono(current_user: User, acao: str) -> None:
+    if current_user.role.value != "owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Apenas o proprietário do escritório pode {acao}.",
+        )
+
+
+async def _assinatura_do_escritorio(db: AsyncSession, tenant_id: uuid.UUID) -> Optional[TenantSubscription]:
+    return (
+        await db.execute(select(TenantSubscription).where(TenantSubscription.tenant_id == tenant_id))
+    ).scalar_one_or_none()
+
+
+def _erro_gateway(exc: Exception, contexto: str, sub_id: object) -> HTTPException:
+    if isinstance(exc, GatewayNaoConfiguradoError):
+        logger.error("%s_sem_gateway sub=%s: %s", contexto, sub_id, exc)
+        return HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=_COBRANCA_INDISPONIVEL)
+    logger.warning("%s_mp_falhou sub=%s: %s", contexto, sub_id, exc)
+    return HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        detail="Não foi possível falar com o Mercado Pago agora. Tente de novo em instantes.",
+    )
+
+
+@router.post("/subscription/troca", response_model=SubscriptionOut)
+async def agendar_troca_de_plano(
+    body: TrocaPlanoRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SubscriptionOut:
+    """Agenda a troca do mensal para um plano mais barato.
+
+    Vale no fim do período já pago: até lá o escritório segue no plano atual.
+    A mesma recorrência do Mercado Pago passa a cobrar o valor do plano novo
+    na próxima cobrança (sem novo cartão e sem cobrança agora). Subir de plano
+    não passa aqui: é pelo checkout, e vale na hora.
+    """
+    _exigir_dono(current_user, "trocar o plano")
+    if not settings.PAGAMENTOS_GO_LIVE:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Pagamentos em configuração — cobrança ainda não habilitada.",
+        )
+    sub = await _assinatura_do_escritorio(db, current_user.tenant_id)
+    if sub is not None and sub.billing_provider == "manual":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Seu plano é um contrato com a equipe FiscWise. Para mudar, fale com "
+                "contato@vstack-solutions.com.br."
+            ),
+        )
+    if (
+        sub is None or not periodo_pago_em_curso(sub) or sub.cancelled_at is not None
+        or sub.billing_cycle != "mensal" or not sub.provider_subscription_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A troca agendada vale para a assinatura mensal ativa. Escolha o plano e pague pelo checkout.",
+        )
+    atual = await db.get(Plan, sub.plan_id)
+    alvo = await _plano_por_slug(db, body.plan_slug)
+    if not _plano_pago_ativo(alvo):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Plano indisponível para assinatura")
+    if not eh_downgrade(atual, alvo):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Para subir de plano, use o checkout: o plano novo vale assim que o pagamento é aprovado.",
+        )
+    try:
+        await gateway.atualizar_valor_assinatura(sub.provider_subscription_id, alvo.price_monthly)
+    except (GatewayNaoConfiguradoError, GatewayPagamentoError) as exc:
+        raise _erro_gateway(exc, "troca_agendada", sub.id) from exc
+
+    sub.pending_plan_id = alvo.id
+    sub.pending_billing_cycle = "mensal"
+    sub.pending_change_at = sub.current_period_end
+    await db.commit()
+    await db.refresh(sub)
+    logger.info("Troca de plano agendada: tenant=%s para=%s em=%s",
+                current_user.tenant_id, alvo.slug, sub.pending_change_at)
+    return await _sub_out_completo(db, sub)
+
+
+@router.delete("/subscription/troca", response_model=SubscriptionOut)
+async def desfazer_troca_de_plano(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SubscriptionOut:
+    """Desfaz a troca agendada no mensal: a recorrência volta ao valor do plano atual."""
+    _exigir_dono(current_user, "trocar o plano")
+    sub = await _assinatura_do_escritorio(db, current_user.tenant_id)
+    if sub is None or sub.pending_plan_id is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Não há troca de plano agendada.")
+    if not _troca_e_so_do_valor_mensal(sub):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Este plano já foi pago e começa no fim do período atual. Para desfazer, fale com "
+                "contato@vstack-solutions.com.br."
+            ),
+        )
+    try:
+        await gateway.atualizar_valor_assinatura(sub.provider_subscription_id, sub.amount)
+    except (GatewayNaoConfiguradoError, GatewayPagamentoError) as exc:
+        raise _erro_gateway(exc, "desfazer_troca", sub.id) from exc
+    limpar_troca(sub)
+    await db.commit()
+    await db.refresh(sub)
+    logger.info("Troca de plano desfeita: tenant=%s", current_user.tenant_id)
+    return await _sub_out_completo(db, sub)
 
 
 # ─── Mercado Pago: config + checkout + webhook ────────────────────────────────
@@ -528,6 +686,33 @@ async def criar_checkout(
         )
         db.add(sub)
         await db.flush()
+    if sub.billing_provider == "manual" and sub.status == "active":
+        # Contrato (Enterprise ou conta liberada pela equipe): o aviso do gateway
+        # nunca muda um contrato manual, então o pagamento ficaria sem efeito.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Seu plano é um contrato com a equipe FiscWise. Para mudar, fale com "
+                "contato@vstack-solutions.com.br."
+            ),
+        )
+    plano_atual = await db.get(Plan, sub.plan_id) if periodo_pago_em_curso(sub) else None
+    if body.ciclo == "mensal" and eh_downgrade(plano_atual, plan) and not body.oferta:
+        # Descer de plano vale no fim do período pago. No mensal, a troca é feita
+        # na própria recorrência (POST /billing/subscription/troca); de um
+        # pré-pago, o mensal só começa quando o período acabar.
+        mensal_atual = sub.billing_cycle == "mensal" and bool(sub.provider_subscription_id)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Para ir a um plano mais barato no mensal, agende a troca: ela vale no fim do período pago."
+                if mensal_atual else
+                "Seu plano atual está pago até o fim do período. Para o mensal de um plano mais barato, "
+                "assine perto do fim; ou escolha trimestral, semestral ou anual, que começam quando o "
+                "período atual acabar."
+            ),
+            headers={"X-Error-Code": "TROCA_AGENDADA" if mensal_atual else "PERIODO_PREPAGO_EM_CURSO"},
+        )
     # A linha da assinatura guarda o que está PAGO. Abrir um checkout não muda
     # plano, ciclo, valor nem o id da recorrência: o pedido viaja no
     # external_reference e só vale quando o webhook confirmar o pagamento.
@@ -724,6 +909,14 @@ async def _processar_preapproval(db: AsyncSession, recurso_id: str, event_id: st
     if pre_status == "authorized":
         if sub.billing_provider == "manual":
             raise _RevisaoManual(f"assinatura {sub.id} é contrato manual; recorrência {recurso_id} não aplicada")
+        if eh_a_atual and _troca_e_so_do_valor_mensal(sub):
+            # Aviso do PUT da troca agendada: a recorrência já cobra o valor do
+            # plano novo, que só vale na próxima cobrança. Nada a mudar agora.
+            plano_novo = await db.get(Plan, sub.pending_plan_id)
+            if plano_novo is not None and valor_mensal == valor_centavos(plano_novo.price_monthly):
+                sub.last_event_id = event_id
+                sub.last_event_at = agora
+                return
         plano = await _plano_por_slug(db, plano_ref)
         if plano_ref and not _plano_pago_ativo(plano):
             raise _RevisaoManual(f"plano '{plano_ref}' inativo ou sem preço (sub {sub.id})")
@@ -764,6 +957,7 @@ async def _processar_preapproval(db: AsyncSession, recurso_id: str, event_id: st
             sub.billing_provider = "mercadopago"
             sub.billing_cycle = "mensal"
             sub.cancelled_at = None
+            limpar_troca(sub)
             if plano is not None:
                 sub.plan_id = plano.id
                 sub.amount = plano.price_monthly
@@ -838,7 +1032,13 @@ async def _processar_cobranca_mensal(db: AsyncSession, recurso_id: str, event_id
             f"cobrança {recurso_id} com moeda '{aut.get('currency_id')}' ou valor {pago_cent} inválido"
         )
     oferta = None
-    if pago_cent != valor_centavos(sub.amount):
+    troca_nesta_cobranca = False
+    if _troca_e_so_do_valor_mensal(sub) and pago_cent != valor_centavos(sub.amount):
+        plano_novo = await db.get(Plan, sub.pending_plan_id)
+        troca_nesta_cobranca = (
+            plano_novo is not None and pago_cent == valor_centavos(plano_novo.price_monthly)
+        )
+    if pago_cent != valor_centavos(sub.amount) and not troca_nesta_cobranca:
         # Oferta de reconquista: a cobrança com o valor promo desta assinatura vale.
         oferta = (
             await db.execute(select(RetentionOffer).where(RetentionOffer.preapproval_id == pre_id))
@@ -859,6 +1059,9 @@ async def _processar_cobranca_mensal(db: AsyncSession, recurso_id: str, event_id
         return
     if not await _aplicar_uma_vez(db, f"aplicado:authorized_payment:{recurso_id}:aprovado"):
         return
+    if troca_nesta_cobranca:
+        # 1ª cobrança com o valor do plano mais barato: a troca agendada vale agora.
+        await aplicar_troca(db, sub)
     if oferta is not None:
         if oferta.promo_charged_at is not None:
             # 2ª cobrança ainda com desconto: o PUT falhou antes. O cliente pagou,
@@ -943,19 +1146,33 @@ async def _processar_pagamento_avulso(db: AsyncSession, recurso_id: str, event_i
             precos = preco_oferta(preco or 0)
             _aceitar_oferta(oferta, ciclo="anual", plano=plano,
                             promo=precos["anual_promo"], cheio=precos["anual_cheio"])
+        ciclo_info = get_ciclo(ciclo) or {"meses": 1}
+        dias_pagos = timedelta(days=30 * int(ciclo_info["meses"]))
+        plano_atual = await db.get(Plan, sub.plan_id) if periodo_pago_em_curso(sub, agora) else None
+        agendar = plano is not None and eh_downgrade(plano_atual, plano)
         # Pré-pago confirmado: o mensal anterior (se houver) para de cobrar.
         await _cancelar_recorrencia_antiga(sub, None)
         sub.provider_subscription_id = None
         sub.billing_provider = "mercadopago"
         sub.billing_cycle = ciclo
+        sub.status = "active"
+        sub.cancelled_at = None
+        if agendar:
+            # Plano mais barato pago enquanto o atual ainda vale: começa quando o
+            # período pago acabar (nada se perde) e emenda o período novo nele.
+            fim_atual = _aware(sub.current_period_end)
+            sub.pending_plan_id = plano.id
+            sub.pending_billing_cycle = ciclo
+            sub.pending_change_at = fim_atual
+            sub.current_period_end = fim_atual + dias_pagos
+            logger.info("Troca de plano paga e agendada: sub=%s para=%s em=%s", sub.id, plano.slug, fim_atual)
+            return
+        limpar_troca(sub)
         if plano is not None:
             sub.plan_id = plano.id
             sub.amount = plano.price_monthly
-        ciclo_info = get_ciclo(ciclo) or {"meses": 1}
-        sub.status = "active"
-        sub.cancelled_at = None
         sub.current_period_start = agora
-        sub.current_period_end = agora + timedelta(days=30 * int(ciclo_info["meses"]))
+        sub.current_period_end = agora + dias_pagos
         await _refletir_plano_no_tenant(db, sub)
     elif pag_status in ("refunded", "charged_back"):
         # Estorno/chargeback → suspende (proteção de receita). Contrato manual

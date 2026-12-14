@@ -130,3 +130,50 @@ const TITULO_BLOQUEIO: Record<MotivoBloqueio, string> = {
 export function tituloBloqueio(motivo: MotivoBloqueio | null | undefined): string {
   return (motivo && TITULO_BLOQUEIO[motivo]) || TITULO_BLOQUEIO.teste_encerrado;
 }
+
+/**
+ * O que muda ao descer de plano, para avisar antes da troca. Nada é apagado:
+ * acima do limite o escritório só deixa de cadastrar novos até voltar a caber,
+ * e recurso que o plano novo não tem fica só para consulta.
+ */
+export function avisosDaTroca(
+  atual: (Pick<Plan, 'max_ai_calls_month' | 'features'> & Partial<Pick<Plan, 'max_documents_per_client'>>) | null | undefined,
+  alvo: Pick<Plan, 'max_clients' | 'max_users' | 'max_ai_calls_month' | 'features'> &
+    Partial<Pick<Plan, 'max_documents_per_client'>>,
+  uso: { clients: UsageItem; users: UsageItem } | null | undefined,
+): string[] {
+  const avisos: string[] = [];
+  if (uso && alvo.max_clients != null && uso.clients.used > alvo.max_clients) {
+    avisos.push(
+      `Você tem ${uso.clients.used} clientes ativos e o plano novo vai até ${alvo.max_clients}. ` +
+        'Nenhum cliente é apagado, mas não dá para cadastrar novos até ficar dentro do limite.',
+    );
+  }
+  if (uso && alvo.max_users != null && uso.users.used > alvo.max_users) {
+    avisos.push(
+      `Sua equipe tem ${uso.users.used} pessoas e o plano novo vai até ${alvo.max_users}. ` +
+        'Ninguém perde o acesso, mas não dá para convidar novas pessoas até ficar dentro do limite.',
+    );
+  }
+  const docsAtual = atual?.max_documents_per_client;
+  if (
+    typeof alvo.max_documents_per_client === 'number' &&
+    (docsAtual == null || docsAtual > alvo.max_documents_per_client)
+  ) {
+    avisos.push(`O plano novo guarda até ${alvo.max_documents_per_client} documentos por cliente.`);
+  }
+  if (alvo.max_ai_calls_month != null && atual?.max_ai_calls_month == null) {
+    avisos.push(
+      alvo.max_ai_calls_month > 0
+        ? `A IA Fiscal passa a ter ${alvo.max_ai_calls_month} usos por mês.`
+        : 'A IA Fiscal deixa de estar disponível.',
+    );
+  }
+  for (const [key, ligado] of Object.entries(atual?.features ?? {})) {
+    if (!ligado || HIDDEN_FEATURES.has(key) || key === 'annual_plan') continue;
+    if (alvo.features?.[key] === false) {
+      avisos.push(`${featureLabel(key)} não faz parte do plano novo.`);
+    }
+  }
+  return avisos;
+}

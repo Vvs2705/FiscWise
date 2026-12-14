@@ -3,6 +3,7 @@ import {
   ENTERPRISE_MAILTO,
   aiQuotaLabel,
   aiRemainingFromUsage,
+  avisosDaTroca,
   PLAN_ROUTE_FEATURES,
   featureLabel,
   formatPlanPrice,
@@ -137,5 +138,39 @@ describe('faixa de conta só leitura (PLA-05)', () => {
   it('sem causa informada, mantém o texto do teste', () => {
     expect(tituloBloqueio(undefined)).toBe('Seu teste acabou.');
     expect(tituloBloqueio(null)).toBe('Seu teste acabou.');
+  });
+});
+
+describe('avisos ao descer de plano', () => {
+  const premium = {
+    max_ai_calls_month: null,
+    max_documents_per_client: null,
+    features: { pdf_export: true, portal_cliente: true, ai_chat: true },
+  };
+  const intermediario = {
+    max_clients: 80,
+    max_users: 5,
+    max_ai_calls_month: 20,
+    max_documents_per_client: 100,
+    features: { pdf_export: false, portal_cliente: true, ai_chat: true },
+  };
+  const uso = (clientes: number, usuarios: number) => ({
+    clients: { used: clientes, limit: null, percent: null },
+    users: { used: usuarios, limit: null, percent: null },
+  });
+
+  it('avisa limite passado, IA, documentos e recurso que sai', () => {
+    const avisos = avisosDaTroca(premium, intermediario, uso(120, 7));
+    expect(avisos.some((a) => a.includes('120 clientes ativos') && a.includes('até 80'))).toBe(true);
+    expect(avisos.some((a) => a.includes('7 pessoas'))).toBe(true);
+    expect(avisos).toContain('A IA Fiscal passa a ter 20 usos por mês.');
+    expect(avisos).toContain('O plano novo guarda até 100 documentos por cliente.');
+    expect(avisos).toContain('Exportação em PDF não faz parte do plano novo.');
+  });
+
+  it('dentro dos limites não fala de clientes nem de equipe', () => {
+    const avisos = avisosDaTroca(premium, intermediario, uso(30, 2));
+    expect(avisos.some((a) => a.includes('clientes ativos'))).toBe(false);
+    expect(avisos.some((a) => a.includes('pessoas'))).toBe(false);
   });
 });

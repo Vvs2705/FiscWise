@@ -3,35 +3,50 @@ import { CreditCard, QrCode, Loader2, Lock, AlertTriangle, ExternalLink } from '
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import {
+  useAgendarTroca,
   useBillingConfig,
   useCheckout,
   type CicloCobranca,
   type MetodoPagamento,
+  type SubscriptionData,
 } from '@/lib/hooks/useBilling';
-import type { Plan, LinhaPreco } from '@/lib/hooks/useSubscription';
+import type { Plan, LinhaPreco, SubscriptionUsage } from '@/lib/hooks/useSubscription';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api';
 import { formatBRL } from '@/lib/format';
+import { formatLocalDate } from '@/lib/dates';
+import { avisosDaTroca } from '@/features/subscription/planFeatures';
+
+/** Descer de plano com o período pago em curso: a troca vale no fim dele. */
+export interface DescerDePlano {
+  atual: Plan | null;
+  subscription: SubscriptionData;
+  usage: SubscriptionUsage | undefined;
+}
 
 interface UpgradePlanoModalProps {
   open: boolean;
   onClose: () => void;
   selectedPlan: Plan | null;
+  /** Preenchido quando o plano escolhido custa menos que o atual (pago e em curso). */
+  descer?: DescerDePlano | null;
 }
 
 
-export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoModalProps) {
+export function UpgradePlanoModal({ open, onClose, selectedPlan, descer = null }: UpgradePlanoModalProps) {
   const [ciclo, setCiclo] = useState<CicloCobranca>('mensal');
   const [metodo, setMetodo] = useState<MetodoPagamento>('cartao');
 
   const { data: config } = useBillingConfig();
   const checkout = useCheckout();
+  const agendar = useAgendarTroca();
 
   useEffect(() => {
     if (open) {
       setCiclo('mensal');
       setMetodo('cartao');
       checkout.reset();
+      agendar.reset();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -45,11 +60,38 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
   const metodoEfetivo: MetodoPagamento = ciclo === 'mensal' ? 'cartao' : metodo;
 
   const goLive = config?.go_live === true;
-  const processando = checkout.isPending || checkout.isSuccess; // isSuccess = redirecionando
-  const podeConfirmar = goLive && linha !== null && !processando;
+  const processando = checkout.isPending || checkout.isSuccess || agendar.isPending; // isSuccess = redirecionando
+
+  // Descer de plano: no mensal, a troca é na própria recorrência (sem cobrança
+  // agora); de um pré-pago em curso, o mensal só pode começar perto do fim.
+  const fimPeriodo = descer ? formatLocalDate(descer.subscription.current_period_end) : '';
+  const atualEhMensal = descer?.subscription.billing_cycle === 'mensal';
+  const trocaNoMensal = !!descer && ciclo === 'mensal' && atualEhMensal;
+  const mensalBloqueado = !!descer && ciclo === 'mensal' && !atualEhMensal;
+  const avisos = descer ? avisosDaTroca(descer.atual, selectedPlan, descer.usage) : [];
+  const podeConfirmar = goLive && linha !== null && !processando && !mensalBloqueado;
+
+  const handleAgendar = () => {
+    agendar.mutate(
+      { plan_slug: selectedPlan.slug },
+      {
+        onSuccess: (data) => {
+          toast.success(
+            `Troca agendada. Você passa para o ${selectedPlan.name} em ${formatLocalDate(data.pending_change_at ?? null)}.`,
+          );
+          onClose();
+        },
+        onError: (err) => toast.error(getApiErrorMessage(err, 'Não foi possível agendar a troca. Tente de novo.')),
+      },
+    );
+  };
 
   const handleConfirm = () => {
     if (!linha) return;
+    if (trocaNoMensal) {
+      handleAgendar();
+      return;
+    }
     checkout.mutate(
       { plan_slug: selectedPlan.slug, ciclo: linha.ciclo, metodo: metodoEfetivo },
       {
@@ -73,7 +115,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
     <Dialog
       open={open}
       onClose={() => !processando && onClose()}
-      title={`Assinar plano ${selectedPlan.name}`}
+      title={descer ? `Mudar para o plano ${selectedPlan.name}` : `Assinar plano ${selectedPlan.name}`}
       className="max-w-2xl"
     >
       <div className="space-y-5">
@@ -85,6 +127,22 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
               Pagamentos em ativação — em breve. A cobrança online ainda não está habilitada;
               nenhuma assinatura pode ser contratada neste momento.
             </span>
+          </div>
+        )}
+
+        {descer && (
+          <div role="status" className="space-y-2 rounded-lg border border-border bg-card p-3 text-sm text-foreground">
+            <p>
+              A troca vale no fim do período pago, em <strong>{fimPeriodo}</strong>. Até lá você continua com
+              tudo do plano {descer.atual?.name ?? 'atual'}, e nada do que já foi pago se perde.
+            </p>
+            {avisos.length > 0 && (
+              <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+                {avisos.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
@@ -132,7 +190,19 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">2</span>
                 Forma de pagamento
               </h3>
-              {linha && (
+              {trocaNoMensal && linha && (
+                <p className="rounded-lg border bg-muted/20 p-3 text-sm text-foreground">
+                  Nada é cobrado agora. A partir de {fimPeriodo}, a mesma assinatura no cartão passa a cobrar{' '}
+                  <strong>{formatBRL(linha.cartao_total)}/mês</strong>.
+                </p>
+              )}
+              {mensalBloqueado && (
+                <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+                  Seu plano atual está pago até {fimPeriodo}. O mensal pode ser assinado perto dessa data; ou escolha
+                  trimestral, semestral ou anual, que começam quando o período atual acabar.
+                </p>
+              )}
+              {linha && !trocaNoMensal && !mensalBloqueado && (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {/* Pix */}
                   <button
@@ -203,7 +273,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
             </div>
 
             {/* Resumo */}
-            {linha && (
+            {linha && !trocaNoMensal && !mensalBloqueado && (
               <div className="flex items-center justify-between rounded-lg border bg-muted/20 p-3">
                 <div>
                   <p className="text-xs text-muted-foreground">
@@ -215,12 +285,14 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                     {ciclo === 'mensal' && <span className="text-sm font-normal">/mês</span>}
                   </p>
                 </div>
-                <p className="max-w-[45%] text-right text-xs text-muted-foreground">{linha.obs}</p>
+                <p className="max-w-[45%] text-right text-xs text-muted-foreground">
+                  {descer ? `Começa em ${fimPeriodo}, quando o período atual acaba.` : linha.obs}
+                </p>
               </div>
             )}
 
             {/* Segurança: nenhum dado de cartão é digitado aqui */}
-            <div className="flex items-start gap-2 text-xs text-muted-foreground">
+            <div className={`flex items-start gap-2 text-xs text-muted-foreground ${trocaNoMensal ? 'hidden' : ''}`}>
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
               <span>
                 Você será redirecionado para o ambiente seguro do Mercado Pago para concluir o
@@ -235,10 +307,16 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                 onClick={handleConfirm}
                 disabled={!podeConfirmar}
               >
-                {processando ? (
+                {agendar.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Agendando a troca...
+                  </>
+                ) : processando ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" /> Redirecionando ao Mercado Pago...
                   </>
+                ) : trocaNoMensal ? (
+                  <>Agendar troca para {fimPeriodo}</>
                 ) : (
                   <>
                     Continuar para o Mercado Pago <ExternalLink className="h-4 w-4" />
@@ -251,7 +329,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                 onClick={onClose}
                 disabled={processando}
               >
-                Voltar sem assinar
+                {descer ? 'Manter meu plano' : 'Voltar sem assinar'}
               </Button>
             </div>
           </>

@@ -93,6 +93,20 @@ class TenantSubscription(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    # Troca para um plano mais barato agendada para o fim do período pago:
+    # até pending_change_at o escritório segue no plano atual (plan_id); depois
+    # a rotina horária (services/troca_plano.py) ou a cobrança mensal com o
+    # valor novo aplicam pending_plan_id.
+    pending_plan_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        SQLUUID(as_uuid=True),
+        ForeignKey("plans.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    pending_billing_cycle: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    pending_change_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # Grace period configuration
     grace_period_days: Mapped[int] = mapped_column(
         Integer, server_default="3", nullable=False,

@@ -7,6 +7,7 @@ import {
   ListChecks, Shield, ChevronRight,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { FeatureGate } from '@/components/ui/FeatureGate';
 import { fetchMonthlyClosing, updateChecklistItem, generateDossier, downloadDossierPdf } from '@/features/monthly-closing/api';
@@ -99,11 +100,18 @@ export function MonthlyClosingDetailPage() {
 
   if (error || !closing) {
     return (
-      <div className="p-6">
-        <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
-          Fechamento não encontrado.
-        </div>
-      </div>
+      <ErrorState
+        title="Fechamento não encontrado."
+        description="Ele pode ter sido removido ou o link está incompleto."
+        action={
+          <Link
+            to="/fechamento"
+            className="inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors duration-100 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Voltar aos fechamentos
+          </Link>
+        }
+      />
     );
   }
 
@@ -118,7 +126,7 @@ export function MonthlyClosingDetailPage() {
 
   return (
     <FeatureGate feature="feature_monthly_closing">
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         <PageHeader
           title={`${closing.clientName} — ${closing.competence}`}
           subtitle="Detalhamento do fechamento mensal"

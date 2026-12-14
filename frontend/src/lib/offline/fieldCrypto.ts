@@ -6,12 +6,16 @@
  * gerada no navegador como **não exportável** e fica no próprio banco do
  * escritório (`sync_meta`): nenhum script consegue ler os bytes da chave, só
  * pedir ao navegador para cifrar/decifrar. Apagar o banco (logout explícito,
- * dispositivo revogado) apaga a chave junto, e o que sobrar em disco fica ilegível.
+ * dispositivo revogado) apaga a chave junto.
  *
- * O que protege: cópia dos arquivos do perfil do navegador, backup, extensão ou
- * ferramenta que leia o IndexedDB em repouso. O que não protege: um script
- * rodando na própria origem (XSS) enquanto a sessão está aberta, que pode pedir
- * a decifragem como o app faz; para isso vale a CSP.
+ * Limite honesto (SEC-B20): a chave fica no MESMO IndexedDB, no disco do
+ * perfil do navegador. Quem copiar o perfil inteiro (ou um backup dele) leva a
+ * chave junto e, abrindo esse perfil num navegador, consegue decifrar. O que a
+ * cifra evita é a leitura casual: ferramenta ou extensão que exporte só as
+ * linhas do IndexedDB vê `enc1:...`, não o CPF. Também não protege contra um
+ * script na própria origem (XSS) com a sessão aberta, que pode pedir a
+ * decifragem como o app faz; para isso vale a CSP. Sessão expirada (401) não
+ * apaga o banco, para não perder a outbox: só o logout explícito apaga.
  *
  * Os valores cifrados nunca entram em índice do Dexie (só `name`, datas e
  * status são indexados), então a busca local continua funcionando: o app

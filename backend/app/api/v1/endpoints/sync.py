@@ -26,7 +26,9 @@ from sqlalchemy import exc as sa_exc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_device, get_current_user, get_db
-from app.core.security import create_access_token, create_device_token
+import html as _html
+
+from app.core.security import create_access_token, create_device_token, verify_password
 from app.domain.invoices.models import Invoice, InvoiceEvent, InvoiceIssuer
 from app.domain.invoices.schemas import InvoiceCreate, InvoiceResponse
 from app.models.operations import (
@@ -52,6 +54,7 @@ from app.schemas.operations import (
     ReceivableUpdate,
 )
 from app.services.audit import log_audit_event
+from app.services.email_service import _base_layout, send_email
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +84,8 @@ class DeviceRegisterRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     platform: Platform
     app_version: Optional[str] = Field(None, max_length=40)
+    # Senha atual: só exigida quando o último login passou de 5 minutos (SEC-M6).
+    password: Optional[str] = Field(None, max_length=200)
 
 
 class DeviceResponse(BaseModel):
@@ -620,12 +625,19 @@ async def _record_rejection(db: AsyncSession, ctx: _Ctx, ev: SyncEventIn, messag
 @router.post("/devices", response_model=DeviceRegisterResponse, status_code=status.HTTP_201_CREATED)
 async def register_device(
     payload: DeviceRegisterRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Registra (ou atualiza) o dispositivo e devolve o token de dispositivo (30 dias)."""
+    """Registra (ou atualiza) o dispositivo e devolve o token de dispositivo (30 dias).
+
+    SEC-M6: só com login recente (menos de 5 min) ou com a senha atual. O token
+    de acesso renovado pelo token de dispositivo carrega o horário do login que
+    abriu a cadeia, então nunca serve para registrar outro dispositivo.
+    """
     tenant_id, user_id, role = current_user.tenant_id, current_user.id, current_user.role.value
     now = datetime.now(timezone.utc)
+    _exigir_login_recente(request, current_user, payload.password, now)
     device = await db.scalar(select(SyncDevice).where(SyncDevice.id == payload.id))
     if device is not None:
         if device.tenant_id != tenant_id or device.user_id != user_id:
@@ -666,7 +678,53 @@ async def register_device(
         actor_user_id=user_id, actor_role=role, entity_id=payload.id,
         after_data={"name": payload.name, "platform": payload.platform, "app_version": payload.app_version},
     )
+    if action == "sync.device.register" and current_user.email:
+        # Falha de e-mail nunca derruba o registro (send_email não lança).
+        await send_email(
+            to=current_user.email,
+            subject="Novo dispositivo conectado ao FiscWise",
+            html=_render_novo_dispositivo_email(payload.name, now),
+            idempotency_key=f"sync-device-{payload.id}",
+        )
     return response
+
+
+RECENT_LOGIN_WINDOW = timedelta(minutes=5)
+RECENT_LOGIN_MESSAGE = "Para usar este aparelho sem internet, entre de novo com a sua senha."
+
+
+def _exigir_login_recente(request: Request, user: User, password: Optional[str], now: datetime) -> None:
+    auth_time = getattr(request.state, "auth_time", None)
+    if isinstance(auth_time, int) and 0 <= now.timestamp() - auth_time <= RECENT_LOGIN_WINDOW.total_seconds():
+        return
+    hashed = getattr(user, "hashed_password", None)
+    if password and hashed:
+        try:
+            if verify_password(password, hashed):
+                return
+        except ValueError:
+            pass
+    raise HTTPException(
+        status.HTTP_403_FORBIDDEN,
+        RECENT_LOGIN_MESSAGE,
+        headers={"X-Error-Code": "RECENT_LOGIN_REQUIRED"},
+    )
+
+
+def _render_novo_dispositivo_email(device_name: str, when: datetime) -> str:
+    brt = when.astimezone(timezone(timedelta(hours=-3)))
+    nome = _html.escape(device_name)
+    inner = f"""\
+<h1 style="margin:0 0 12px 0;font-size:18px;">Novo dispositivo conectado</h1>
+<p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;">
+  O aparelho <strong>{nome}</strong> foi liberado para usar o FiscWise sem internet
+  em {brt.strftime("%d/%m/%Y às %H:%M")} (horário de Brasília).
+</p>
+<p style="margin:0;font-size:13px;line-height:1.6;">
+  Se não foi você, troque a sua senha agora: a troca desconecta todos os
+  aparelhos, inclusive este.
+</p>"""
+    return _base_layout(inner)
 
 
 @router.get("/devices", response_model=list[DeviceResponse])
@@ -696,7 +754,11 @@ async def renew_device_token(request: Request, auth=Depends(get_current_device))
             str(user.id), str(user.tenant_id), user.role.value, str(device.id),
             first_issued_at=chain_started_at,
         ),
-        access_token=create_access_token(str(user.id), str(user.tenant_id), user.role.value),
+        # auth_time = início da cadeia: este token nunca é "login recente".
+        access_token=create_access_token(
+            str(user.id), str(user.tenant_id), user.role.value,
+            auth_time=chain_started_at or device.created_at or datetime(1970, 1, 1, tzinfo=timezone.utc),
+        ),
         tenant_id=user.tenant_id,
     )
 

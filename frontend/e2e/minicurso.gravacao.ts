@@ -103,12 +103,13 @@ test('aula 2: cadastrar cliente', async ({ browser }) => {
 
   await r.chapter(300)
   await r.showFile('clientes-sistema-antigo.csv', CSV_LINHAS, 3800)
-  await r.hover(page.getByRole('button', { name: 'Importar planilha' }), 1400)
+  await r.click(page.getByRole('button', { name: 'Importar', exact: true }), { after: 900 })
+  await r.hover(page.getByRole('menuitem', { name: 'Importar planilha' }), 1400)
 
   await r.chapter(200)
   await r.hideFile()
   await r.uploadVia(
-    page.getByRole('button', { name: 'Importar planilha' }),
+    page.getByRole('menuitem', { name: 'Importar planilha' }),
     { name: 'clientes-sistema-antigo.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV, 'utf8') },
     1200,
   )

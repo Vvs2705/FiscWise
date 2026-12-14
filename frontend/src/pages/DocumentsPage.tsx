@@ -26,11 +26,9 @@ import {
   LayoutList,
   LayoutGrid,
   Eye,
-  BookOpen,
   CheckCircle2,
 } from 'lucide-react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { startTour } from '@/lib/tours';
+import { useLocation } from 'react-router-dom';
 import { useOnlineOnly } from '@/lib/offline/hooks';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -39,7 +37,11 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Dialog } from '@/components/ui/Dialog';
 import { FormField } from '@/components/ui/FormField';
-import { EmptyState, ErrorState, PageSpinner } from '@/components/ui/StateViews';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { SkeletonTable } from '@/components/ui/LoadingSkeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { DocumentPreviewDrawer } from '@/components/DocumentPreviewDrawer';
 import { DocumentCard } from '@/components/ui/Card';
 import {
@@ -193,7 +195,7 @@ function addYears(isoDate: string, years: number): string {
 const schema = z.object({
   client_id: z.string().min(1, 'Selecione um cliente'),
   name: z.string().min(2, 'Nome deve ter ao menos 2 caracteres'),
-  document_type: z.string().min(1, 'Tipo é obrigatorio'),
+  document_type: z.string().min(1, 'Tipo é obrigatório'),
   status: z.enum(['available', 'missing', 'expired', 'review']),
   issued_at: z.string().optional(),
   expires_at: z.string().optional(),
@@ -208,7 +210,7 @@ const statusLabel: Record<DocumentStatus, string> = {
   available: 'Disponivel',
   missing: 'Pendente',
   expired: 'Vencido',
-  review: 'Em revisao',
+  review: 'Em revisão',
 };
 
 const statusVariant: Record<DocumentStatus, 'success' | 'warning' | 'error' | 'info'> = {
@@ -425,7 +427,7 @@ function DocumentAiCell({ document }: DocumentAiCellProps) {
 /* ─── Página principal ──────────────────────────────────────────── */
 
 export function DocumentsPage() {
-  const navigate = useNavigate();
+  const { confirm, confirmDialog } = useConfirm();
   const location = useLocation();
   const [open, setOpen] = useState(false);
 
@@ -547,7 +549,12 @@ export function DocumentsPage() {
   }
 
   async function handleDelete(id: string, name: string) {
-    if (!confirm(`Excluir documento "${name}"?`)) return;
+    const ok = await confirm({
+      title: `Excluir o documento "${name}"?`,
+      confirmLabel: 'Excluir',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteMutation.mutateAsync(id);
       toast.success('Documento removido');
@@ -604,39 +611,25 @@ export function DocumentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold md:text-3xl">Documentos</h1>
-          <p className="text-muted-foreground text-sm">
-            Controle solicitacoes, recebimentos e situacao documental por cliente.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => startTour('documents', navigate, '/documentos')}
-            className="h-9 border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 gap-1.5"
-            title="Guia desta tela"
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>Guia</span>
-          </Button>
-          <Button id="tour-docs-upload" onClick={() => setOpen(true)} size="sm" className="h-9">
-            <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+      <PageHeader
+        title="Documentos"
+        subtitle="Controle solicitações, recebimentos e a situação documental por cliente."
+        actions={
+          <Button id="tour-docs-upload" onClick={() => setOpen(true)} size="sm">
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Novo documento
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      {isError && <ErrorState message="Nao foi possivel carregar os documentos." onRetry={() => refetch()} />}
+      {isError && <ErrorState message="Não foi possível carregar os documentos." onRetry={() => refetch()} />}
 
       {/* Contadores */}
       <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground">
-              Disponiveis
+              Disponíveis
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -656,7 +649,7 @@ export function DocumentsPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-semibold text-muted-foreground">
-              Em revisao
+              Em revisão
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -797,7 +790,7 @@ export function DocumentsPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <PageSpinner />
+            <SkeletonTable rows={5} />
           ) : filteredDocuments.length === 0 ? (
             <EmptyState
               title="Nenhum documento encontrado"
@@ -821,7 +814,7 @@ export function DocumentsPage() {
                   <TableHead>Documento</TableHead>
                   <TableHead>Cliente</TableHead>
                   <TableHead>Categoria</TableHead>
-                  <TableHead>Emissao</TableHead>
+                  <TableHead>Emissão</TableHead>
                   <TableHead>Vencimento</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>IA</TableHead>
@@ -997,14 +990,14 @@ export function DocumentsPage() {
             <Select id="status" {...register('status')}>
               <option value="missing">Pendente</option>
               <option value="available">Disponivel</option>
-              <option value="review">Em revisao</option>
+              <option value="review">Em revisão</option>
               <option value="expired">Vencido</option>
             </Select>
           </FormField>
 
           {/* Datas */}
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Data de emissao" htmlFor="issued_at" error={errors.issued_at?.message}>
+            <FormField label="Data de emissão" htmlFor="issued_at" error={errors.issued_at?.message}>
               <Input
                 id="issued_at"
                 type="date"
@@ -1032,9 +1025,9 @@ export function DocumentsPage() {
             )}
           </FormField>
 
-          {/* Observacoes */}
-          <FormField label="Observacoes" htmlFor="notes" error={errors.notes?.message}>
-            <Input id="notes" placeholder="Anotacoes (opcional)" {...register('notes')} />
+          {/* Observações */}
+          <FormField label="Observações" htmlFor="notes" error={errors.notes?.message}>
+            <Input id="notes" placeholder="Anotações (opcional)" {...register('notes')} />
           </FormField>
 
           <div className="flex justify-end gap-3 pt-2">
@@ -1047,6 +1040,7 @@ export function DocumentsPage() {
           </div>
         </form>
       </Dialog>
+      {confirmDialog}
     </div>
   );
 }

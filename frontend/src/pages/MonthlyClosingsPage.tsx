@@ -88,9 +88,9 @@ export function MonthlyClosingsPage() {
 
   return (
     <FeatureGate feature="feature_monthly_closing">
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         <PageHeader
-          title="Fechamento Mensal"
+          title="Fechamento mensal"
           subtitle="Controle a esteira de fechamento de todos os clientes por competência."
           icon={<CalendarCheck2 className="h-5 w-5" />}
           actions={

@@ -27,7 +27,7 @@ import {
   Activity,
   RefreshCw,
 } from 'lucide-react';
-import { cn, formatCurrencyBRL, parseCurrencyBRL } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -69,7 +69,6 @@ import {
   useClientBillingHistory,
   useClients,
   useUpdateReceivable,
-  moneyBRL,
   dateBR,
   type ClientBillingHistoryItem,
   type CompanyPartner,
@@ -88,6 +87,8 @@ import {
 } from '@/lib/aiDocuments';
 import { describeClientEmailResult, useSendClientReminder } from '@/lib/hooks/useNotifications';
 import { daysUntilLocal } from '@/lib/dates';
+import { formatBRL, maskBRLInput, parseBRL } from '@/lib/format';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 
 interface ClientDetailCockpitProps {
   clientId: string;
@@ -145,7 +146,7 @@ type MessageTemplate = 'das' | 'documentos' | 'certificado' | 'personalizado';
 const statusLabel: Record<ClientStatus, string> = {
   active: 'Ativo',
   inactive: 'Inativo',
-  onboarding: 'Onboarding',
+  onboarding: 'Em implantação',
 };
 
 const statusVariant: Record<ClientStatus, 'success' | 'warning' | 'default'> = {
@@ -155,6 +156,7 @@ const statusVariant: Record<ClientStatus, 'success' | 'warning' | 'default'> = {
 };
 
 export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitProps) {
+  const { confirm, confirmDialog } = useConfirm();
   const [activeTab, setActiveTab] = useState<
     'resumo' | 'socios' | 'documentos' | 'obrigacoes' | 'guias' | 'certificados' | 'monitor_fiscal' | 'financeiro' | 'comunicacao' | 'historico' | 'notas'
   >('resumo');
@@ -245,7 +247,7 @@ export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitPr
 
   useEffect(() => {
     if (billingConfig) {
-      setBillingFee(formatCurrencyBRL(billingConfig.monthly_fee ?? 0));
+      setBillingFee(maskBRLInput(billingConfig.monthly_fee ?? 0));
       setBillingDay(billingConfig.billing_day ?? 5);
     }
   }, [billingConfig]);
@@ -346,7 +348,8 @@ export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitPr
 
   // Delete partner
   async function handleDeletePartner(id: string, name: string) {
-    if (!confirm(`Remover sócio "${name}"?`)) return;
+    const ok = await confirm({ title: `Remover o sócio "${name}"?`, confirmLabel: 'Remover', destructive: true });
+    if (!ok) return;
     try {
       await deletePartnerMutation.mutateAsync(id);
       toast.success('Sócio removido');
@@ -400,7 +403,12 @@ export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitPr
 
   // Delete company doc
   async function handleDeleteDoc(id: string, type: string) {
-    if (!confirm(`Excluir documento "${docTypeLabel(type)}"?`)) return;
+    const ok = await confirm({
+      title: `Excluir o documento "${docTypeLabel(type)}"?`,
+      confirmLabel: 'Excluir',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteDocMutation.mutateAsync(id);
       toast.success('Documento removido');
@@ -423,7 +431,8 @@ export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitPr
 
   // Delete deadline
   async function handleDeleteDeadline(id: string) {
-    if (!confirm('Excluir este prazo?')) return;
+    const ok = await confirm({ title: 'Excluir este prazo?', confirmLabel: 'Excluir', destructive: true });
+    if (!ok) return;
     try {
       await deleteDeadlineMutation.mutateAsync(id);
       toast.success('Prazo excluído.');
@@ -439,7 +448,7 @@ export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitPr
       await updateBillingConfigMutation.mutateAsync({
         clientId,
         payload: {
-          monthly_fee: parseCurrencyBRL(billingFee),
+          monthly_fee: parseBRL(billingFee),
           billing_day: billingDay,
         },
       });
@@ -482,7 +491,7 @@ export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitPr
       list.push({
         id: `das-${das.id}`,
         title: `DAS Competência ${das.period}`,
-        description: `DAS gerado no valor de ${moneyBRL(das.tax_amount)} (Vencimento: ${dateBR(das.due_date)})`,
+        description: `DAS gerado no valor de ${formatBRL(das.tax_amount)} (Vencimento: ${dateBR(das.due_date)})`,
         date: dateBR(das.due_date),
         type: das.status === 'paid' ? 'success' : das.status === 'overdue' ? 'error' : 'warning',
         icon: Receipt,
@@ -532,7 +541,7 @@ export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitPr
       list.push({
         id: `invoice-${invoice.id}`,
         title: `Honorário: ${invoice.description}`,
-        description: `Mensalidade no valor de ${moneyBRL(invoice.amount)} · Vencimento: ${dateBR(invoice.due_date)}`,
+        description: `Mensalidade no valor de ${formatBRL(invoice.amount)} · Vencimento: ${dateBR(invoice.due_date)}`,
         date: dateBR(invoice.due_date),
         type: invoice.status === 'paid' ? 'success' : invoice.status === 'overdue' ? 'error' : 'warning',
         icon: DollarSign,
@@ -595,7 +604,7 @@ export function ClientDetailCockpit({ clientId, onClose }: ClientDetailCockpitPr
   const dasPendingDetail = useMemo(() => {
     const pending = dasPayments.find((das) => das.status === 'pending' || das.status === 'overdue');
     if (pending) {
-      return `Competência ${pending.period} no valor de ${moneyBRL(pending.tax_amount)} (Vence em ${dateBR(pending.due_date)})`;
+      return `Competência ${pending.period} no valor de ${formatBRL(pending.tax_amount)} (Vence em ${dateBR(pending.due_date)})`;
     }
     return 'Nenhuma guia DAS pendente.';
   }, [dasPayments]);
@@ -830,7 +839,7 @@ FiscWise`,
                   <FormField label="Status" htmlFor="status" required>
                     <Select id="status" {...registerClient('status')}>
                       <option value="active">Ativo</option>
-                      <option value="onboarding">Onboarding</option>
+                      <option value="onboarding">Em implantação</option>
                       <option value="inactive">Inativo</option>
                     </Select>
                   </FormField>
@@ -1237,7 +1246,7 @@ FiscWise`,
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Faturamento: {moneyBRL(das.revenue)} · Imposto: {moneyBRL(das.tax_amount)} · Vencimento: {dateBR(das.due_date)}
+                        Faturamento: {formatBRL(das.revenue)} · Imposto: {formatBRL(das.tax_amount)} · Vencimento: {dateBR(das.due_date)}
                       </p>
                     </div>
                     {das.status !== 'paid' && (
@@ -1350,9 +1359,9 @@ FiscWise`,
                 <Card className="p-4">
                   <div className="text-xs text-muted-foreground uppercase font-bold mb-1">Valor Mensal</div>
                   {!editBilling ? (
-                    <p className="text-2xl font-bold text-foreground">{moneyBRL(billingConfig.monthly_fee)}</p>
+                    <p className="text-2xl font-bold text-foreground">{formatBRL(billingConfig.monthly_fee)}</p>
                   ) : (
-                    <Input type="text" value={billingFee} onChange={(e) => setBillingFee(formatCurrencyBRL(e.target.value))} />
+                    <Input type="text" value={billingFee} onChange={(e) => setBillingFee(maskBRLInput(e.target.value))} />
                   )}
                 </Card>
                 <Card className="p-4">
@@ -1385,7 +1394,7 @@ FiscWise`,
                         <p className="text-muted-foreground">Vencimento: {dateBR(invoice.due_date)}</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-foreground">{moneyBRL(invoice.amount)}</span>
+                        <span className="font-bold text-foreground">{formatBRL(invoice.amount)}</span>
                         <Badge variant={invoice.status === 'paid' ? 'success' : invoice.status === 'overdue' ? 'error' : 'warning'}>
                           {invoice.status.toUpperCase()}
                         </Badge>
@@ -1669,6 +1678,7 @@ FiscWise`,
         billingHistory={billingHistory}
         healthScore={healthScore}
       />
+      {confirmDialog}
     </div>
   );
 }

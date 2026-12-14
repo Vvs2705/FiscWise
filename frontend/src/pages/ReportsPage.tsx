@@ -10,11 +10,11 @@ import { LoadingCards, ErrorState } from '@/components/ui/StateViews';
 import { PermissionGate } from '@/components/ui/PermissionGate';
 import { FeatureGate } from '@/components/ui/FeatureGate';
 import { usePermission } from '@/lib/hooks/usePermission';
-import { moneyBRL } from '@/lib/hooks/useOperations';
 import { downloadReportsXlsx, useReportsOperational, useReportsSummary, type OperationalReport } from '@/lib/hooks/useReports';
 import { getApiErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { formatBRL } from '@/lib/format';
 
 type ReportBar = { label: string; value: number; color: string };
 type ReportCardData = {
@@ -61,7 +61,7 @@ function buildReports(op: OperationalReport): ReportCardData[] {
       total: op.clients_by_status.total,
       data: [
         { label: 'Ativos', value: op.clients_by_status.active, color: 'bg-success' },
-        { label: 'Onboarding', value: op.clients_by_status.onboarding, color: 'bg-info' },
+        { label: 'Em implantação', value: op.clients_by_status.onboarding, color: 'bg-info' },
         { label: 'Inativos', value: op.clients_by_status.inactive, color: 'bg-muted' },
       ],
     },
@@ -158,16 +158,16 @@ export function ReportsPage() {
     if (!summary) return [];
     const label = competenceLabel(summary.competence);
     return [
-      { title: 'Receita faturada', value: moneyBRL(summary.revenue_billed), subtitle: label, icon: <TrendingUp className="h-4 w-4" />, variant: 'success' as const },
-      { title: 'Receita recebida', value: moneyBRL(summary.revenue_received), subtitle: label, icon: <Coins className="h-4 w-4" />, variant: 'success' as const },
-      { title: 'Inadimplência', value: moneyBRL(summary.overdue_amount), subtitle: `${summary.overdue_clients} cliente${summary.overdue_clients === 1 ? '' : 's'}`, icon: <AlertTriangle className="h-4 w-4" />, variant: 'danger' as const },
+      { title: 'Receita faturada', value: formatBRL(summary.revenue_billed), subtitle: label, icon: <TrendingUp className="h-4 w-4" />, variant: 'success' as const },
+      { title: 'Receita recebida', value: formatBRL(summary.revenue_received), subtitle: label, icon: <Coins className="h-4 w-4" />, variant: 'success' as const },
+      { title: 'Inadimplência', value: formatBRL(summary.overdue_amount), subtitle: `${summary.overdue_clients} cliente${summary.overdue_clients === 1 ? '' : 's'}`, icon: <AlertTriangle className="h-4 w-4" />, variant: 'danger' as const },
       { title: 'Clientes ativos', value: summary.active_clients, subtitle: `${summary.new_clients_month} novo${summary.new_clients_month === 1 ? '' : 's'} este mês`, icon: <Users className="h-4 w-4" />, variant: 'default' as const },
     ];
   }, [summary]);
 
   return (
     <FeatureGate feature="feature_reports">
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         <PageHeader
           title="Relatórios"
           subtitle="Visão consolidada da operação fiscal, financeira e de compliance."
@@ -175,6 +175,7 @@ export function ReportsPage() {
           actions={
             <div className="flex items-center gap-2">
               <select
+                aria-label="Competência"
                 value={competence}
                 onChange={e => setCompetence(e.target.value)}
                 className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
@@ -184,6 +185,8 @@ export function ReportsPage() {
                 ))}
               </select>
               <button
+                type="button"
+                aria-label="Exportar XLSX"
                 onClick={handleExportXlsx}
                 disabled={exporting}
                 className="flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"

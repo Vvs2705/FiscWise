@@ -3,11 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { TrendingDown, Star, AlertCircle, BrainCircuit } from 'lucide-react';
 import { SimulationResult, SimulationRequest } from '../lib/types/calculator';
 import { calculatorAPI, isValidCnae } from '../lib/fiscwise-calculator-api';
-import { formatCurrencyBRL, parseCurrencyBRL } from '@/lib/utils';
+import { formatBRL, maskBRLInput, parseBRL } from '@/lib/format';
 
-function moneyBRL(value: number) {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
 
 interface Props {
   userPlan?: 'FREE' | 'INTERMEDIARIO' | 'PREMIUM';
@@ -95,9 +92,9 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
               id="monthly_revenue"
               type="text"
               placeholder="0,00"
-              value={formData.monthly_revenue === ('' as unknown as number) ? '' : formatCurrencyBRL(formData.monthly_revenue)}
+              value={formData.monthly_revenue === ('' as unknown as number) ? '' : maskBRLInput(formData.monthly_revenue)}
               onChange={(e) =>
-                setFormData({ ...formData, monthly_revenue: parseCurrencyBRL(e.target.value) })
+                setFormData({ ...formData, monthly_revenue: parseBRL(e.target.value) })
               }
               {...field('monthly_revenue')}
               className={`w-full rounded-lg border pl-9 pr-3 py-2.5 text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition ${
@@ -125,9 +122,9 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
               id="annual_cogs"
               type="text"
               placeholder="0,00"
-              value={formData.annual_cogs === ('' as unknown as number) ? '' : formatCurrencyBRL(formData.annual_cogs)}
+              value={formData.annual_cogs === ('' as unknown as number) ? '' : maskBRLInput(formData.annual_cogs)}
               onChange={(e) =>
-                setFormData({ ...formData, annual_cogs: parseCurrencyBRL(e.target.value) })
+                setFormData({ ...formData, annual_cogs: parseBRL(e.target.value) })
               }
               {...field('annual_cogs')}
               className={`w-full rounded-lg border pl-9 pr-3 py-2.5 text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition ${
@@ -242,7 +239,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
                       {scenario.regime}
                     </p>
                     <p className={`text-xl font-bold ${isRecommended ? 'text-success' : 'text-foreground'}`}>
-                      {moneyBRL(scenario.annual_tax)}
+                      {formatBRL(scenario.annual_tax)}
                     </p>
                     <p className="text-xs text-muted-foreground">imposto anual</p>
                     <div className="mt-2 pt-2 border-t border-border">
@@ -255,7 +252,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
                       <p className="text-xs text-muted-foreground">
                         Mensal:{' '}
                         <span className="font-semibold text-foreground">
-                          {moneyBRL(scenario.monthly_tax)}
+                          {formatBRL(scenario.monthly_tax)}
                         </span>
                       </p>
                     </div>
@@ -287,7 +284,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
                 <div>
                   <p className="text-sm font-semibold text-foreground">
                     Economia potencial com o melhor regime:{' '}
-                    <span className="text-primary">{moneyBRL(result.annual_savings)}/ano</span>
+                    <span className="text-primary">{formatBRL(result.annual_savings)}/ano</span>
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Comparado ao regime mais caro disponível para o seu perfil.

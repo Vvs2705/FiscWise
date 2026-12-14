@@ -4,6 +4,11 @@ Builds the "what needs your attention today" list from real sources:
 pending deadline items, unread fiscal mailbox messages, unpaid tax guides,
 expiring digital certificates and pending client documents. Read-only —
 no new tables.
+
+A ordem é regra fixa e auditável, não IA (FOC-01): dentro de cada grupo,
+primeiro o risco, depois o prazo mais próximo e, por fim, o nome do cliente.
+Certificado que vence em até 15 dias é crítico; de 16 a 30 dias fica na
+semana (CER-01).
 """
 
 import uuid
@@ -11,7 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select, and_
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_user, get_db
@@ -19,6 +24,7 @@ from app.models.user import User
 from app.models.operations import (
     AccountingClient,
     ClientDocument,
+    ClientPortalInvite,
     DeadlineItem,
     DigitalCertificate,
 )
@@ -28,6 +34,33 @@ from app.domain.guias.models import TaxGuide
 router = APIRouter(prefix="/focus", tags=["Daily Focus"])
 
 _SOURCE_LIMIT = 20
+
+# Certificados: até 15 dias é crítico; de 16 a 30 dias, atenção na semana.
+CERT_CRITICAL_DAYS = 15
+CERT_WARNING_DAYS = 30
+
+_RISK_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+
+
+def _sort_key(item: Dict[str, Any]) -> tuple:
+    """Risco, depois prazo (sem prazo vai para o fim), depois cliente."""
+    return (
+        _RISK_RANK.get(item.get("risk") or "", len(_RISK_RANK)),
+        item.get("deadline") or "9999-12-31",
+        (item.get("client") or "").casefold(),
+    )
+
+
+def sort_focus_items(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Ordena dentro de cada grupo sem mudar a ordem dos grupos na resposta."""
+    return sorted(items, key=_sort_key)
+
+
+def _cert_bucket(days_left: int) -> tuple[str, str]:
+    """(grupo, risco) de um certificado pelo número de dias até vencer."""
+    if days_left <= CERT_CRITICAL_DAYS:
+        return "critical", "critical"
+    return "week", "medium"
 
 
 def _item(
@@ -73,7 +106,7 @@ async def get_focus_items(
     tenant_id: uuid.UUID = current_user.tenant_id
     today = date.today()
     week_limit = today + timedelta(days=7)
-    cert_limit = today + timedelta(days=30)
+    cert_limit = today + timedelta(days=CERT_WARNING_DAYS)
     items: List[Dict[str, Any]] = []
 
     # 1. Pending deadline items (overdue -> critical, today -> today, next 7d -> week)
@@ -198,16 +231,17 @@ async def get_focus_items(
     )
     for cert, client_name in certificates.all():
         days_left = (cert.valid_until - today).days
+        group, risk = _cert_bucket(days_left)
         items.append(
             _item(
                 id=f"certificate-{cert.id}",
-                group="week",
+                group=group,
                 type="certificate",
                 title=f"Certificado vencendo em {days_left} dia{'s' if days_left != 1 else ''}",
                 client=client_name,
                 competence=None,
                 deadline=cert.valid_until.isoformat(),
-                risk="medium" if days_left > 7 else "high",
+                risk=risk,
                 status="expiring",
                 primary_label="Renovar certificado",
                 primary_href="/certificados",
@@ -226,7 +260,7 @@ async def get_focus_items(
                 CertificadoA1.tenant_id == tenant_id,
                 CertificadoA1.status == "valido",
                 CertificadoA1.valido_ate >= agora_utc,
-                CertificadoA1.valido_ate <= agora_utc + timedelta(days=30),
+                CertificadoA1.valido_ate <= agora_utc + timedelta(days=CERT_WARNING_DAYS),
             )
         )
         .order_by(CertificadoA1.valido_ate.asc())
@@ -235,10 +269,11 @@ async def get_focus_items(
     for cert, client_name in cofre_rows.all():
         fim = cert.valido_ate if cert.valido_ate.tzinfo else cert.valido_ate.replace(tzinfo=timezone.utc)
         days_left = max((fim.date() - today).days, 0)
+        group, risk = _cert_bucket(days_left)
         items.append(
             _item(
                 id=f"certificado-a1-{cert.id}",
-                group="week",
+                group=group,
                 type="certificate",
                 title=(
                     f"Certificado de emissão de NFS-e vencendo em {days_left} dia"
@@ -247,7 +282,7 @@ async def get_focus_items(
                 client=client_name or "Escritório",
                 competence=None,
                 deadline=fim.date().isoformat(),
-                risk="medium" if days_left > 7 else "high",
+                risk=risk,
                 status="expiring",
                 primary_label="Renovar certificado",
                 primary_href="/certificados",
@@ -287,4 +322,91 @@ async def get_focus_items(
             )
         )
 
-    return {"items": items}
+    return {"items": sort_focus_items(items)}
+
+
+@router.get("/first-steps")
+async def get_first_steps(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Primeiros passos da conta nova (PAI-01), marcados pelos dados reais.
+
+    Cada passo fica feito sozinho quando o dado existe: clientes ativos,
+    um A1 no cofre, cadastro fiscal completo (regime, CNAE e município) e
+    ao menos um convite ou acesso ao portal do cliente.
+    """
+    from app.domain.certificados.models import CertificadoA1
+
+    tenant_id: uuid.UUID = current_user.tenant_id
+    active = and_(
+        AccountingClient.tenant_id == tenant_id,
+        AccountingClient.status == "active",
+    )
+
+    active_clients = await db.scalar(select(func.count()).select_from(AccountingClient).where(active)) or 0
+
+    certificates = await db.scalar(
+        select(func.count()).select_from(CertificadoA1).where(CertificadoA1.tenant_id == tenant_id)
+    ) or 0
+
+    incomplete_registry = await db.scalar(
+        select(func.count())
+        .select_from(AccountingClient)
+        .where(
+            and_(
+                active,
+                or_(
+                    and_(AccountingClient.tax_regime.is_(None), AccountingClient.regime_tributario.is_(None)),
+                    and_(AccountingClient.cnae.is_(None), AccountingClient.cnae_code.is_(None)),
+                    AccountingClient.municipio_ibge.is_(None),
+                ),
+            )
+        )
+    ) or 0
+
+    invites = await db.scalar(
+        select(func.count()).select_from(ClientPortalInvite).where(ClientPortalInvite.tenant_id == tenant_id)
+    ) or 0
+    portal_users = await db.scalar(
+        select(func.count())
+        .select_from(AccountingClient)
+        .where(and_(active, AccountingClient.portal_user_id.is_not(None)))
+    ) or 0
+
+    steps = [
+        {
+            "id": "clients",
+            "label": "Cadastrar ou importar seus clientes",
+            "description": "Pelo CNPJ, um a um, ou por planilha.",
+            "href": "/clientes",
+            "done": active_clients > 0,
+        },
+        {
+            "id": "certificate",
+            "label": "Enviar um certificado A1 para o cofre",
+            "description": "O A1 fica cifrado e o painel avisa quando estiver perto de vencer.",
+            "href": "/certificados",
+            "done": certificates > 0,
+        },
+        {
+            "id": "registry",
+            "label": "Conferir regime, CNAE e município dos clientes",
+            "description": "Com esses dados o calendário de obrigações sai certo.",
+            "href": "/clientes",
+            "done": active_clients > 0 and incomplete_registry == 0,
+        },
+        {
+            "id": "portal",
+            "label": "Convidar um cliente para o portal",
+            "description": "O cliente vê guias, documentos pedidos e o andamento do mês.",
+            "href": "/clientes",
+            "done": invites > 0 or portal_users > 0,
+        },
+    ]
+    return {
+        "steps": steps,
+        "completed": sum(1 for step in steps if step["done"]),
+        "total": len(steps),
+        "active_clients": active_clients,
+    }

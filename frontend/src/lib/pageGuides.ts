@@ -86,9 +86,9 @@ export const PAGE_GUIDES: PageGuide[] = [
       {
         title: 'Importar vários clientes de uma vez',
         steps: [
-          'Use o modelo (botão "Modelo XLSX") ou um arquivo CSV exportado do seu sistema antigo, uma linha por cliente.',
+          'Use o modelo (menu "Importar" › "Baixar modelo") ou um arquivo CSV exportado do seu sistema antigo, uma linha por cliente.',
           'O FiscWise reconhece colunas como "Razão Social", "CNPJ", "Regime", "E-mail" e "Telefone", com ou sem acento. CSV pode ser separado por ponto e vírgula ou vírgula.',
-          'Clique em "Importar planilha" e escolha o arquivo.',
+          'Clique em "Importar" › "Importar planilha" e escolha o arquivo.',
           'Confira o relatório: cada linha aparece como cadastrada ou com o motivo do erro, e as linhas boas entram mesmo que outras falhem.',
         ],
       },

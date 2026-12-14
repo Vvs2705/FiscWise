@@ -4,10 +4,8 @@ import { FileDown, ChevronDown, ChevronUp, AlertCircle, History } from 'lucide-r
 import { toast } from 'sonner';
 import { CalculatorPlan, Simulation } from '../lib/types/calculator';
 import { calculatorAPI, canExportPdf } from '../lib/fiscwise-calculator-api';
+import { formatBRL } from '@/lib/format';
 
-function moneyBRL(value: number) {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
 
 interface Props {
   userPlan?: CalculatorPlan;
@@ -151,7 +149,7 @@ export function SimulationHistory({ userPlan = 'FREE' }: Props = {}) {
                   })}
                 </p>
                 <p className="mt-0.5 font-semibold text-foreground truncate">
-                  Receita: {moneyBRL(sim.revenue)}/ano
+                  Receita: {formatBRL(sim.revenue)}/ano
                 </p>
               </div>
               <div className="shrink-0 text-right">
@@ -161,7 +159,7 @@ export function SimulationHistory({ userPlan = 'FREE' }: Props = {}) {
               {sim.annual_savings > 0 && (
                 <div className="shrink-0 hidden sm:block text-right">
                   <p className="text-xs text-muted-foreground">Economia</p>
-                  <p className="font-semibold text-success text-sm">{moneyBRL(sim.annual_savings)}/ano</p>
+                  <p className="font-semibold text-success text-sm">{formatBRL(sim.annual_savings)}/ano</p>
                 </div>
               )}
               <div className="flex items-center gap-1 shrink-0">
@@ -229,7 +227,7 @@ export function SimulationHistory({ userPlan = 'FREE' }: Props = {}) {
                               {scenario.regime} {isRec && '✓'}
                             </p>
                             <p className="mt-1 text-sm font-bold text-foreground">
-                              {moneyBRL(scenario.annual_tax)}/ano
+                              {formatBRL(scenario.annual_tax)}/ano
                             </p>
                             <p className="text-xs text-muted-foreground">
                               Alíquota: {(scenario.effective_rate * 100).toFixed(2)}%

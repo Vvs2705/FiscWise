@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -20,7 +20,6 @@ import {
   BarChart3,
   Calendar,
   User,
-  BookOpen,
   RefreshCw,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, MetricCard } from '@/components/ui/Card';
@@ -30,7 +29,12 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Dialog } from '@/components/ui/Dialog';
 import { FormField } from '@/components/ui/FormField';
-import { EmptyState, ErrorState, PageSpinner } from '@/components/ui/StateViews';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { SkeletonTable } from '@/components/ui/LoadingSkeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Money } from '@/components/ui/Money';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import {
   Table,
   TableHeader,
@@ -41,7 +45,6 @@ import {
 } from '@/components/ui/Table';
 import {
   dateBR,
-  moneyBRL,
   useClients,
   useReceivables,
   useCreateReceivable,
@@ -54,18 +57,18 @@ import {
 } from '@/lib/hooks/useOperations';
 import { SyncRowMarker } from '@/components/SyncRowMarker';
 import { usePermission } from '@/lib/hooks/usePermission';
-import { formatCurrencyBRL, parseCurrencyBRL } from '@/lib/utils';
+import { formatBRL, maskBRLInput, parseBRL } from '@/lib/format';
 import { getApiErrorMessage } from '@/lib/api';
 import { competenceLabel, toCompetence } from '@/lib/dates';
 
 const schema = z.object({
   client_id: z.string().min(1, 'Selecione um cliente'),
-  description: z.string().min(2, 'Descricao deve ter ao menos 2 caracteres'),
+  description: z.string().min(2, 'Descrição deve ter ao menos 2 caracteres'),
   amount: z.preprocess(
-    (val) => (typeof val === 'string' ? parseCurrencyBRL(val) : val),
+    (val) => (typeof val === 'string' ? parseBRL(val) : val),
     z.number().positive('Valor deve ser maior que zero')
   ),
-  due_date: z.string().min(1, 'Data e obrigatoria'),
+  due_date: z.string().min(1, 'Data é obrigatória'),
   status: z.enum(['pending', 'paid', 'overdue', 'cancelled']),
   paid_at: z.string().optional(),
   notes: z.string().optional(),
@@ -88,7 +91,7 @@ const statusVariant: Record<ReceivableStatus, 'warning' | 'success' | 'error' | 
 };
 
 export function FinancePage() {
-  const navigate = useNavigate();
+  const { confirm, confirmDialog } = useConfirm();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedClient, setSelectedClient] = useState('');
@@ -156,11 +159,11 @@ export function FinancePage() {
     };
     try {
       await createMutation.mutateAsync(payload);
-      toast.success('Cobranca registrada');
+      toast.success('Cobrança registrada');
       reset();
       setOpen(false);
     } catch {
-      toast.error('Erro ao registrar cobranca. Tente novamente.');
+      toast.error('Erro ao registrar cobrança. Tente novamente.');
     }
   }
 
@@ -172,12 +175,18 @@ export function FinancePage() {
       });
       toast.success('Marcado como pago');
     } catch {
-      toast.error('Erro ao atualizar cobranca');
+      toast.error('Erro ao atualizar cobrança');
     }
   }
 
   async function handleDelete(id: string, description: string) {
-    if (!confirm(`Excluir a cobrança "${description}"? Ela fica no histórico como Cancelada.`)) return;
+    const ok = await confirm({
+      title: `Excluir a cobrança "${description}"?`,
+      description: 'Ela fica no histórico como Cancelada.',
+      confirmLabel: 'Excluir',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteMutation.mutateAsync(id);
       toast.success('Cobrança cancelada');
@@ -222,38 +231,24 @@ export function FinancePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-            Financeiro
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Acompanhe honorários recorrentes, vencimentos e controle cobranças em atraso.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/minicurso')}
-            className="h-9 border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 gap-1.5"
-            title="Guia desta tela"
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>Guia</span>
-          </Button>
-          {isAdminOrOwner && (
-            <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={() => setGenerateOpen(true)}>
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Gerar mensalidades do mês
+      <PageHeader
+        title="Financeiro"
+        subtitle="Acompanhe honorários recorrentes, vencimentos e cobranças em atraso."
+        actions={
+          <>
+            {isAdminOrOwner && (
+              <Button variant="outline" size="sm" onClick={() => setGenerateOpen(true)}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Gerar mensalidades do mês
+              </Button>
+            )}
+            <Button onClick={() => setOpen(true)} size="sm">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Nova cobrança
             </Button>
-          )}
-          <Button onClick={() => setOpen(true)} size="sm" className="shadow-token-sm">
-            <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Nova cobranca
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <Dialog
         open={generateOpen}
@@ -288,30 +283,30 @@ export function FinancePage() {
         </div>
       </Dialog>
 
-      {isError && <ErrorState message="Nao foi possivel carregar as cobranças." onRetry={() => refetch()} />}
+      {isError && <ErrorState message="Não foi possível carregar as cobranças." onRetry={() => refetch()} />}
 
       {/* KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           title="A receber"
-          value={isLoading ? '...' : moneyBRL(openTotal)}
+          value={isLoading ? '...' : formatBRL(openTotal)}
           icon={CreditCard}
         />
         <MetricCard
           title="Recebido"
-          value={isLoading ? '...' : moneyBRL(paidTotal)}
+          value={isLoading ? '...' : formatBRL(paidTotal)}
           icon={DollarSign}
           className="text-success"
         />
         <MetricCard
           title="Em atraso"
-          value={isLoading ? '...' : moneyBRL(overdueTotal)}
+          value={isLoading ? '...' : formatBRL(overdueTotal)}
           icon={AlertTriangle}
           className="text-destructive"
         />
         <MetricCard
-          title="Ticket Médio"
-          value={isLoading ? '...' : moneyBRL(ticketMedio)}
+          title="Ticket médio"
+          value={isLoading ? '...' : formatBRL(ticketMedio)}
           icon={BarChart3}
         />
       </div>
@@ -326,16 +321,18 @@ export function FinancePage() {
                 placeholder="Buscar por descrição ou cliente..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                aria-label="Buscar cobranças"
                 className="pl-9 bg-muted/20 border-border/50 focus:border-primary/50"
               />
             </div>
 
             <Select
               value={selectedClient}
+              aria-label="Filtrar por cliente"
               onChange={(e) => setSelectedClient(e.target.value)}
               className="sm:w-[220px] bg-muted/20 border-border/50"
             >
-              <option value="">Todos os Clientes</option>
+              <option value="">Todos os clientes</option>
               {(clients ?? []).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -345,10 +342,11 @@ export function FinancePage() {
 
             <Select
               value={selectedStatus}
+              aria-label="Filtrar por status"
               onChange={(e) => setSelectedStatus(e.target.value)}
               className="sm:w-[180px] bg-muted/20 border-border/50"
             >
-              <option value="">Todos Status</option>
+              <option value="">Todos os status</option>
               <option value="pending">Em aberto</option>
               <option value="paid">Pago</option>
               <option value="overdue">Atrasado</option>
@@ -358,26 +356,32 @@ export function FinancePage() {
 
           <div className="flex items-center gap-2 self-end lg:self-auto border-t lg:border-t-0 pt-3 lg:pt-0 border-border/30">
             <button
+              type="button"
               onClick={() => setViewMode('grid')}
               className={`p-2 rounded-lg transition-all ${
                 viewMode === 'grid'
                   ? 'bg-primary/10 text-primary border border-primary/20'
                   : 'text-muted-foreground hover:bg-muted/30 border border-transparent'
               }`}
-              title="Exibição em Grid"
+              title="Exibição em cards"
+              aria-label="Exibição em cards"
+              aria-pressed={viewMode === 'grid'}
             >
-              <LayoutGrid className="h-4 w-4" />
+              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('list')}
               className={`p-2 rounded-lg transition-all ${
                 viewMode === 'list'
                   ? 'bg-primary/10 text-primary border border-primary/20'
                   : 'text-muted-foreground hover:bg-muted/30 border border-transparent'
               }`}
-              title="Exibição em Lista"
+              title="Exibição em lista"
+              aria-label="Exibição em lista"
+              aria-pressed={viewMode === 'list'}
             >
-              <List className="h-4 w-4" />
+              <List className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -385,26 +389,41 @@ export function FinancePage() {
 
       {/* Main List/Grid View */}
       {isLoading ? (
-        <PageSpinner />
-      ) : filteredReceivables.length === 0 ? (
+        <SkeletonTable rows={5} />
+      ) : isError ? null : filteredReceivables.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
-            <EmptyState
-              title="Nenhuma cobrança encontrada"
-              description="Nenhum registro atende aos filtros de busca aplicados."
-              action={
-                <Button size="sm" onClick={() => setOpen(true)} className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15">
-                  Nova cobranca
-                </Button>
-              }
-            />
+            {(receivables ?? []).length > 0 ? (
+              <EmptyState
+                title="Nenhuma cobrança com esses filtros"
+                description="Ajuste a busca, o cliente ou o status."
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSearch('');
+                      setSelectedClient('');
+                      setSelectedStatus('');
+                    }}
+                  >
+                    Limpar filtros
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                title="Nenhuma cobrança registrada"
+                description="Registre a primeira cobrança ou gere as mensalidades do mês."
+                action={{ label: 'Nova cobrança', onClick: () => setOpen(true) }}
+              />
+            )}
           </CardContent>
         </Card>
       ) : viewMode === 'grid' ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredReceivables.map((r) => {
             const client = clients?.find((c) => c.id === r.client_id);
-            const clientName = client?.name || 'Cliente Desconhecido';
+            const clientName = client?.name || 'Cliente desconhecido';
 
             return (
               <Card key={r.id} className="relative group hover:border-primary/30 p-5 flex flex-col justify-between">
@@ -426,7 +445,7 @@ export function FinancePage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <DollarSign className="h-4 w-4 text-primary/70 shrink-0" />
-                      <span className="font-bold text-foreground">{moneyBRL(r.amount)}</span>
+                      <Money value={r.amount} className="font-semibold text-foreground" />
                     </div>
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-primary/70 shrink-0" />
@@ -463,8 +482,9 @@ export function FinancePage() {
                       variant="ghost"
                       onClick={() => handleDelete(r.id, r.description)}
                       className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      aria-label={`Excluir cobrança ${r.description}`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
                   )}
                 </div>
@@ -488,7 +508,7 @@ export function FinancePage() {
           <TableBody>
             {filteredReceivables.map((r) => {
               const client = clients?.find((c) => c.id === r.client_id);
-              const clientName = client?.name || 'Cliente Desconhecido';
+              const clientName = client?.name || 'Cliente desconhecido';
 
               return (
                 <TableRow key={r.id}>
@@ -504,7 +524,9 @@ export function FinancePage() {
                     )}
                   </TableCell>
                   <TableCell className="font-medium text-foreground">{clientName}</TableCell>
-                  <TableCell className="font-bold text-foreground">{moneyBRL(r.amount)}</TableCell>
+                  <TableCell className="font-semibold text-foreground">
+                    <Money value={r.amount} />
+                  </TableCell>
                   <TableCell>
                     <span className={r.status === 'overdue' ? 'text-destructive font-semibold' : 'text-muted-foreground'}>
                       {dateBR(r.due_date)}
@@ -524,7 +546,7 @@ export function FinancePage() {
                           variant="ghost"
                           onClick={() => handleMarkPaid(r.id)}
                           className="h-8 text-xs text-success hover:text-success hover:bg-success/10 gap-1"
-                          title="Marcar como Pago"
+                          title="Marcar como pago"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>Pago</span>
@@ -537,8 +559,9 @@ export function FinancePage() {
                           onClick={() => handleDelete(r.id, r.description)}
                           className="h-8 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                           title="Excluir cobrança"
+                          aria-label={`Excluir cobrança ${r.description}`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       )}
                     </div>
@@ -551,7 +574,7 @@ export function FinancePage() {
       )}
 
       {/* Dialog Form for New Receivable */}
-      <Dialog open={open} onClose={() => setOpen(false)} title="Nova cobranca">
+      <Dialog open={open} onClose={() => setOpen(false)} title="Nova cobrança">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <FormField label="Cliente" htmlFor="client_id" error={errors.client_id?.message} required>
             <Select id="client_id" {...register('client_id')}>
@@ -564,8 +587,8 @@ export function FinancePage() {
             </Select>
           </FormField>
 
-          <FormField label="Descricao" htmlFor="description" error={errors.description?.message} required>
-            <Input id="description" placeholder="Ex: Honorarios Contabeis - Maio/2026" {...register('description')} />
+          <FormField label="Descrição" htmlFor="description" error={errors.description?.message} required>
+            <Input id="description" placeholder="Ex.: Honorários contábeis - maio/2026" {...register('description')} />
           </FormField>
 
           <div className="grid grid-cols-2 gap-4">
@@ -576,7 +599,7 @@ export function FinancePage() {
                 placeholder="0,00"
                 {...register('amount', {
                   onChange: (e) => {
-                    e.target.value = formatCurrencyBRL(e.target.value);
+                    e.target.value = maskBRLInput(e.target.value);
                   },
                 })}
               />
@@ -600,8 +623,8 @@ export function FinancePage() {
             <Input id="paid_at" type="date" {...register('paid_at')} />
           </FormField>
 
-          <FormField label="Observacoes" htmlFor="notes" error={errors.notes?.message}>
-            <Input id="notes" placeholder="Referencia, competencia... (opcional)" {...register('notes')} />
+          <FormField label="Observações" htmlFor="notes" error={errors.notes?.message}>
+            <Input id="notes" placeholder="Referência, competência... (opcional)" {...register('notes')} />
           </FormField>
 
           <div className="flex justify-end gap-3 pt-2">
@@ -609,7 +632,7 @@ export function FinancePage() {
               Cancelar
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Salvando...' : 'Salvar cobranca'}
+              {isSubmitting ? 'Salvando...' : 'Salvar cobrança'}
             </Button>
           </div>
         </form>
@@ -624,10 +647,10 @@ export function FinancePage() {
                 <TrendingDown className="h-4 w-4 text-destructive" />
               </div>
               <div>
-                <CardTitle className="text-base font-bold text-foreground">Relatório de Inadimplência</CardTitle>
+                <CardTitle className="text-base font-bold text-foreground">Relatório de inadimplência</CardTitle>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {inadimplencia.total_clients} cliente{inadimplencia.total_clients !== 1 ? 's' : ''} com recebíveis vencidos
-                  &nbsp;·&nbsp;Total: <strong className="text-destructive font-bold">{moneyBRL(inadimplencia.total_overdue_amount)}</strong>
+                  &nbsp;·&nbsp;Total: <Money value={inadimplencia.total_overdue_amount} className="font-semibold text-destructive" />
                 </p>
               </div>
             </div>
@@ -638,9 +661,9 @@ export function FinancePage() {
                 <TableRow>
                   <TableHead>Cliente</TableHead>
                   <TableHead>E-mail</TableHead>
-                  <TableHead className="text-right">Qtd. Cobranças</TableHead>
-                  <TableHead className="text-right">Total Vencido</TableHead>
-                  <TableHead className="text-right">Dias em Atraso</TableHead>
+                  <TableHead className="text-right">Qtd. de cobranças</TableHead>
+                  <TableHead className="text-right">Total vencido</TableHead>
+                  <TableHead className="text-right">Dias em atraso</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -649,8 +672,8 @@ export function FinancePage() {
                     <TableCell className="font-semibold text-foreground">{c.client_name}</TableCell>
                     <TableCell className="text-muted-foreground">{c.email ?? '—'}</TableCell>
                     <TableCell className="text-right font-medium text-foreground">{c.overdue_count}</TableCell>
-                    <TableCell className="text-right font-bold text-destructive">
-                      {moneyBRL(c.overdue_total)}
+                    <TableCell className="text-right font-semibold text-destructive">
+                      <Money value={c.overdue_total} />
                     </TableCell>
                     <TableCell className="text-right">
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${
@@ -670,6 +693,7 @@ export function FinancePage() {
           </CardContent>
         </Card>
       )}
+      {confirmDialog}
     </div>
   );
 }

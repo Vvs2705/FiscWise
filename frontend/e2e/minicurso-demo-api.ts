@@ -312,7 +312,7 @@ export async function installDemoApi(context: BrowserContext): Promise<DemoApi> 
     // ── Sessão / escritório ──
     if (path === '/api/v1/auth/me') return json(route, { ...DEMO_USER, phone: '(11) 98888-0000' })
     if (path === '/api/v1/auth/tenant') {
-      return json(route, { id: TENANT, name: 'Ribeiro Contabilidade', document: '40.204.602/0001-85', email: DEMO_USER.email, phone: '(11) 3333-0000', address: 'Av. Paulista, 1000 - São Paulo/SP', crc: 'SP-123456/O-7', plan: 'pro' })
+      return json(route, { id: TENANT, name: 'Ribeiro Contabilidade', document: '11.222.333/0001-81', email: DEMO_USER.email, phone: '(11) 3333-0000', address: 'Av. Paulista, 1000 - São Paulo/SP', crc: 'SP-123456/O-7', plan: 'pro' })
     }
 
     // ── Painel e foco ──

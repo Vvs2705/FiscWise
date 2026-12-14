@@ -65,7 +65,7 @@ async def test_current_user_rejects_tenant_header_mismatch():
         await get_current_user(request=request, token=token, db=FakeUserSession(user))
 
     assert exc_info.value.status_code == 403
-    assert exc_info.value.detail == "Tenant header does not match authenticated user"
+    assert exc_info.value.detail == "O escritório informado não corresponde ao usuário conectado."
 
 
 @pytest.mark.asyncio

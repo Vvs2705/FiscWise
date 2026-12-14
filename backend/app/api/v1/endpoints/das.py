@@ -34,7 +34,7 @@ async def create_or_update_das_payment(
     if not client:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Client not found or does not belong to your tenant",
+            detail="Cliente não encontrado neste escritório.",
         )
 
     # Check if a DAS payment record already exists for this client and period
@@ -145,7 +145,7 @@ async def update_das_payment(
     if not das:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="DAS payment record not found",
+            detail="Pagamento do DAS não encontrado.",
         )
 
     # Get client to fetch client name
@@ -198,7 +198,7 @@ async def mark_das_as_paid(
     if not das:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="DAS payment record not found",
+            detail="Pagamento do DAS não encontrado.",
         )
 
     client = await db.scalar(
@@ -250,7 +250,7 @@ async def delete_das_payment(
     if not das:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="DAS payment record not found",
+            detail="Pagamento do DAS não encontrado.",
         )
 
     await db.delete(das)

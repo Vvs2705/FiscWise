@@ -77,11 +77,11 @@ class EcacService:
         )
         client = result.scalar_one_or_none()
         if not client:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado neste escritório.")
 
         cpf_cnpj = client.document
         if not cpf_cnpj:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Client has no CPF/CNPJ document registered")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Este cliente não tem CPF ou CNPJ cadastrado.")
 
         data = await provider.fetch_fiscal_situation(cpf_cnpj)
         

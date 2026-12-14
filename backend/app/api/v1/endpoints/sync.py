@@ -199,19 +199,12 @@ def _validation_message(exc: ValidationError) -> str:
     return "Dados inválidos: " + "; ".join(parts)
 
 
-_HTTP_DETAIL_PT = {
-    "Client not found": "Cliente não encontrado neste escritório.",
-    "Invalid CPF or CNPJ for tomador.": "CPF/CNPJ do tomador inválido.",
-    "Valor do serviço must be greater than zero.": "O valor do serviço deve ser maior que zero.",
-    "Competência cannot be a future month.": "A competência não pode ser um mês futuro.",
-    "Invoice issuer not found.": "Emissor da nota não encontrado neste escritório.",
-    "Invoice not found.": "Nota fiscal não encontrada.",
-}
 
 
 def _http_message(exc: HTTPException) -> str:
     detail = exc.detail if isinstance(exc.detail, str) else ""
-    return _HTTP_DETAIL_PT.get(detail, detail or "Operação recusada pelo servidor.")
+    # As mensagens da API já saem em português (Lote K, SEG-02).
+    return detail or "Operação recusada pelo servidor."
 
 
 def _validate(schema: type[BaseModel], payload: dict) -> BaseModel:

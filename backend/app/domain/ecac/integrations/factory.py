@@ -11,6 +11,11 @@ from app.domain.ecac.integrations.integra_contador import IntegraContadorProvide
 from app.domain.ecac.integrations.mock import MockEcacIntegrationProvider
 
 
+ECAC_NAO_CONFIGURADO = (
+    "Consulta ao e-CAC exige integração SERPRO Integra Contador (não configurada)."
+)
+
+
 class EcacProviderNotConfiguredError(RuntimeError):
     """Provider do e-CAC indisponível neste ambiente."""
 
@@ -19,9 +24,7 @@ def build_ecac_provider() -> EcacIntegrationProvider:
     name = normalize_provider(settings.ECAC_PROVIDER)
     if name == "mock":
         if is_production_like():
-            raise EcacProviderNotConfiguredError(
-                "Consulta ao e-CAC exige integração SERPRO Integra Contador (não configurada)."
-            )
+            raise EcacProviderNotConfiguredError(ECAC_NAO_CONFIGURADO)
         return MockEcacIntegrationProvider()
     if name == "integra_contador":
         return IntegraContadorProvider()

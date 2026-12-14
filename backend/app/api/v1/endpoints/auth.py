@@ -58,6 +58,7 @@ from app.core.auth_rate_limiter import (
     login_email_key,
 )
 from app.core.validators import somente_digitos, validate_cpf_or_cnpj
+from app.core.log_seguro import mask_email
 from app.models.tenant import Tenant
 from app.models.user import User, UserRole
 from app.schemas.token import AuthResponse, UserInfo
@@ -137,7 +138,7 @@ async def _send_login_otp_or_503(user: User) -> None:
         subject="Seu código de acesso FiscWise",
         html=render_otp_email(otp_code),
     )
-    logger.info("EMAIL OTP for %s [code redacted] sent=%s", user.email, sent)
+    logger.info("EMAIL OTP for user=%s [code redacted] sent=%s", user.id, sent)
     if not sent:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -534,7 +535,7 @@ async def resend_2fa_code(
         subject="Seu código de acesso FiscWise",
         html=render_otp_email(otp_code),
     )
-    logger.info("RESEND EMAIL OTP for %s [code redacted] sent=%s", user.email, sent)
+    logger.info("RESEND EMAIL OTP for user=%s [code redacted] sent=%s", user.id, sent)
 
     return Resend2FAResponse(
         sent=sent,
@@ -845,7 +846,7 @@ async def enable_2fa(
             subject="Ative a verificação em duas etapas — FiscWise",
             html=render_otp_email(code),
         )
-        logger.info("2FA EMAIL SETUP OTP for %s [code redacted] sent=%s", current_user.email, sent)
+        logger.info("2FA EMAIL SETUP OTP for user=%s [code redacted] sent=%s", current_user.id, sent)
         if not sent:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -1030,7 +1031,7 @@ async def get_2fa_status(current_user: User = Depends(get_current_user)):
 @router.post("/logout", summary="User Logout")
 async def logout():
     """Logout endpoint (stateless JWT — client removes token)."""
-    return {"message": "Successfully logged out", "detail": "Remove the access token from client storage"}
+    return {"message": "Você saiu da conta.", "detail": "Apague o token de acesso guardado no navegador."}
 
 
 @router.get("/me", summary="Get Current User Info")
@@ -1266,7 +1267,7 @@ async def _send_password_reset_email(to: str, reset_link: str) -> None:
         html=render_password_reset_email(reset_link),
     )
     if not sent:
-        logger.warning("Password reset e-mail NOT sent to=%s (envio indisponível ou falhou)", to)
+        logger.warning("Password reset e-mail NOT sent to=%s (envio indisponível ou falhou)", mask_email(to))
 
 
 @router.get("/password-reset/available", summary="Password reset by e-mail available?")

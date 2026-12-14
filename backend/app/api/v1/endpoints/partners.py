@@ -30,7 +30,7 @@ async def create_partner(
         )
     )
     if not client.scalar_one_or_none():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado neste escritório.")
 
     partner = CompanyPartner(
         tenant_id=current_user.tenant_id,
@@ -59,7 +59,7 @@ async def list_partners(
         )
     )
     if not client.scalar_one_or_none():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado neste escritório.")
 
     partners = await paginate(
         db,
@@ -90,7 +90,7 @@ async def get_partner(
         )
     )
     if not (partner_obj := partner.scalar_one_or_none()):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Partner not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sócio não encontrado.")
 
     return PartnerResponse.model_validate(partner_obj)
 
@@ -112,7 +112,7 @@ async def update_partner(
         )
     )
     if not (partner_obj := partner.scalar_one_or_none()):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Partner not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sócio não encontrado.")
 
     update_data = partner_data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
@@ -139,7 +139,7 @@ async def delete_partner(
         )
     )
     if not (partner_obj := partner.scalar_one_or_none()):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Partner not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sócio não encontrado.")
 
     await db.delete(partner_obj)
     await db.commit()

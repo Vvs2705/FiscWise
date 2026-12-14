@@ -238,7 +238,7 @@ def _require_owner_or_admin(user: User) -> None:
     if user.role.value not in ("owner", "admin"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only owners and admins can perform this action",
+            detail="Só o responsável ou um administrador do escritório pode fazer isso.",
         )
 
 
@@ -347,7 +347,7 @@ async def update_obligation_instance(
     )
     instance = result.scalar_one_or_none()
     if not instance:
-        raise HTTPException(status_code=404, detail="Obligation instance not found")
+        raise HTTPException(status_code=404, detail="Obrigação não encontrada.")
 
     became_delivered = False
     if body.status is not None:
@@ -415,7 +415,7 @@ async def cancel_obligation_instance(
     )
     instance = result.scalar_one_or_none()
     if not instance:
-        raise HTTPException(status_code=404, detail="Obligation instance not found")
+        raise HTTPException(status_code=404, detail="Obrigação não encontrada.")
     if instance.status == "cancelled":
         return instance
     if instance.status == "delivered":
@@ -464,7 +464,7 @@ async def get_client_profile(
     )
     profile = result.scalar_one_or_none()
     if not profile:
-        raise HTTPException(status_code=404, detail="Fiscal profile not found for this client")
+        raise HTTPException(status_code=404, detail="Este cliente ainda não tem perfil fiscal cadastrado.")
     return profile
 
 
@@ -591,7 +591,7 @@ async def update_checklist_item(
     )
     item = result.scalar_one_or_none()
     if not item:
-        raise HTTPException(status_code=404, detail="Checklist item not found")
+        raise HTTPException(status_code=404, detail="Item do checklist não encontrado.")
 
     if body.status is not None:
         if body.status not in VALID_CHECKLIST_STATUSES:
@@ -627,7 +627,7 @@ async def trigger_obligation_generation(
     if current_user.role.value != "owner":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only owners can trigger manual obligation generation",
+            detail="Só o responsável pelo escritório pode gerar as obrigações manualmente.",
         )
 
     from app.services.obligation_engine import generate_obligations_for_month

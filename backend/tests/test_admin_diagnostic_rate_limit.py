@@ -25,7 +25,7 @@ def test_diagnostics_return_not_found_when_feature_flag_is_disabled(monkeypatch)
     response = TestClient(app).get("/diagnostic/health-detailed")
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Diagnostic endpoints are disabled"
+    assert response.json()["detail"] == "O diagnóstico está desligado neste ambiente."
 
 
 def test_diagnostics_still_require_authentication_when_feature_flag_is_enabled(monkeypatch):

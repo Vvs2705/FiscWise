@@ -17,7 +17,7 @@ def ensure_diagnostics_enabled() -> None:
     if not settings.DIAGNOSTICS_ENABLED:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Diagnostic endpoints are disabled",
+            detail="O diagnóstico está desligado neste ambiente.",
         )
 
 
@@ -38,7 +38,7 @@ async def check_enums(
     if current_user.role.value != "owner":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only owners can access diagnostic endpoints"
+            detail="Só o responsável pelo escritório pode ver o diagnóstico."
         )
 
     try:
@@ -104,7 +104,7 @@ async def health_detailed(
     if current_user.role.value != "owner":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only owners can access detailed health information"
+            detail="Só o responsável pelo escritório pode ver o estado detalhado do sistema."
         )
 
     try:

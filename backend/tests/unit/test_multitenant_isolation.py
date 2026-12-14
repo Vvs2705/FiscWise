@@ -139,7 +139,7 @@ class TestXTenantIDHeader:
         response = client.get("/api/v1/auth/me", headers=headers)
 
         assert response.status_code == 403
-        assert "Tenant header does not match" in response.json()["detail"]
+        assert "O escritório informado não corresponde" in response.json()["detail"]
 
     @pytest.mark.asyncio
     async def test_correct_tenant_header_allowed(
@@ -226,7 +226,7 @@ class TestTenantIsolationOnProtectedEndpoints:
             headers={"X-Tenant-ID": str(user_b.tenant_id)}
         )
         assert response_cross.status_code == 403
-        assert "Tenant header does not match" in response_cross.json()["detail"]
+        assert "O escritório informado não corresponde" in response_cross.json()["detail"]
 
     @pytest.mark.asyncio
     async def test_token_contains_tenant_id_claim(
@@ -419,7 +419,7 @@ class TestRBACTenantIsolation:
         )
 
         assert response.status_code == 403
-        assert "Tenant header does not match" in response.json()["detail"]
+        assert "O escritório informado não corresponde" in response.json()["detail"]
 
     @pytest.mark.asyncio
     async def test_member_role_respects_tenant_isolation(
@@ -438,4 +438,4 @@ class TestRBACTenantIsolation:
         )
 
         assert response.status_code == 403
-        assert "Tenant header does not match" in response.json()["detail"]
+        assert "O escritório informado não corresponde" in response.json()["detail"]

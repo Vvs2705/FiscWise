@@ -59,7 +59,7 @@ class AccountingClientCreate(BaseModel):
         if not v:
             return v
         if not validate_cpf(v):
-            raise ValueError("Invalid CPF for responsible person")
+            raise ValueError("CPF do responsável inválido")
         return v
 
 
@@ -105,7 +105,7 @@ class AccountingClientUpdate(BaseModel):
         if not v:
             return v
         if not validate_cpf(v):
-            raise ValueError("Invalid CPF for responsible person")
+            raise ValueError("CPF do responsável inválido")
         return v
 
 

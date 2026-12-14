@@ -88,5 +88,5 @@ def validate_optional_cpf_or_cnpj(value: Optional[str]) -> Optional[str]:
     if not value:
         return value
     if not validate_cpf_or_cnpj(value):
-        raise ValueError("Invalid CPF or CNPJ document")
+        raise ValueError("CPF ou CNPJ inválido")
     return value

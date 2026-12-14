@@ -489,12 +489,15 @@ async def _portal_payload(db: AsyncSession, tenant_id: uuid.UUID, client: Accoun
 
     doc_urls, guide_urls = await _sign_portal_files(tenant_id, documents, guides)
 
+    office_name = await _office_name(db, tenant_id)
     return {
         "client": {
             "id": str(client.id),
             "name": client.name,
             "document": client.document,
         },
+        # PRT-01: o cliente vê de qual escritório é o portal (logo ainda não existe no cadastro).
+        "office": {"name": office_name} if office_name else None,
         "closing": (
             {
                 "id": str(closing.id),
@@ -821,12 +824,20 @@ class MagicLinkVerifySchema(BaseModel):
     token: str
 
 
-_MAGIC_LINK_SUBJECT = "Seu link de acesso ao portal do cliente"
 _SELF_REQUEST_MESSAGE = "Se o e-mail estiver cadastrado, você receberá o link de acesso em instantes."
 _EMAIL_NOT_CONFIGURED = (
     "Envio de e-mail não configurado neste ambiente. "
     "Peça o link de acesso diretamente ao seu escritório contábil."
 )
+
+
+async def _office_name(db: AsyncSession, tenant_id: uuid.UUID) -> Optional[str]:
+    """Nome do escritório dono do portal (PRT-01, EML-02)."""
+    from app.models.tenant import Tenant
+
+    return (
+        await db.execute(select(Tenant.name).where(Tenant.id == tenant_id))
+    ).scalar_one_or_none()
 
 
 def _hash_token(raw_token: str) -> str:
@@ -1067,10 +1078,11 @@ async def request_magic_link(
             "portal_link": portal_link,
         }
 
+    office_name = await _office_name(db, current_user.tenant_id)
     sent = await email_service.send_email(
         to=client_user.email,
-        subject=_MAGIC_LINK_SUBJECT,
-        html=email_service.render_portal_magic_link_email(portal_link),
+        subject=email_service.portal_magic_link_subject(office_name),
+        html=email_service.render_portal_magic_link_email(portal_link, office_name),
     )
     if not sent:
         # Ninguém recebeu o link: inutiliza o token em vez de deixá-lo válido.
@@ -1143,15 +1155,15 @@ async def self_request_magic_link(
         if not await portal_liberado(db, user.tenant_id):
             continue
         link, _ = await _issue_magic_token(db, user, ip)
-        links.append((user.email, link))
+        links.append((user.email, link, await _office_name(db, user.tenant_id)))
     if links:
         await db.commit()
-    for to, link in links:
+    for to, link, office_name in links:
         background_tasks.add_task(
             email_service.send_email,
             to=to,
-            subject=_MAGIC_LINK_SUBJECT,
-            html=email_service.render_portal_magic_link_email(link),
+            subject=email_service.portal_magic_link_subject(office_name, convite=False),
+            html=email_service.render_portal_magic_link_email(link, office_name, convite=False),
         )
     return generic
 

@@ -19,6 +19,7 @@ import { MailboxMessage } from '@/features/fiscal-mailbox/types';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { formatLocalDate } from '@/lib/dates';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table';
 
 const RISK_OPTIONS: { value: string; label: string }[] = [
   { value: 'all', label: 'Todos os riscos' },
@@ -199,81 +200,79 @@ export function FiscalMailboxPage() {
             description="Nenhum cliente conectado à Caixa Postal Fiscal. Cadastre certificado e procuração para iniciar consultas oficiais."
           />
         ) : (
-          <div className="overflow-hidden rounded-lg border border-border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted/30">
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">Assunto</th>
-                  <th className="hidden px-4 py-3 text-left text-xs font-semibold text-muted-foreground sm:table-cell">Cliente</th>
-                  <th className="hidden px-4 py-3 text-left text-xs font-semibold text-muted-foreground md:table-cell">Órgão</th>
-                  <th className="hidden px-4 py-3 text-left text-xs font-semibold text-muted-foreground lg:table-cell">Prazo</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">Risco</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(msg => (
-                  <tr
-                    key={msg.id}
-                    className={cn(
-                      'border-b border-border/50 last:border-0 transition-colors hover:bg-muted/20 cursor-pointer',
-                      msg.status === 'unread' && 'bg-primary/5',
-                    )}
-                    onClick={() => openMessage(msg)}
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        {msg.status === 'unread' && (
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Assunto</TableHead>
+                <TableHead className="hidden sm:table-cell">Cliente</TableHead>
+                <TableHead className="hidden md:table-cell">Órgão</TableHead>
+                <TableHead className="hidden lg:table-cell">Prazo</TableHead>
+                <TableHead>Risco</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map(msg => (
+                <TableRow
+                  key={msg.id}
+                  className={cn(
+                    'cursor-pointer',
+                    msg.status === 'unread' && 'bg-primary/5',
+                  )}
+                  onClick={() => openMessage(msg)}
+                >
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      {msg.status === 'unread' && (
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+                      )}
+                      {/* A11Y-03: o assunto é o botão; o clique na linha é só atalho do mouse. */}
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); openMessage(msg); }}
+                        className={cn(
+                          'rounded-sm text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          msg.status === 'unread' ? 'text-foreground' : 'text-muted-foreground',
                         )}
-                        {/* A11Y-03: o assunto é o botão; o clique na linha é só atalho do mouse. */}
+                      >
+                        {msg.subject}
+                      </button>
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden text-muted-foreground sm:table-cell">{msg.clientName}</TableCell>
+                  <TableCell className="hidden text-muted-foreground md:table-cell">{msg.organ}</TableCell>
+                  <TableCell className="hidden text-muted-foreground lg:table-cell">
+                    {formatLocalDate(msg.deadline)}
+                  </TableCell>
+                  <TableCell><RiskBadge risk={msg.risk} /></TableCell>
+                  <TableCell><StatusBadge status={msg.status} /></TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        onClick={e => { e.stopPropagation(); openMessage(msg); }}
+                        className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                        title="Ver detalhes"
+                        aria-label="Ver detalhes"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      {msg.status !== 'resolved' && (
                         <button
-                          type="button"
-                          onClick={e => { e.stopPropagation(); openMessage(msg); }}
-                          className={cn(
-                            'rounded-sm text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                            msg.status === 'unread' ? 'text-foreground' : 'text-muted-foreground',
-                          )}
+                          onClick={e => { e.stopPropagation(); resolveMutation.mutate(msg.id); }}
+                          className="rounded p-1.5 text-muted-foreground hover:bg-success/10 hover:text-success transition-colors"
+                          title="Marcar como resolvida"
+                          aria-label="Marcar como resolvida"
                         >
-                          {msg.subject}
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
-                      </div>
-                    </td>
-                    <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{msg.clientName}</td>
-                    <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">{msg.organ}</td>
-                    <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">
-                      {formatLocalDate(msg.deadline)}
-                    </td>
-                    <td className="px-4 py-3"><RiskBadge risk={msg.risk} /></td>
-                    <td className="px-4 py-3"><StatusBadge status={msg.status} /></td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={e => { e.stopPropagation(); openMessage(msg); }}
-                          className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                          title="Ver detalhes"
-                          aria-label="Ver detalhes"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                        {msg.status !== 'resolved' && (
-                          <button
-                            onClick={e => { e.stopPropagation(); resolveMutation.mutate(msg.id); }}
-                            className="rounded p-1.5 text-muted-foreground hover:bg-success/10 hover:text-success transition-colors"
-                            title="Marcar como resolvida"
-                            aria-label="Marcar como resolvida"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
 
         {/* Detalhe da mensagem */}

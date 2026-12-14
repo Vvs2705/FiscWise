@@ -37,6 +37,7 @@ import {
   seloCertificado,
   validarEnvioCertificado,
 } from '@/lib/certificados';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 
 interface EnviarCertificadoDialogProps {
   open: boolean;
@@ -188,6 +189,7 @@ function LinhaCertificado({
   podeGerenciar: boolean;
 }) {
   const bloquear = useBloquearCertificado();
+  const { confirm, confirmDialog } = useConfirm();
   const desbloquear = useDesbloquearCertificado();
   const remover = useRemoverCertificado();
   const bloqueado = cert.status === 'bloqueado';
@@ -201,13 +203,14 @@ function LinhaCertificado({
     }
   }
 
-  function onRemover() {
-    if (
-      !confirm(
-        'Remover este certificado do cofre? A emissão dos clientes que usam ele fica bloqueada até enviar outro.',
-      )
-    )
-      return;
+  async function onRemover() {
+    const ok = await confirm({
+      title: 'Remover este certificado do cofre?',
+      description: 'A emissão dos clientes que usam ele fica bloqueada até enviar outro.',
+      confirmLabel: 'Remover',
+      destructive: true,
+    });
+    if (!ok) return;
     void acao(() => remover.mutateAsync(cert.id), 'Certificado removido.', 'Não foi possível remover.');
   }
 
@@ -268,6 +271,7 @@ function LinhaCertificado({
           </Button>
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

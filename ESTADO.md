@@ -35,6 +35,7 @@ conferido_em: 2026-11-22
 
 ## Em andamento
 - Documento único de correções (14/12/2026): leva 0 (Lote F, PR #138) e leva 1 (lotes A a D, PR #139) na `main`. Deploy do backend agora só roda depois do CI verde (`workflow_run`). As levas 2 em diante rodam em threads separadas. PR #142 (rascunho) guarda as migrações SEC-B14, índice único de e-mail (SEC-A3) e textos dos planos (PLA-02): só mesclar com o sim do dono. Ao mesclar o #142, re-apontar o `down_revision` dele para o head atual (`n5eqp1`, do módulo Equipe), senão a cadeia fica com duas heads.
+- Lote J (telas de clientes, obrigações, guias, financeiro e calculadora) na `main` (PRs #144 e do lote). Ficou para outras threads: Header h2 só abaixo de md (G), confirm() e tabelas cruas de procurações e Caixa Postal (G), `moneyBRL` no painel e no Modo Foco (I). Moeda nova: `formatBRL`/`<Money>` de `lib/format.ts`; confirmação: `useConfirm()` de `ui/ConfirmDialog`.
 - PRs #117, #118, #119: atualização de GitHub Actions (checkout/upload-artifact, auth e setup-gcloud do Google). Abertos pelo Dependabot.
 - PRs #120, #124: backend, `pydantic >= 2.14.3` e `google-auth 2.62.2`. Dependabot.
 - PRs #121, #122, #123: frontend, `framer-motion` 12 para 14 (salto de versão maior), `postcss` e `react-hook-form`. Dependabot.

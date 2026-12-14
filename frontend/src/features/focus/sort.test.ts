@@ -2,24 +2,24 @@ import { describe, expect, it } from 'vitest';
 import type { FocusItem } from './api';
 import { sortFocusItems } from './sort';
 
-function item(id: string, risk: FocusItem['risk'], deadlineISO: string | null, client: string): FocusItem {
+function item(id: string, score: number, deadlineISO: string | null, client: string): FocusItem {
   return {
-    id, risk, deadlineISO, client,
+    id, score, deadlineISO, client, risk: 'medium', scoreReasons: [],
     group: 'week', type: 'obligation', title: id, competence: '—', deadline: deadlineISO ?? '—',
     status: 'pending', responsible: 'Você', primaryAction: { label: 'Ver', href: '/obrigacoes' },
   };
 }
 
 const items = [
-  item('a', 'medium', '2026-12-20', 'Beta'),
-  item('b', 'critical', '2026-12-30', 'Zeta'),
-  item('c', 'medium', '2026-12-16', 'Alfa'),
-  item('d', 'medium', '2026-12-16', 'alfa B'),
-  item('e', 'high', null, 'Gama'),
+  item('a', 30, '2026-12-20', 'Beta'),
+  item('b', 90, '2026-12-30', 'Zeta'),
+  item('c', 30, '2026-12-16', 'Alfa'),
+  item('d', 30, '2026-12-16', 'alfa B'),
+  item('e', 60, null, 'Gama'),
 ];
 
-describe('sortFocusItems (FOC-01)', () => {
-  it('prioridade: risco, depois prazo, depois cliente', () => {
+describe('sortFocusItems (FOC-01, PRI-01)', () => {
+  it('prioridade: pontuação, depois prazo, depois cliente', () => {
     expect(sortFocusItems(items, 'priority').map((i) => i.id)).toEqual(['b', 'e', 'c', 'd', 'a']);
   });
 

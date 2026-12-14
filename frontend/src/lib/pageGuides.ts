@@ -55,7 +55,7 @@ export const PAGE_GUIDES: PageGuide[] = [
     path: '/foco',
     title: 'Foco de hoje',
     summary:
-      'Lista única com tudo que pede ação, separada em crítico, hoje, esta semana, aguardando cliente e aguardando órgão. Dentro de cada grupo, a ordem é por risco, depois prazo, depois cliente; mude em "Ordenar por".',
+      'Lista única com tudo que pede ação, separada em crítico, hoje, esta semana, aguardando cliente e aguardando órgão. Dentro de cada grupo, a ordem é por pontuação (prazo, multa estimada pela lei e atrasos do cliente), depois prazo, depois cliente; cada item mostra por que está ali. Mude em "Ordenar por".',
     tasks: [
       {
         title: 'Resolver as pendências do dia',

@@ -6,6 +6,15 @@ export type FocusItemType =
   | 'obligation' | 'invoice' | 'guide' | 'ecac'
   | 'document' | 'closing' | 'certificate' | 'power';
 
+/** Um fator da pontuação por regras (PRI-01): prazo, multa estimada ou cliente. */
+export interface ScoreReason {
+  factor: 'deadline' | 'fine' | 'client';
+  points: number;
+  max: number;
+  label: string;
+  legal_basis?: string;
+}
+
 export interface FocusItem {
   id: string;
   group: FocusGroup;
@@ -19,6 +28,9 @@ export interface FocusItem {
   risk: 'critical' | 'high' | 'medium' | 'low';
   status: string;
   responsible: string;
+  /** Pontuação de 0 a 100 pela regra fixa (prazo + multa + atrasos do cliente). */
+  score: number;
+  scoreReasons: ScoreReason[];
   primaryAction: { label: string; href?: string };
   secondaryAction?: { label: string; href?: string };
 }
@@ -34,6 +46,8 @@ interface ApiFocusItem {
   risk: FocusItem['risk'];
   status: string;
   responsible: string;
+  score?: number;
+  score_reasons?: ScoreReason[];
   primary_action: { label: string; href: string };
   secondary_action?: { label: string; href: string };
 }
@@ -67,6 +81,8 @@ function mapItem(item: ApiFocusItem): FocusItem {
     risk: item.risk,
     status: item.status,
     responsible: item.responsible,
+    score: item.score ?? 0,
+    scoreReasons: item.score_reasons ?? [],
     primaryAction: { label: item.primary_action.label, href: item.primary_action.href },
     secondaryAction: item.secondary_action
       ? { label: item.secondary_action.label, href: item.secondary_action.href }
@@ -108,5 +124,26 @@ export interface FirstStepsResponse {
 
 export async function fetchFirstSteps(): Promise<FirstStepsResponse> {
   const { data } = await api.get<FirstStepsResponse>('/api/v1/focus/first-steps');
+  return data;
+}
+
+/** Regras da pontuação do Foco (PRI-01), para "Como a prioridade é calculada". */
+export interface ScoreRules {
+  max_score: number;
+  deadline: { max: number; overdue: number; bands: { up_to_days: number; points: number }[] };
+  fine: {
+    max: number;
+    bands: { from_brl: string; points: number }[];
+    without_amount: number;
+    late_payment: { rule: string; legal_basis: string };
+    mailbox_severity: Record<string, number>;
+    table: { code: string; name: string; minimum_brl: string | null; rule: string; legal_basis: string }[];
+  };
+  client: { max: number; per_overdue_item: number };
+  note: string;
+}
+
+export async function fetchScoreRules(): Promise<ScoreRules> {
+  const { data } = await api.get<ScoreRules>('/api/v1/focus/score-rules');
   return data;
 }

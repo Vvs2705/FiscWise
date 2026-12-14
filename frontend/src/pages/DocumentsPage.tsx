@@ -244,7 +244,7 @@ function FileDropZone({ file, onChange, uploading }: FileDropZoneProps) {
 
   if (file) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3">
+      <div className="flex items-center gap-3 rounded-lg border border-dashed border-primary/40 bg-primary/5 px-4 py-3">
         <FileText className="h-5 w-5 shrink-0 text-primary animate-pulse" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
@@ -274,7 +274,7 @@ function FileDropZone({ file, onChange, uploading }: FileDropZoneProps) {
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
       onClick={() => inputRef.current?.click()}
-      className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-all duration-200
+      className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-all duration-200
         ${dragging ? 'border-primary bg-primary/5 shadow-glow-sm scale-[0.99]' : 'border-border hover:border-primary/50 hover:bg-muted/40'}`}
     >
       <Upload className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />

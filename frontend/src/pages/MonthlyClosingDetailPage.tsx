@@ -170,7 +170,7 @@ export function MonthlyClosingDetailPage() {
         )}
 
         {/* Summary row */}
-        <div className="flex flex-wrap items-center gap-6 rounded-xl border border-border bg-card p-6">
+        <div className="flex flex-wrap items-center gap-6 rounded-lg border border-border bg-card p-6">
           <ScoreRing score={closing.score} />
           <div className="grid flex-1 grid-cols-2 gap-4 sm:grid-cols-4">
             <Stat label="Notas" value={`${closing.invoicesCount - closing.invoicesPending}/${closing.invoicesCount}`} pending={closing.invoicesPending > 0} />
@@ -295,7 +295,7 @@ function TabLinkCard({
   allDone: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-6">
+    <div className="rounded-lg border border-border bg-card p-6">
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="flex items-center gap-3">
           <div className={cn(
@@ -424,7 +424,7 @@ function TabDossie({
 }) {
   const onlineOnly = useOnlineOnly();
   return (
-    <div className="rounded-xl border border-border bg-card p-6 space-y-4">
+    <div className="rounded-lg border border-border bg-card p-6 space-y-4">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
           <Download className="h-5 w-5 text-primary" />

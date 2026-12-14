@@ -160,7 +160,7 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
               <div key={msg.id} className={`group flex ${isOutbound ? 'justify-end' : 'justify-start'}`}>
                 <div className="flex max-w-[80%] flex-col gap-0.5 relative">
                   <div
-                    className={`rounded-xl px-3 py-1.5 text-xs border ${
+                    className={`rounded-lg px-3 py-1.5 text-xs border ${
                       isOutbound
                         ? 'bg-primary/10 border-primary/20 text-foreground'
                         : 'bg-card border-border text-foreground'
@@ -249,7 +249,7 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
         }
       >
         <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground font-mono italic">
+          <div className="rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground font-mono italic">
             "{selectedMessage?.body}"
           </div>
           <FormField label="Título da Tarefa" htmlFor="widget_task_title">

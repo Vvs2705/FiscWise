@@ -199,7 +199,7 @@ export function FiscalMailboxPage() {
             description="Nenhum cliente conectado à Caixa Postal Fiscal. Cadastre certificado e procuração para iniciar consultas oficiais."
           />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-hidden rounded-lg border border-border">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/30">

@@ -124,7 +124,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
   // — Plan gate —
   if (!canUseChat) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-warning/20 bg-warning/5 p-10 text-center">
+      <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-warning/20 bg-warning/5 p-10 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-full border border-warning/20 bg-warning/10">
           <Lock className="h-7 w-7 text-warning" />
         </div>
@@ -149,7 +149,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
   // — Saldo de IA do mês esgotado —
   if (typeof remaining === 'number' && remaining === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-destructive/20 bg-destructive/5 p-10 text-center">
+      <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-destructive/20 bg-destructive/5 p-10 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-full border border-destructive/20 bg-destructive/10">
           <AlertCircle className="h-7 w-7 text-destructive" />
         </div>
@@ -172,7 +172,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
   }
 
   return (
-    <div className="flex flex-col h-[500px] rounded-xl border border-border bg-card overflow-hidden">
+    <div className="flex flex-col h-[500px] rounded-lg border border-border bg-card overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border bg-muted/30 px-4 py-3">
         <div className="flex items-center gap-2">
@@ -236,7 +236,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
                 {msg.role === 'user' ? <User className="h-3.5 w-3.5" /> : <Bot className="h-3.5 w-3.5" />}
               </div>
               <div
-                className={`max-w-[75%] rounded-xl px-4 py-2.5 text-sm leading-relaxed ${
+                className={`max-w-[75%] rounded-lg px-4 py-2.5 text-sm leading-relaxed ${
                   msg.role === 'user'
                     ? 'bg-primary text-primary-foreground rounded-tr-none'
                     : 'bg-muted text-foreground border border-border rounded-tl-none'
@@ -253,7 +253,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted border border-border">
               <Bot className="h-3.5 w-3.5 text-muted-foreground" />
             </div>
-            <div className="rounded-xl rounded-tl-none bg-muted border border-border px-4 py-2.5">
+            <div className="rounded-lg rounded-tl-none bg-muted border border-border px-4 py-2.5">
               <div className="flex gap-1">
                 {[0, 1, 2].map((i) => (
                   <span

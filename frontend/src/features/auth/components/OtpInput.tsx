@@ -59,7 +59,7 @@ export function OtpInput({ value, onChange, disabled }: OtpInputProps) {
           onKeyDown={(e) => handleKey(idx, e)}
           disabled={disabled}
           className={cn(
-            'h-14 w-12 rounded-xl border-2 bg-background text-center text-xl font-semibold',
+            'h-14 w-12 rounded-lg border-2 bg-background text-center text-xl font-semibold',
             'text-foreground transition-all duration-150 outline-none',
             'border-border focus:border-primary focus:ring-2 focus:ring-primary/20',
             disabled && 'cursor-not-allowed opacity-50'

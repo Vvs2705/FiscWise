@@ -216,7 +216,7 @@ export function SettingsPage() {
       <PageHeader title="Configurações" subtitle="Gerencie perfil, escritório, plano, equipe e preferências." />
 
       {/* Tab bar */}
-      <div className="flex gap-1 overflow-x-auto rounded-xl border bg-muted/40 p-1">
+      <div className="flex gap-1 overflow-x-auto rounded-lg border bg-muted/40 p-1">
         {VISIBLE_TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -892,7 +892,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
             )}
           </div>
           {!contratoAtivo && (
-            <div className="rounded-xl border bg-muted/30 p-4">
+            <div className="rounded-lg border bg-muted/30 p-4">
               <p className="text-xs font-medium text-muted-foreground">Como contratar</p>
               <div className="mt-3 space-y-3 text-sm text-muted-foreground">
                 <p>1. Clique em "Assinar" no plano que você quer.</p>
@@ -1227,7 +1227,7 @@ function TwoFactorCard() {
                 type="button"
                 onClick={startSetupTotp}
                 disabled={busy}
-                className="group flex flex-col gap-2 rounded-xl border-2 border-border p-4 text-left transition-all hover:border-primary hover:bg-primary/5 disabled:opacity-60"
+                className="group flex flex-col gap-2 rounded-lg border-2 border-border p-4 text-left transition-all hover:border-primary hover:bg-primary/5 disabled:opacity-60"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20">
                   <Smartphone className="h-5 w-5 text-primary" />
@@ -1243,7 +1243,7 @@ function TwoFactorCard() {
                 type="button"
                 onClick={startSetupEmail}
                 disabled={busy}
-                className="group flex flex-col gap-2 rounded-xl border-2 border-border p-4 text-left transition-all hover:border-primary hover:bg-primary/5 disabled:opacity-60"
+                className="group flex flex-col gap-2 rounded-lg border-2 border-border p-4 text-left transition-all hover:border-primary hover:bg-primary/5 disabled:opacity-60"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-info/10 group-hover:bg-info/20">
                   <MailCheck className="h-5 w-5 text-info" />
@@ -1263,7 +1263,7 @@ function TwoFactorCard() {
         {/* TOTP setup */}
         {mode === 'setup-totp' && setupData && (
           <div className="space-y-4">
-            <div className="rounded-xl bg-muted/40 p-4 space-y-3">
+            <div className="rounded-lg bg-muted/40 p-4 space-y-3">
               <p className="text-sm font-medium flex items-center gap-2"><QrCode className="h-4 w-4" /> Escaneie o QR Code</p>
               <div className="flex justify-center">
                 <img
@@ -1301,7 +1301,7 @@ function TwoFactorCard() {
         {/* Email confirm */}
         {mode === 'confirm-email' && (
           <div className="space-y-4">
-            <div className="rounded-xl bg-info/10 border border-info/20 p-4">
+            <div className="rounded-lg bg-info/10 border border-info/20 p-4">
               <p className="text-sm text-info">
                 📧 Código enviado para seu e-mail. Verifique a caixa de entrada e insira o código abaixo.
               </p>
@@ -1322,7 +1322,7 @@ function TwoFactorCard() {
         {/* Disable 2FA */}
         {mode === 'disable' && (
           <div className="space-y-4">
-            <div className="rounded-xl bg-destructive/10 border border-destructive/20 p-4">
+            <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-4">
               <p className="text-sm text-destructive">
                 ⚠️ Ao desativar o 2FA, sua conta ficará protegida apenas pela senha.
               </p>
@@ -2075,7 +2075,7 @@ function BaseConhecimentoTab({
       <Card>
         <CardContent className="pt-6">
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <BookOpen className="h-6 w-6" />
             </div>
             <div>
@@ -2274,7 +2274,7 @@ function BaseConhecimentoTab({
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             </div>
           ) : filteredDocs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-8 text-center">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center">
               <HelpCircle className="mb-2 h-10 w-10 text-muted-foreground/30" />
               <p className="text-sm font-medium text-muted-foreground">Nenhuma regra fiscal encontrada</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -2500,7 +2500,7 @@ function DesenvolvedorTab() {
       {/* Header Banner */}
       <Card className="border-primary/20 bg-accent">
         <CardContent className="flex items-center gap-4 pt-6">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10">
             <Code2 className="h-6 w-6 text-primary" />
           </div>
           <div>
@@ -2521,7 +2521,7 @@ function DesenvolvedorTab() {
 
         {/* New Key Revealed Banner */}
         {createdKey && (
-          <div className="rounded-xl border border-success/30 bg-success/5 p-4 space-y-2">
+          <div className="rounded-lg border border-success/30 bg-success/5 p-4 space-y-2">
             <div className="flex items-center gap-2 text-success">
               <CheckCircle2 className="h-4 w-4" />
               <p className="text-sm font-semibold">Chave criada! Copie agora — não será exibida novamente.</p>
@@ -2649,7 +2649,7 @@ function DesenvolvedorTab() {
 
         {/* Signing secret revealed banner */}
         {createdWebhook && (
-          <div className="rounded-xl border border-warning/30 bg-warning/5 p-4 space-y-2">
+          <div className="rounded-lg border border-warning/30 bg-warning/5 p-4 space-y-2">
             <div className="flex items-center gap-2 text-warning">
               <AlertCircle className="h-4 w-4" />
               <p className="text-sm font-semibold">Segredo de assinatura gerado! Copie agora — não será exibido novamente.</p>

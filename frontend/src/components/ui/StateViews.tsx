@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from './LoadingSkeleton';
 
@@ -36,14 +35,5 @@ export function LoadingCards({ count = 3 }: { count?: number }) {
         </div>
       ))}
     </>
-  );
-}
-
-export function PageSpinner() {
-  return (
-    <div className="flex items-center justify-center py-12" role="status">
-      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
-      <span className="sr-only">Carregando</span>
-    </div>
   );
 }

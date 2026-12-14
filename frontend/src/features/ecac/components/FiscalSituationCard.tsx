@@ -6,6 +6,7 @@ import { RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api';
 import { SimulationNotice } from '@/components/ui/OperationalStates';
+import { LoadingState } from '@/components/ui/OperationalStates';
 
 interface FiscalSituationCardProps {
   clientId: string;
@@ -28,8 +29,8 @@ export function FiscalSituationCard({ clientId }: FiscalSituationCardProps) {
   if (isLoading) {
     return (
       <Card className="border-border/60 bg-card">
-        <CardContent className="flex items-center justify-center p-8">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <CardContent className="p-0">
+          <LoadingState className="py-8" />
         </CardContent>
       </Card>
     );

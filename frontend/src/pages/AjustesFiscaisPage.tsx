@@ -36,6 +36,7 @@ import {
   useObrigacoesAjustaveis,
 } from '@/lib/hooks/useAjustesFiscais';
 import { useRagDocuments, useUploadRagDocument } from '@/lib/hooks/useRagFiscal';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 const textareaClasses =
   'flex min-h-[96px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
@@ -347,7 +348,7 @@ export function AjustesFiscaisPage() {
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Suas solicitações</h2>
         {isLoading ? (
-          <div className="h-20 animate-pulse rounded-lg bg-muted" />
+          <Skeleton className="h-20 rounded-lg" />
         ) : ordenados.length === 0 ? (
           <EmptyState
             title="Nenhuma solicitação ainda"

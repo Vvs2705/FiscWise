@@ -4,7 +4,8 @@ import { GuiaStatusBadge } from '../components/GuiaStatusBadge';
 import { GuiaUploadComprovante } from '../components/GuiaUploadComprovante';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { PageSpinner, EmptyState } from '@/components/ui/StateViews';
+import { EmptyState } from '@/components/ui/StateViews';
+import { LoadingState } from '@/components/ui/OperationalStates';
 import { ArrowLeft, FileText, Download, CheckCircle, Upload } from 'lucide-react';
 import { useClients } from '@/lib/hooks/useOperations';
 import { guiasService } from '../services/guias.service';
@@ -62,7 +63,7 @@ export function GuiaDetailPage() {
   };
 
   if (isLoading) {
-    return <PageSpinner />;
+    return <LoadingState />;
   }
 
   if (!guide) {

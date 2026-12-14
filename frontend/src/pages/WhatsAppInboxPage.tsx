@@ -35,6 +35,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { getApiErrorMessage } from '@/lib/api';
 import { addLocalDays, toLocalISODate } from '@/lib/dates';
+import { LoadingState } from '@/components/ui/OperationalStates';
 
 export function WhatsAppInboxPage() {
   const [selectedInboxId, setSelectedInboxId] = useState<string | null>(null);
@@ -194,9 +195,7 @@ export function WhatsAppInboxPage() {
         {/* THREADS LIST */}
         <div className="flex-1 overflow-y-auto divide-y divide-border scrollbar">
           {loadingInboxes ? (
-            <div className="flex h-32 items-center justify-center">
-              <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            </div>
+            <LoadingState />
           ) : filteredInboxes.length === 0 ? (
             <div className="flex h-32 flex-col items-center justify-center text-muted-foreground p-4 text-center">
               <p className="text-xs">Nenhuma conversa encontrada.</p>
@@ -327,9 +326,7 @@ export function WhatsAppInboxPage() {
             {/* MESSAGES THREAD SCROLLABLE BODY */}
             <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-background scrollbar">
               {loadingMessages ? (
-                <div className="flex h-full items-center justify-center">
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                </div>
+                <LoadingState />
               ) : messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-muted-foreground">
                   <Bot className="h-8 w-8 text-muted-foreground mb-2" />

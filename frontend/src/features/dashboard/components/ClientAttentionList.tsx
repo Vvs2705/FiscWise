@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Clock, FileWarning, Shield } from 'lucide-react';
 import { staggerContainer, fadeIn } from '../../../lib/motion';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 interface ClientAttentionItem {
   id: string;
@@ -39,10 +40,10 @@ export function ClientAttentionList({ clients, isLoading }: ClientAttentionListP
   if (isLoading) {
     return (
       <div className="bg-card border border-border rounded-lg shadow-sm p-6">
-        <div className="h-6 w-48 bg-muted animate-pulse rounded mb-4" />
+        <Skeleton className="h-6 w-48 mb-4" />
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 bg-muted animate-pulse rounded-lg" />
+            <Skeleton key={i} className="h-16 rounded-lg" />
           ))}
         </div>
       </div>

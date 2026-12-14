@@ -5,7 +5,8 @@ import { useInvoice } from '../hooks/useInvoices';
 import { useInvoiceEmission } from '../hooks/useInvoiceEmission';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { PageSpinner, EmptyState } from '@/components/ui/StateViews';
+import { EmptyState } from '@/components/ui/StateViews';
+import { LoadingState } from '@/components/ui/OperationalStates';
 import { ArrowLeft, Send, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { SimulationNotice, WarningPanel } from '@/components/ui/OperationalStates';
@@ -63,7 +64,7 @@ export function InvoiceEmitPage() {
   };
 
   if (isLoading) {
-    return <PageSpinner />;
+    return <LoadingState />;
   }
 
   if (!invoice) {

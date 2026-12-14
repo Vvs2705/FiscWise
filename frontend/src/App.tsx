@@ -13,6 +13,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Logo } from '@/components/Logo';
 import { isFeatureEnabled } from '@/lib/featureFlags';
 import { installPreloadRecovery } from '@/lib/preloadRecovery';
+import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 // Deploy novo com a aba aberta: chunk antigo some; recarrega uma única vez.
 installPreloadRecovery();
@@ -73,9 +74,9 @@ const EcacCentralPage   = lazy(() => import('@/features/ecac/pages/EcacCentralPa
 const GuiasListPage     = lazy(() => import('@/features/guias/pages/GuiasListPage').then(m => ({ default: m.GuiasListPage })));
 const GuiaDetailPage    = lazy(() => import('@/features/guias/pages/GuiaDetailPage').then(m => ({ default: m.GuiaDetailPage })));
 
-// Skeleton do painel exibido enquanto uma tela do app carrega. Só classes
-// Tailwind, sem componentes de ui/, para não puxar dependências para o chunk index.
-function PageLoader() {
+// Skeleton do painel exibido enquanto uma tela do app carrega (ui/Skeleton,
+// que só depende de cn: não pesa no chunk index).
+function AppRouteSkeleton() {
   return (
     <div
       className="min-h-screen bg-background p-5 md:p-6"
@@ -83,15 +84,15 @@ function PageLoader() {
       aria-busy="true"
       aria-label="Carregando"
     >
-      <div className="mx-auto max-w-5xl animate-pulse space-y-4">
-        <div className="h-7 w-48 rounded-md bg-muted" />
-        <div className="h-4 w-72 max-w-full rounded-md bg-muted" />
+      <div className="mx-auto max-w-5xl space-y-4">
+        <Skeleton className="h-7 w-48 rounded-md" />
+        <Skeleton className="h-4 w-72 max-w-full rounded-md" />
         <div className="grid gap-4 pt-2 sm:grid-cols-3">
-          <div className="h-24 rounded-lg bg-muted" />
-          <div className="h-24 rounded-lg bg-muted" />
-          <div className="h-24 rounded-lg bg-muted" />
+          <Skeleton className="h-24 rounded-lg" />
+          <Skeleton className="h-24 rounded-lg" />
+          <Skeleton className="h-24 rounded-lg" />
         </div>
-        <div className="h-64 rounded-lg bg-muted" />
+        <Skeleton className="h-64 rounded-lg" />
       </div>
     </div>
   );
@@ -107,7 +108,7 @@ function PublicLoader() {
       aria-busy="true"
       aria-label="Carregando"
     >
-      <div className="animate-pulse text-foreground motion-reduce:animate-none">
+      <div className="animate-fade-in text-foreground">
         <Logo variant="full" theme="auto" size={36} />
       </div>
     </div>
@@ -174,7 +175,7 @@ function App() {
         <OfflineProvider>
         <BrowserRouter>
           <RouteTitle />
-          <Suspense fallback={<PageLoader />}>
+          <Suspense fallback={<AppRouteSkeleton />}>
             <Routes>
               {/* Public routes */}
               <Route path="/"            element={<Public><LandingPage /></Public>} />

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { CalculatorPlan, Simulation } from '../lib/types/calculator';
 import { calculatorAPI, canExportPdf } from '../lib/fiscwise-calculator-api';
 import { formatBRL } from '@/lib/format';
+import { LoadingState } from '@/components/ui/OperationalStates';
 
 
 interface Props {
@@ -71,10 +72,7 @@ export function SimulationHistory({ userPlan = 'FREE' }: Props = {}) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        <p className="text-sm">Carregando histórico...</p>
-      </div>
+<LoadingState message="Carregando histórico..." />
     );
   }
 

@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { getApiErrorMessage } from '@/lib/api';
 import { addLocalDays, toLocalISODate } from '@/lib/dates';
+import { LoadingState } from '@/components/ui/OperationalStates';
 
 interface ClientWhatsAppWidgetProps {
   clientId: string;
@@ -68,9 +69,7 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
 
   if (loadingInboxes) {
     return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-      </div>
+      <LoadingState />
     );
   }
 
@@ -144,9 +143,7 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
       {/* MESSAGES BODY */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-background scrollbar">
         {loadingMessages ? (
-          <div className="flex h-full items-center justify-center">
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          </div>
+          <LoadingState />
         ) : messages.length === 0 ? (
           <EmptyState
             icon={Bot}

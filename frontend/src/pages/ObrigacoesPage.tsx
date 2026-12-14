@@ -358,7 +358,7 @@ function CreateObligationDrawer({ isOpen, onClose, clients, rules, defaultCompet
 
   return (
     <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()} direction="right">
-      <DrawerContent className="fixed inset-y-0 right-0 bottom-0 top-0 mt-0 h-full w-full max-w-lg rounded-t-none border-l border-border bg-card shadow-token flex flex-col p-6 overflow-y-auto scrollbar">
+      <DrawerContent className="fixed inset-y-0 right-0 bottom-0 top-0 mt-0 h-full w-full max-w-lg rounded-t-none border-l border-border bg-card shadow-md flex flex-col p-6 overflow-y-auto scrollbar">
         <DrawerHeader className="px-0 pb-4 border-b">
           <DrawerTitle className="text-lg font-semibold">Nova Obrigação</DrawerTitle>
         </DrawerHeader>
@@ -780,7 +780,7 @@ export function ObrigacoesPage() {
                 onClick={() => setViewMode('list')}
                 className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'list'
-                    ? 'bg-primary text-primary-foreground shadow-glow-sm'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Visualização em Lista"
@@ -792,7 +792,7 @@ export function ObrigacoesPage() {
                 onClick={() => setViewMode('card')}
                 className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'card'
-                    ? 'bg-primary text-primary-foreground shadow-glow-sm'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Visualização em Cards"

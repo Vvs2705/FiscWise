@@ -26,7 +26,7 @@ export function MonthlyClosingCard({
 }: MonthlyClosingCardProps) {
   if (isLoading) {
     return (
-      <div className="bg-card border border-border rounded-card shadow-token-sm p-6">
+      <div className="bg-card border border-border rounded-lg shadow-sm p-6">
         <div className="h-6 w-40 bg-muted animate-pulse rounded mb-4" />
         <div className="h-32 bg-muted animate-pulse rounded-lg" />
       </div>
@@ -76,7 +76,7 @@ export function MonthlyClosingCard({
   return (
     <motion.div
       variants={fadeIn}
-      className="bg-card border border-border rounded-card shadow-token-sm p-6"
+      className="bg-card border border-border rounded-lg shadow-sm p-6"
     >
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">

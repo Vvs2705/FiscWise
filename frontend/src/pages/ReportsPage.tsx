@@ -241,7 +241,7 @@ export function ReportsPage() {
 function ReportCard({ report }: { report: ReportCardData }) {
   const isEmpty = report.total === 0;
   return (
-    <div className="rounded-lg border border-border bg-card p-5 hover:shadow-token-sm transition-shadow">
+    <div className="rounded-lg border border-border bg-card p-5 hover:shadow-sm transition-shadow">
       <div className="flex items-start justify-between mb-4">
         <div>
           <div className="flex items-center gap-2 mb-1">

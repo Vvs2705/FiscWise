@@ -34,7 +34,7 @@ export function MetricsGrid({ metrics }: MetricsGridProps) {
           <motion.div
             key={metric.id}
             variants={itemVariants}
-            className="rounded-card border border-border bg-card shadow-token-sm px-5 py-5"
+            className="rounded-lg border border-border bg-card shadow-sm px-5 py-5"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -44,7 +44,7 @@ export function MetricsGrid({ metrics }: MetricsGridProps) {
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">{metric.detail}</p>
               </div>
-              <div className="rounded-card border border-border bg-muted p-3 text-primary">
+              <div className="rounded-lg border border-border bg-muted p-3 text-primary">
                 <Icon className="h-5 w-5" />
               </div>
             </div>

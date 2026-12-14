@@ -275,7 +275,7 @@ function FileDropZone({ file, onChange, uploading }: FileDropZoneProps) {
       onDrop={handleDrop}
       onClick={() => inputRef.current?.click()}
       className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-all duration-200
-        ${dragging ? 'border-primary bg-primary/5 shadow-glow-sm scale-[0.99]' : 'border-border hover:border-primary/50 hover:bg-muted/40'}`}
+        ${dragging ? 'border-primary bg-primary/5 shadow-sm scale-[0.99]' : 'border-border hover:border-primary/50 hover:bg-muted/40'}`}
     >
       <Upload className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
       <div>
@@ -325,7 +325,7 @@ function DocTypeSelector({ value, onChange }: DocTypeSelectorProps) {
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-border/80 bg-card shadow-token max-h-72 overflow-y-auto scrollbar">
+        <div className="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-border/80 bg-card shadow-md max-h-72 overflow-y-auto scrollbar">
           <div className="py-1">
             {DOC_CATEGORIES.map((cat) => {
               const isExpanded = expandedCat === cat.label;
@@ -751,7 +751,7 @@ export function DocumentsPage() {
                 onClick={() => setViewMode('list')}
                 className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'list'
-                    ? 'bg-primary text-primary-foreground shadow-glow-sm'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Visualização em Lista"
@@ -763,7 +763,7 @@ export function DocumentsPage() {
                 onClick={() => setViewMode('card')}
                 className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'card'
-                    ? 'bg-primary text-primary-foreground shadow-glow-sm'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Visualização em Cards"

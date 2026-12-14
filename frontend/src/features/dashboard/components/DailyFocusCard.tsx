@@ -32,7 +32,7 @@ function toneClasses(tone: FocusItem['tone']) {
 
 export function DailyFocusCard({ focusItems, totalCount, isLoading, onStartFocusMode }: DailyFocusCardProps) {
   return (
-    <div className="rounded-card border border-border bg-card p-5">
+    <div className="rounded-lg border border-border bg-card p-5">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs font-medium text-muted-foreground">
@@ -42,21 +42,21 @@ export function DailyFocusCard({ focusItems, totalCount, isLoading, onStartFocus
             {isLoading ? 'Carregando...' : `${totalCount} itens pedem ação`}
           </h2>
         </div>
-        <div className="rounded-card border border-primary/20 bg-primary/10 p-3 text-primary">
+        <div className="rounded-lg border border-primary/20 bg-primary/10 p-3 text-primary">
           <Clock3 className="h-5 w-5" />
         </div>
       </div>
 
       <div className="mt-5 space-y-3">
         {focusItems.length === 0 ? (
-          <div className="rounded-card border border-success/20 bg-success/10 px-4 py-4 text-sm text-success">
+          <div className="rounded-lg border border-success/20 bg-success/10 px-4 py-4 text-sm text-success">
             Nenhuma urgência crítica agora. O painel segue limpo para acompanhar a semana.
           </div>
         ) : (
           focusItems.map((item) => (
             <div
               key={item.id}
-              className={`rounded-card border px-4 py-3 ${toneClasses(item.tone)}`}
+              className={`rounded-lg border px-4 py-3 ${toneClasses(item.tone)}`}
             >
               <div className="flex items-center justify-between gap-4">
                 <p className="text-sm font-medium text-inherit">{item.label}</p>
@@ -67,7 +67,7 @@ export function DailyFocusCard({ focusItems, totalCount, isLoading, onStartFocus
         )}
       </div>
 
-      <div className="mt-5 rounded-card border border-border bg-muted px-4 py-4">
+      <div className="mt-5 rounded-lg border border-border bg-muted px-4 py-4">
         <p className="text-xs font-medium text-muted-foreground">Próximo passo</p>
         <p className="mt-2 text-sm leading-6 text-foreground">
           Comece o Modo Foco para resolver as pendências críticas ordenadamente, ou acesse a agenda fiscal.

@@ -63,7 +63,7 @@ export function SecureNotesDrawer({ open, onClose, clientId, clientName }: Secur
         role="dialog"
         aria-modal="true"
         aria-labelledby="secure-notes-title"
-        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-sm flex-col border-l bg-background shadow-token"
+        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-sm flex-col border-l bg-background shadow-md"
       >
         <div className="flex shrink-0 items-start justify-between border-b px-5 py-4">
           <div className="flex items-center gap-2">

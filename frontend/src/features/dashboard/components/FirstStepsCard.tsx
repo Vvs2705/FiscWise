@@ -55,7 +55,7 @@ export function FirstStepsCard() {
   return (
     <section
       aria-labelledby="first-steps-title"
-      className="rounded-card border border-primary/25 bg-primary/5 p-5"
+      className="rounded-lg border border-primary/25 bg-primary/5 p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <div>

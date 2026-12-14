@@ -888,7 +888,7 @@ export function ClientsPage() {
               onClick={() => setClientView('operational')}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 clientView === 'operational'
-                  ? 'bg-primary text-primary-foreground shadow-glow-sm'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -908,7 +908,7 @@ export function ClientsPage() {
               }}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 clientView === 'inactive'
-                  ? 'bg-primary text-primary-foreground shadow-glow-sm'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
@@ -1017,7 +1017,7 @@ export function ClientsPage() {
                 onClick={() => setViewMode('list')}
                 className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'list'
-                    ? 'bg-primary text-primary-foreground shadow-glow-sm'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Visualização em lista"
@@ -1031,7 +1031,7 @@ export function ClientsPage() {
                 onClick={() => setViewMode('card')}
                 className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'card'
-                    ? 'bg-primary text-primary-foreground shadow-glow-sm'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Visualização em cards"

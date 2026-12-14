@@ -42,7 +42,7 @@ export function FiscalWeekTimeline({ timeline, isLoading }: FiscalWeekTimelinePr
 
   if (isLoading) {
     return (
-      <div className="bg-card border border-border rounded-card shadow-token-sm p-6">
+      <div className="bg-card border border-border rounded-lg shadow-sm p-6">
         <div className="h-6 w-56 bg-muted animate-pulse rounded mb-4" />
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
@@ -60,7 +60,7 @@ export function FiscalWeekTimeline({ timeline, isLoading }: FiscalWeekTimelinePr
     return (
       <motion.div
         variants={fadeIn}
-        className="bg-card border border-border rounded-card shadow-token-sm p-8 text-center"
+        className="bg-card border border-border rounded-lg shadow-sm p-8 text-center"
       >
         <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-info/10 flex items-center justify-center">
           <Calendar className="w-8 h-8 text-info" />
@@ -80,7 +80,7 @@ export function FiscalWeekTimeline({ timeline, isLoading }: FiscalWeekTimelinePr
       variants={staggerContainer}
       initial="initial"
       animate="animate"
-      className="bg-card border border-border rounded-card shadow-token-sm p-6"
+      className="bg-card border border-border rounded-lg shadow-sm p-6"
     >
       <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
         <Calendar className="w-5 h-5 text-primary" />

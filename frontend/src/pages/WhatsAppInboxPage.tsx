@@ -348,7 +348,7 @@ export function WhatsAppInboxPage() {
                     >
                       <div className="flex max-w-[70%] flex-col gap-1 relative">
                         <div
-                          className={`rounded-card px-4 py-2.5 text-xs shadow-sm border ${
+                          className={`rounded-lg px-4 py-2.5 text-xs shadow-sm border ${
                             isOutbound
                               ? 'bg-accent border-primary/20 text-foreground'
                               : 'bg-card border-border text-foreground'

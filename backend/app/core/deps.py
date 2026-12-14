@@ -280,6 +280,33 @@ async def _set_current_tenant_context(db: AsyncSession, tenant_id: uuid.UUID) ->
     )
 
 
+async def executar_sem_escritorio(db: AsyncSession, consulta):
+    """Executa uma checagem de unicidade GLOBAL (e-mail, CNPJ) sem o filtro de RLS.
+
+    Dentro de uma requisição autenticada o contexto do escritório está ligado e as
+    policies (``tenant_id = current_app_tenant_id() OR ... IS NULL``) escondem as
+    linhas dos outros escritórios: "existe em algum escritório?" nunca achava nada.
+    Aqui o contexto é apagado só para esta consulta e religado em seguida, na
+    mesma transação. Use apenas para consultas de existência (SELECT id).
+    """
+    get_bind = getattr(db, "get_bind", None)
+    dialeto = None
+    if callable(get_bind):
+        dialeto = getattr(getattr(get_bind(), "dialect", None), "name", None)
+    if dialeto != "postgresql":
+        return await db.execute(consulta)
+    await db.execute(text("SELECT set_config('app.current_tenant_id', '', true)"))
+    try:
+        return await db.execute(consulta)
+    finally:
+        tenant = db.info.get("tenant_id")
+        if tenant:
+            await db.execute(
+                text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
+                {"tenant_id": tenant},
+            )
+
+
 @event.listens_for(Session, "after_begin")
 def _reapply_tenant_context(session, transaction, connection) -> None:
     tenant_id = session.info.get("tenant_id")

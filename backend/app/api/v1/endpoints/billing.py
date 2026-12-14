@@ -838,7 +838,10 @@ async def _processar_cobranca_mensal(db: AsyncSession, recurso_id: str, event_id
                 f"valor divergente na cobrança {recurso_id}: esperado "
                 f"{valor_centavos(sub.amount)} centavos, pago {pago_cent}"
             )
-    if sub.status in ("cancelled", "suspended"):
+    if sub.status in ("cancelled", "suspended") and sub.cancelled_at is not None:
+        # Recorrência encerrada (pelo dono ou pelo gateway): cobrança atrasada dela
+        # não reativa. Assinar de novo liga uma recorrência nova, que zera
+        # cancelled_at, e aí a cobrança aprovada ativa normalmente.
         return
     if not await _aplicar_uma_vez(db, f"aplicado:authorized_payment:{recurso_id}:aprovado"):
         return

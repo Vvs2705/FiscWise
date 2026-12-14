@@ -185,6 +185,52 @@ async def test_autorizar_assinatura_sem_pagamento_nao_ativa(test_db, premium_set
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("status_anterior", ["cancelled", "suspended"])
+async def test_assinar_de_novo_depois_de_cancelar_ativa_com_o_pagamento(
+    test_db, premium_setup, register_client, gw, status_anterior,  # noqa: F811
+):
+    """Revisão da leva 1: quem cancelou (ou foi suspenso) e assina o mensal de
+    novo volta a ter acesso quando a 1ª cobrança da recorrência nova é aprovada."""
+    plan, tenant, _ = premium_setup
+    tenant.plan_slug = "free"
+    agora = datetime.now(timezone.utc)
+    sub = await _sub(
+        test_db, plan, tenant, status=status_anterior, provider_subscription_id="pre_antiga",
+        cancelled_at=agora - timedelta(days=3), current_period_end=agora - timedelta(days=1),
+    )
+    gw.preapproval = {
+        "status": "authorized",
+        "auto_recurring": {"transaction_amount": float(plan.price_monthly), "currency_id": "BRL"},
+        "external_reference": montar_referencia(sub.id, "premium", "mensal"),
+    }
+    assert _post(register_client, "subscription_preapproval", "pre_nova", "r1").status_code == 200
+    gw.autorizado = {"preapproval_id": "pre_nova", "transaction_amount": float(plan.price_monthly),
+                     "currency_id": "BRL", "payment": {"status": "approved"}}
+    assert _post(register_client, "subscription_authorized_payment", "9101", "r2").status_code == 200
+    await test_db.refresh(sub)
+    await test_db.refresh(tenant)
+    assert sub.status == "active"
+    assert tenant.plan_slug == "premium"
+
+
+@pytest.mark.asyncio
+async def test_cobranca_da_recorrencia_cancelada_pelo_dono_nao_reativa(
+    test_db, premium_setup, register_client, gw,  # noqa: F811
+):
+    plan, tenant, _ = premium_setup
+    agora = datetime.now(timezone.utc)
+    sub = await _sub(
+        test_db, plan, tenant, status="cancelled", provider_subscription_id="pre_velha",
+        cancelled_at=agora - timedelta(days=3), current_period_end=agora - timedelta(days=1),
+    )
+    gw.autorizado = {"preapproval_id": "pre_velha", "transaction_amount": float(plan.price_monthly),
+                     "currency_id": "BRL", "payment": {"status": "approved"}}
+    assert _post(register_client, "subscription_authorized_payment", "9102", "s1").status_code == 200
+    await test_db.refresh(sub)
+    assert sub.status == "cancelled"
+
+
+@pytest.mark.asyncio
 async def test_pagamento_antes_do_aviso_da_assinatura_ainda_ativa(test_db, premium_setup, register_client, gw):  # noqa: F811
     plan, tenant, _ = premium_setup
     sub = await _sub(test_db, plan, tenant)

@@ -42,6 +42,7 @@ class ErroRegra(ValueError):
 
     def __init__(self, mensagem: str, status: int = 400):
         super().__init__(mensagem)
+        self.mensagem = mensagem
         self.status = status
 
 
@@ -121,7 +122,8 @@ async def salvar_certificado(
     try:
         dados = conferir(conteudo, senha)
     except CertificadoInvalido as exc:
-        raise ErroRegra(str(exc), 400) from exc
+        # CertificadoInvalido só traz mensagens escritas para o usuário (validacao.py).
+        raise ErroRegra(exc.args[0] if exc.args else "Certificado inválido.", 400) from exc
 
     if cliente is not None:
         doc_cliente = _digitos(cliente.document)

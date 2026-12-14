@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional
 import httpx
 
 from app.core.http_client import external_client, request_with_retry
+from app.core.log_seguro import mask_documento
 from app.domain.fiscal_mailbox.integrations.base import FiscalMailboxProvider
 
 logger = logging.getLogger(__name__)
@@ -126,7 +127,7 @@ class SerproIntegraContadorProvider(FiscalMailboxProvider):
                     return await self._list_messages(client, cnpj)
                 except Exception:
                     logger.exception(
-                        "SERPRO mailbox fetch failed (tenant=%s contribuinte=%s)", tenant_id, cnpj
+                        "SERPRO mailbox fetch failed (tenant=%s contribuinte=%s)", tenant_id, mask_documento(cnpj)
                     )
                     return None
 
@@ -196,7 +197,7 @@ class SerproIntegraContadorProvider(FiscalMailboxProvider):
             try:
                 dados = json.loads(dados) if dados else {}
             except json.JSONDecodeError:
-                logger.warning("SERPRO returned non-JSON 'dados' payload for %s", contribuinte_cnpj)
+                logger.warning("SERPRO returned non-JSON 'dados' payload for %s", mask_documento(contribuinte_cnpj))
                 return []
         if isinstance(dados, list):
             return dados
@@ -211,7 +212,7 @@ class SerproIntegraContadorProvider(FiscalMailboxProvider):
         cnpj = _digits(contribuinte.get("cnpj", ""))
         message_id = raw.get("isn") or raw.get("isnMensagem") or raw.get("id")
         if not message_id:
-            logger.warning("SERPRO message without id skipped (contribuinte=%s)", cnpj)
+            logger.warning("SERPRO message without id skipped (contribuinte=%s)", mask_documento(cnpj))
             return None
 
         relevance = str(raw.get("relevancia", "")).strip()

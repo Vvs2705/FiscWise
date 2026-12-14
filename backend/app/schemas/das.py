@@ -24,14 +24,14 @@ class DasPaymentCreate(BaseModel):
     def validate_period_format(cls, v: str) -> str:
         parts = v.split("-")
         if len(parts) != 2 or len(parts[0]) != 4 or len(parts[1]) != 2:
-            raise ValueError("Period must be formatted as YYYY-MM")
+            raise ValueError("Informe o período no formato AAAA-MM")
         try:
             int(parts[0])
             month = int(parts[1])
             if month < 1 or month > 12:
-                raise ValueError("Month must be between 01 and 12")
+                raise ValueError("O mês deve estar entre 01 e 12")
         except ValueError:
-            raise ValueError("Period must contain valid integer numbers")
+            raise ValueError("O período deve ter apenas números")
         return v
 
 

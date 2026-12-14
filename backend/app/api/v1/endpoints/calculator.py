@@ -590,8 +590,7 @@ async def list_simulations(
         except ValueError:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid simulation_type '{simulation_type}'. "
-                       f"Valid values: regime, icms, pis_cofins",
+                detail="Tipo de simulação inválido. Use regime, icms ou pis_cofins.",
             )
 
     # Count total
@@ -667,7 +666,7 @@ async def export_pdf(
     if simulation is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Simulation not found",
+            detail="Simulação não encontrada.",
         )
 
     # Generate PDF

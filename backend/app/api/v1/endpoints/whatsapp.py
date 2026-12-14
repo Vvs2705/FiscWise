@@ -215,9 +215,10 @@ async def link_inbox_client(
             client_id=req.client_id
         )
     except ValueError as e:
+        logger.info("whatsapp_vinculo_recusado conversa=%s: %s", inbox_id, e)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
+            detail="Conversa ou cliente não encontrado neste escritório.",
         )
 
     return WhatsAppInboxOut(
@@ -256,9 +257,13 @@ async def convert_to_task(
             priority=req.priority
         )
     except ValueError as e:
+        logger.info("whatsapp_tarefa_recusada mensagem=%s: %s", message_id, e)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
+            detail=(
+                "Não foi possível criar a tarefa: a mensagem não existe ou a conversa "
+                "ainda não está ligada a um cliente."
+            ),
         )
 
     return {

@@ -254,7 +254,7 @@ async def request_account_deletion(
 
     logger.info(
         "Data deletion request submitted: tenant=%s by user=%s",
-        tenant.id, current_user.email
+        tenant.id, current_user.id
     )
 
     from app.services.email_service import send_email, render_lgpd_deletion_email

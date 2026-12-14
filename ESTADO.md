@@ -16,6 +16,7 @@ conferido_em: 2026-11-22
 - Em aberto: 8 PRs automáticos de atualização de dependências, sem ninguém olhando ainda.
 - Próximo passo: decidir quais atualizações aceitar e fechar as pendências manuais da seção 4 do `COMPLIANCE-40.md`.
 - Depende de você: essas pendências manuais, a revisão dos textos legais por advogado e liberar merges que mexem em `backend/` (disparam deploy).
+- Lote K (14/12/2026): respostas da API só em português e sem texto de exceção (`detail=str(exc)` proibido), e-mail/telefone/CNPJ mascarados ou trocados por id nos logs (`app/core/log_seguro.py`); o teste `backend/tests/test_lote_k_mensagens_logs.py` varre o código e reprova regressão.
 
 ## Stack
 - Backend: Python 3.12, FastAPI, SQLAlchemy 2 async + asyncpg, Alembic, Pydantic v2, pytest. Em `backend/`.
@@ -80,5 +81,6 @@ conferido_em: 2026-11-22
 - Log JSON por requisição, Web Vitals, e2e mobile (Pixel 5, 4G lento) e sonda de latência · `36b5595` · `backend/app/core/request_log.py`, `.github/workflows/perf-probe.yml`, `frontend/e2e/fixtures.ts`
 - Campo sensível cifrado no banco (segredo do 2FA) · `10e9c40` · `backend/app/core/campo_cifrado.py`, `backend/tests/test_totp_cifrado.py`
 - App offline-first: sincronização, dispositivos e PWA · `9cd1d3e`, `d8e6544` · `backend/app/api/v1/endpoints/sync.py`, `backend/app/models/sync.py`, `docs/arquitetura/OFFLINE_SYNC.md`
+- Guarda de mensagens e logs por varredura do código (AST): reprova `detail=` em inglês, `detail=str(exc)` e log com e-mail/CPF/CNPJ/telefone sem máscara · Lote K · `backend/app/core/log_seguro.py`, `backend/tests/test_lote_k_mensagens_logs.py`
 
 delta: git log --oneline $(git log -1 --format=%H -- ESTADO.md)..HEAD

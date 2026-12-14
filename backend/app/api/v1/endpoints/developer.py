@@ -29,6 +29,11 @@ from app.schemas.developer import (
 
 logger = logging.getLogger(__name__)
 
+_WEBHOOK_RECUSADO = (
+    "Webhook recusado: use uma URL https pública (sem IP interno) e só eventos da lista "
+    "permitida: " + ", ".join(sorted(webhook_service.VALID_EVENTS)) + "."
+)
+
 
 async def _exige_dono_ou_admin(current_user: User = Depends(get_current_user)) -> User:
     """Chave de API e webhook dão acesso aos dados do escritório inteiro:
@@ -129,7 +134,8 @@ async def create_webhook(
             db, payload, current_user.tenant_id
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+        logger.info("webhook_recusado tenant=%s: %s", current_user.tenant_id, exc)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=_WEBHOOK_RECUSADO)
 
     return WebhookSubscriptionCreatedResponse(
         id=sub.id,
@@ -155,7 +161,8 @@ async def update_webhook(
             db, sub_id, current_user.tenant_id, payload
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+        logger.info("webhook_recusado tenant=%s: %s", current_user.tenant_id, exc)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=_WEBHOOK_RECUSADO)
     if not sub:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Webhook não encontrado.")
     return sub

@@ -110,7 +110,7 @@ async def get_subscription_usage(
     tenant_result = await db.execute(select(Tenant).where(Tenant.id == current_user.tenant_id))
     tenant = tenant_result.scalar_one_or_none()
     if not tenant:
-        raise HTTPException(status_code=404, detail="Tenant not found")
+        raise HTTPException(status_code=404, detail="Escritório não encontrado.")
 
     effective_slug = resolve_tenant_plan(tenant, current_user.email) or "free"
 
@@ -169,7 +169,7 @@ async def check_limits(
     resource: 'client' | 'user'
     """
     if resource not in ("client", "user"):
-        raise HTTPException(status_code=422, detail="resource must be 'client' or 'user'")
+        raise HTTPException(status_code=422, detail="O recurso deve ser 'client' ou 'user'.")
 
     # Get usage (reuse logic from /usage)
     tenant_result = await db.execute(select(Tenant).where(Tenant.id == current_user.tenant_id))

@@ -115,7 +115,7 @@ class TestClientsCRUD:
         response = client.post("/api/v1/clients", json=payload.model_dump())
 
         assert response.status_code == 400
-        assert "already exists" in response.json()["detail"]
+        assert "Já existe" in response.json()["detail"]
 
     @pytest.mark.asyncio
     async def test_list_clients_for_tenant(self, client_with_auth_a):
@@ -161,7 +161,7 @@ class TestClientsCRUD:
         response = client.get(f"/api/v1/clients/{uuid.uuid4()}")
 
         assert response.status_code == 404
-        assert response.json()["detail"] == "Client not found"
+        assert response.json()["detail"] == "Cliente não encontrado neste escritório."
 
     @pytest.mark.asyncio
     async def test_update_client_valid(self, client_with_auth_a):
@@ -311,7 +311,7 @@ class TestDeadlinesCRUD:
         response = client.post("/api/v1/deadlines", json=payload.model_dump(mode="json"))
 
         assert response.status_code == 404
-        assert "Client not found" in response.json()["detail"]
+        assert "Cliente não encontrado" in response.json()["detail"]
 
     @pytest.mark.asyncio
     async def test_list_deadlines(self, client_with_auth_a):

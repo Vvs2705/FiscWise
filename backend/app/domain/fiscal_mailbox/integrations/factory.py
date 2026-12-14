@@ -22,6 +22,8 @@ from app.domain.fiscal_mailbox.integrations.base import (
 from app.domain.fiscal_mailbox.integrations.mock import MockFiscalMailboxProvider
 from app.domain.fiscal_mailbox.integrations.serpro import SerproIntegraContadorProvider
 
+CAIXA_POSTAL_NAO_CONFIGURADA = "Caixa postal exige SERPRO (não configurado)"
+
 
 async def build_fiscal_mailbox_provider(
     db: AsyncSession, tenant_id: uuid.UUID
@@ -31,7 +33,7 @@ async def build_fiscal_mailbox_provider(
     if name == "mock":
         if is_production_like():
             # Nunca gravar mensagens simuladas como reais em produção/staging.
-            raise ProviderNotConfiguredError("Caixa postal exige SERPRO (não configurado)")
+            raise ProviderNotConfiguredError(CAIXA_POSTAL_NAO_CONFIGURADA)
         return MockFiscalMailboxProvider()
 
     if name == "serpro":

@@ -24,6 +24,7 @@ const ROUTE_TITLES: ReadonlyArray<readonly [string, string]> = [
   ['/esqueci-senha', 'Esqueci minha senha'],
   ['/redefinir-senha', 'Redefinir senha'],
   ['/concluir-cadastro', 'Concluir cadastro'],
+  ['/convite-equipe', 'Convite para a equipe'],
   ['/portal/login', 'Portal do Cliente'],
   ['/portal/dashboard', 'Meu Portal'],
   ['/termos', 'Termos de Uso'],

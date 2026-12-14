@@ -14,6 +14,7 @@ import { useConfigEmissao } from '@/lib/hooks/useCertificados';
 import { pendenciasDoErro } from '@/lib/certificados';
 import { getApiErrorMessage } from '@/lib/api';
 import { PARAM_CONFIGURAR_EMISSOR } from '../components/EmissoresEmissao';
+import { Money } from '@/components/ui/Money';
 
 export function InvoiceEmitPage() {
   const { id = '' } = useParams();
@@ -140,21 +141,21 @@ export function InvoiceEmitPage() {
                 <div>
                   <span className="text-xs text-muted-foreground block">Valor Total</span>
                   <span className="text-lg font-bold text-foreground block mt-0.5">
-                    {invoice.valor_servico.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    <Money value={invoice.valor_servico} />
                   </span>
                 </div>
 
                 <div>
                   <span className="text-xs text-muted-foreground block">Deduções</span>
                   <span className="text-sm font-semibold text-foreground block mt-0.5">
-                    {(invoice.valor_deducoes || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    <Money value={invoice.valor_deducoes || 0} />
                   </span>
                 </div>
 
                 <div>
                   <span className="text-xs text-muted-foreground block">Alíquota ISS Estimada</span>
                   <span className="text-sm font-semibold text-foreground block mt-0.5">
-                    {(invoice.valor_iss || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    <Money value={invoice.valor_iss || 0} />
                   </span>
                 </div>
               </div>

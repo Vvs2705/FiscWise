@@ -2,6 +2,7 @@ import { usePendingReceipts } from '../hooks/useGuias';
 import { Card, CardContent } from '@/components/ui/Card';
 import { AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { formatBRL } from '@/lib/format';
 
 export function PendingReceiptAlert() {
   const { data: guides, isLoading } = usePendingReceipts();
@@ -25,7 +26,7 @@ export function PendingReceiptAlert() {
                 <Link to={`/guias/${guide.id}`} className="font-semibold text-foreground underline hover:text-primary mr-2">
                   {guide.tipo} - {guide.competencia.substring(0, 7)}
                 </Link>
-                - Valor: {guide.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                - Valor: {formatBRL(guide.valor)}
               </li>
             ))}
           </ul>

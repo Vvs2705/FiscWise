@@ -124,6 +124,9 @@ import {
   sortPlans,
   tituloBloqueio,
 } from '@/features/subscription/planFeatures';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { formatBRL } from '@/lib/format';
 
 // ─── Schemas ────────────────────────────────────────────────────────────────
 
@@ -210,13 +213,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold md:text-3xl">Configurações</h1>
-        <p className="text-muted-foreground">
-          Gerencie perfil, escritório, plano, equipe e preferências.
-        </p>
-      </div>
+      <PageHeader title="Configurações" subtitle="Gerencie perfil, escritório, plano, equipe e preferências." />
 
       {/* Tab bar */}
       <div className="flex gap-1 overflow-x-auto rounded-xl border bg-muted/40 p-1">
@@ -671,7 +668,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
   const currentSlug = usage?.plan_slug ?? tenant?.plan_slug ?? 'free';
 
   const statusLabel: Record<string, string> = {
-    trial: 'Trial',
+    trial: 'Teste grátis',
     active: 'Ativo',
     suspended: 'Suspenso',
     cancelled: 'Cancelado',
@@ -775,7 +772,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
                 ? 'Teste grátis'
                 : cancelScheduled
                 ? 'Cancelamento agendado'
-                : statusLabel[statusKey] ?? 'Trial'}
+                : statusLabel[statusKey] ?? 'Teste grátis'}
             </Badge>
           </div>
 
@@ -934,7 +931,7 @@ function PlanoTab({ tenant }: { tenant: TenantData | null }) {
                 )}
                 {pixAnual && pixAnual.desconto_pix_pct > 0 && (
                   <p className="text-sm text-muted-foreground">
-                    ou {pixAnual.pix_total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} por ano
+                    ou {formatBRL(pixAnual.pix_total)} por ano
                     no Pix ({pixAnual.desconto_pix_pct}% de desconto)
                   </p>
                 )}
@@ -1579,10 +1576,10 @@ function PagamentoTab({ onNavigateToPlans }: { onNavigateToPlans: () => void }) 
   };
 
   const statusLabel: Record<string, string> = {
-    trialing: 'Período de Teste (Trial)',
-    active: 'Assinatura Ativa',
-    past_due: 'Fatura em Atraso',
-    suspended: 'Acesso Suspenso',
+    trialing: 'Teste grátis',
+    active: 'Assinatura ativa',
+    past_due: 'Fatura em atraso',
+    suspended: 'Acesso suspenso',
     cancelled: 'Cancelada',
   };
 
@@ -1591,7 +1588,7 @@ function PagamentoTab({ onNavigateToPlans }: { onNavigateToPlans: () => void }) 
   };
 
   const amountFormatted = subscription?.amount 
-    ? Number(subscription.amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    ? formatBRL(subscription.amount)
     : '—';
 
   return (
@@ -1874,6 +1871,7 @@ function BaseConhecimentoTab({
   tenant: TenantData | null;
   onNavigateToPlans: () => void;
 }) {
+  const { confirm, confirmDialog } = useConfirm();
   // Liberada em todos os planos e no teste. Conta vencida continua só leitura
   // (o servidor responde 402 ao gravar); aqui só avisamos.
   const somenteLeitura = !!tenant?.acesso_expirado;
@@ -2018,9 +2016,13 @@ function BaseConhecimentoTab({
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Deseja realmente excluir permanentemente esta regra da base de conhecimento? A IA do escritório deixará de usá-la.')) {
-      return;
-    }
+    const ok = await confirm({
+      title: 'Excluir esta regra da base de conhecimento?',
+      description: 'A exclusão é permanente e a IA do escritório deixa de usá-la.',
+      confirmLabel: 'Excluir',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteMutation.mutateAsync(id);
       toast.success('Documento excluído da base');
@@ -2354,6 +2356,7 @@ function BaseConhecimentoTab({
           )}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

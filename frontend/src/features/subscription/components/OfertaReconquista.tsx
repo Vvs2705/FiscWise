@@ -13,8 +13,8 @@ import {
   type MetodoPagamento,
   type OfertaPlano,
 } from '@/lib/hooks/useBilling';
+import { formatBRL } from '@/lib/format';
 
-const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 /**
  * Oferta especial para quem não assinou depois do teste grátis
@@ -75,11 +75,11 @@ export function OfertaReconquista() {
 
               <div className="space-y-1">
                 <p className="text-sm text-foreground">
-                  <strong>{brl(p.mensal_promo)}</strong> no 1º mês{' '}
+                  <strong>{formatBRL(p.mensal_promo)}</strong> no 1º mês{' '}
                   <span className="text-xs font-semibold text-success">(−{p.mensal_desconto_pct}%)</span>
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Depois {brl(p.mensal_cheio)}/mês, no cartão, com renovação automática. Cancele quando quiser.
+                  Depois {formatBRL(p.mensal_cheio)}/mês, no cartão, com renovação automática. Cancele quando quiser.
                 </p>
                 <Button
                   size="sm"
@@ -94,11 +94,11 @@ export function OfertaReconquista() {
 
               <div className="space-y-1 border-t pt-3">
                 <p className="text-sm text-foreground">
-                  Anual por <strong>{brl(p.anual_promo)}</strong>{' '}
+                  Anual por <strong>{formatBRL(p.anual_promo)}</strong>{' '}
                   <span className="text-xs font-semibold text-success">(−{p.anual_desconto_pct}%)</span>
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Em vez de {brl(p.anual_cheio)}. No Pix ou em até {p.anual_max_parcelas}x de {brl(p.anual_parcela)} sem juros.
+                  Em vez de {formatBRL(p.anual_cheio)}. No Pix ou em até {p.anual_max_parcelas}x de {formatBRL(p.anual_parcela)} sem juros.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button

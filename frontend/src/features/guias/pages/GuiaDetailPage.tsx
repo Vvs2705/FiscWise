@@ -10,6 +10,7 @@ import { useClients } from '@/lib/hooks/useOperations';
 import { guiasService } from '../services/guias.service';
 import { toast } from 'sonner';
 import { useOnlineOnly } from '@/lib/offline/hooks';
+import { Money } from '@/components/ui/Money';
 
 export function GuiaDetailPage() {
   const { id = '' } = useParams();
@@ -131,7 +132,7 @@ export function GuiaDetailPage() {
               <div>
                 <span className="text-xs text-muted-foreground block font-medium">Valor Total da Guia</span>
                 <span className="text-lg font-bold text-foreground block mt-0.5">
-                  {guide.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                  <Money value={guide.valor} />
                 </span>
               </div>
 

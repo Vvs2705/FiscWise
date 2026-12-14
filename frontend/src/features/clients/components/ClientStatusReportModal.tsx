@@ -1,6 +1,8 @@
-import { X, Printer, Shield, Key, DollarSign, Calendar, FileText, Users } from 'lucide-react';
+import { Printer, Shield, Key, DollarSign, Calendar, FileText, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { dateBR, moneyBRL, type AccountingClient, type CompanyPartner, type DeadlineItem, type CompanyDocument, type DigitalCertificate, type ClientBillingHistoryItem } from '@/lib/hooks/useOperations';
+import { Dialog } from '@/components/ui/Dialog';
+import { dateBR, type AccountingClient, type CompanyPartner, type DeadlineItem, type CompanyDocument, type DigitalCertificate, type ClientBillingHistoryItem } from '@/lib/hooks/useOperations';
+import { formatBRL } from '@/lib/format';
 
 interface ClientStatusReportModalProps {
   isOpen: boolean;
@@ -25,8 +27,6 @@ export function ClientStatusReportModal({
   billingHistory,
   healthScore,
 }: ClientStatusReportModalProps) {
-  if (!isOpen) return null;
-
   const handlePrint = () => {
     window.print();
   };
@@ -66,12 +66,35 @@ export function ClientStatusReportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 overflow-y-auto">
-      {/* Dynamic CSS styles for clean printing of the modal container only */}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      title="Ficha de status do cliente"
+      className="max-w-4xl"
+      footer={
+        <div className="no-print flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="outline" onClick={onClose}>
+            Fechar
+          </Button>
+          <Button onClick={handlePrint}>
+            <Printer className="h-4 w-4" aria-hidden="true" />
+            Imprimir ou salvar PDF
+          </Button>
+        </div>
+      }
+    >
+      {/* Impressão: só a ficha aparece, sem a moldura nem a rolagem do diálogo. */}
       <style>{`
         @media print {
           body * {
             visibility: hidden;
+          }
+          *:has(#print-report-modal) {
+            overflow: visible !important;
+            max-height: none !important;
+            position: static !important;
+            box-shadow: none !important;
+            border: none !important;
           }
           #print-report-modal, #print-report-modal * {
             visibility: visible;
@@ -83,9 +106,6 @@ export function ClientStatusReportModal({
             width: 100%;
             background: white !important;
             color: black !important;
-            padding: 0 !important;
-            border: none !important;
-            box-shadow: none !important;
           }
           .no-print {
             display: none !important;
@@ -96,37 +116,13 @@ export function ClientStatusReportModal({
         }
       `}</style>
 
-      <div
-        id="print-report-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Ficha de Status do Cliente"
-        className="w-full max-w-4xl rounded-panel border border-border bg-card text-foreground shadow-token p-6 md:p-8 space-y-6 relative max-h-[90vh] overflow-y-auto scrollbar"
-      >
-        {/* Floating print actions */}
-        <div className="no-print flex items-center justify-between border-b border-border pb-4">
-          <div className="flex items-center gap-2">
-            <Printer className="h-5 w-5 text-primary" />
-            <span className="text-xs font-bold text-muted-foreground">Ficha de Status do Cliente</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="default" size="sm" onClick={handlePrint} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90">
-              <Printer className="h-4 w-4" />
-              Imprimir / PDF
-            </Button>
-            <Button variant="outline" size="sm" onClick={onClose} className="border-border bg-muted text-muted-foreground hover:bg-muted">
-              <X className="h-4 w-4" />
-              Fechar
-            </Button>
-          </div>
-        </div>
-
+      <div id="print-report-modal" className="space-y-6 text-foreground">
         {/* PRINT HEADER */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-6 print-border-b">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-primary print:text-slate-800">
               <Shield className="h-6 w-6 shrink-0" />
-              <h1 className="text-2xl font-extrabold tracking-tight">FiscWise</h1>
+              <p className="text-2xl font-semibold tracking-tight">FiscWise</p>
             </div>
             <p className="text-xs text-muted-foreground font-medium">Relatório de Diagnóstico & Status Operacional</p>
           </div>
@@ -362,7 +358,7 @@ export function ClientStatusReportModal({
                     <tr key={invoice.id} className="text-foreground print:text-slate-800">
                       <td className="p-3">{invoice.description}</td>
                       <td className="p-3 font-mono">{dateBR(invoice.due_date)}</td>
-                      <td className="p-3 text-right font-bold">{moneyBRL(invoice.amount)}</td>
+                      <td className="p-3 text-right font-bold">{formatBRL(invoice.amount)}</td>
                       <td className="p-3 uppercase font-semibold">
                         {invoice.status === 'paid' ? (
                           <span className="text-success">Pago</span>
@@ -384,8 +380,7 @@ export function ClientStatusReportModal({
         <div className="border-t border-border pt-4 text-center text-[10px] text-muted-foreground font-medium font-mono uppercase">
           Diagnóstico Confidencial — Gerado automaticamente pelo sistema de gestão fiscal FiscWise.
         </div>
-
       </div>
-    </div>
+    </Dialog>
   );
 }

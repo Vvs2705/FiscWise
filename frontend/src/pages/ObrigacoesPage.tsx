@@ -30,7 +30,12 @@ import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/Drawer';
 import { FormField } from '@/components/ui/FormField';
-import { EmptyState, PageSpinner, ErrorState } from '@/components/ui/StateViews';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { SkeletonTable } from '@/components/ui/LoadingSkeleton';
+import { LoadingState } from '@/components/ui/OperationalStates';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { RequireRole } from '@/components/RequireRole';
 import { api } from '@/lib/api';
 import { useClients as useOperationClients } from '@/lib/hooks/useOperations';
@@ -450,6 +455,7 @@ function CreateObligationDrawer({ isOpen, onClose, clients, rules, defaultCompet
 // ---------------------------------------------------------------------------
 
 export function ObrigacoesPage() {
+  const { confirm, confirmDialog } = useConfirm();
   const location = useLocation();
   const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthIso);
   const [selectedClientId, setSelectedClientId] = useState<string>('');
@@ -559,7 +565,13 @@ export function ObrigacoesPage() {
   };
 
   const handleDeleteInstance = async (id: string) => {
-    if (!confirm('Excluir esta obrigação? Ela continua no histórico com status Cancelado.')) return;
+    const ok = await confirm({
+      title: 'Excluir esta obrigação?',
+      description: 'Ela continua no histórico com status Cancelado.',
+      confirmLabel: 'Excluir',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteInstance.mutateAsync(id);
       toast.success('Obrigação cancelada');
@@ -580,62 +592,63 @@ export function ObrigacoesPage() {
     }
   };
 
-  if (rulesLoading || clientsLoading) return <PageSpinner />;
+  if (rulesLoading || clientsLoading) return <LoadingState />;
 
   return (
     <div className="space-y-6">
       <PlanFeatureNotice feature="obrigacoes" />
-      {/* Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Obrigações Fiscais
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Acompanhe e gerencie as obrigações fiscais dos seus clientes por competência
-          </p>
-        </div>
+      <PageHeader
+        title="Obrigações"
+        subtitle="Acompanhe e gerencie as obrigações fiscais dos seus clientes por competência."
+        actions={
+          <>
+            <RequireRole allowedRoles={['owner']}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleTriggerGeneration}
+                disabled={triggerGeneration.isPending}
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${triggerGeneration.isPending ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                Gerar automáticas
+              </Button>
+            </RequireRole>
+            <Button onClick={() => setCreateOpen(true)} size="sm">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Nova obrigação
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-3">
+      {/* Competência e cliente com rótulo visível (OBR-01) */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
+        <FormField label="Competência" htmlFor="obrigacoes-competencia">
           <Select
+            id="obrigacoes-competencia"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="min-w-[180px] h-9"
           >
             {monthOptions.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </Select>
-
+        </FormField>
+        <FormField label="Cliente" htmlFor="obrigacoes-cliente">
           <Select
+            id="obrigacoes-cliente"
             value={selectedClientId}
             onChange={(e) => setSelectedClientId(e.target.value)}
-            className="min-w-[180px] h-9"
           >
             <option value="">Todos os clientes</option>
             {(clients ?? []).map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </Select>
-
-          <RequireRole allowedRoles={['owner']}>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleTriggerGeneration}
-              disabled={triggerGeneration.isPending}
-              className="flex items-center gap-1.5 h-9"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${triggerGeneration.isPending ? 'animate-spin' : ''}`} />
-              Gerar automáticas
-            </Button>
-          </RequireRole>
-
-          <Button onClick={() => setCreateOpen(true)} size="sm" className="h-9 gap-1.5">
-            <Plus className="h-4 w-4" />
-            Nova obrigação
-          </Button>
-        </div>
+        </FormField>
       </div>
 
       {/* Summary Cards */}
@@ -806,7 +819,7 @@ export function ObrigacoesPage() {
         </CardHeader>
         <CardContent>
           {instancesLoading ? (
-            <PageSpinner />
+            <SkeletonTable rows={5} />
           ) : instancesError ? (
             <ErrorState message="Não foi possível carregar as obrigações." onRetry={() => refetch()} />
           ) : filteredInstances.length === 0 ? (
@@ -1009,6 +1022,7 @@ export function ObrigacoesPage() {
         rules={rules ?? []}
         defaultCompetence={selectedMonth}
       />
+      {confirmDialog}
     </div>
   );
 }

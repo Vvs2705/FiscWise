@@ -35,7 +35,7 @@ function ScoreRing({ score }: { score: number }) {
       </svg>
       <div className="text-center">
         <p className="text-2xl font-semibold tabular-nums" style={{ color }}>{score}</p>
-        <p className="text-[10px] text-muted-foreground">score</p>
+        <p className="text-xs text-muted-foreground">score</p>
       </div>
     </div>
   );

@@ -123,7 +123,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
                       {aiView.classification.documentType}
                     </p>
                     {aiView.classification.confidenceLabel && (
-                      <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded mt-1 inline-block">
+                      <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded mt-1 inline-block">
                         Confiança: {aiView.classification.confidenceLabel}
                       </span>
                     )}

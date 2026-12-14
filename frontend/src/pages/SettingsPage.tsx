@@ -1848,7 +1848,7 @@ function NotificacoesTab() {
                   </div>
                   <div className="shrink-0 text-right">
                     <span className="text-xs text-muted-foreground">{statusLabel(msg.status)}</span>
-                    <p className="text-[10px] text-muted-foreground/60">
+                    <p className="text-xs text-muted-foreground/60">
                       {new Date(msg.created_at).toLocaleDateString('pt-BR')}
                     </p>
                   </div>
@@ -2329,7 +2329,7 @@ function BaseConhecimentoTab({
                       </div>
                       {doc.file_name && (
                         <div className="mt-3 flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-2 py-1.5">
-                          <span className="flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
+                          <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
                             <Paperclip className="h-3.5 w-3.5 shrink-0" />
                             <span className="truncate">{doc.file_name}</span>
                             {doc.file_size ? <span className="shrink-0">· {formatarTamanho(doc.file_size)}</span> : null}
@@ -2337,14 +2337,14 @@ function BaseConhecimentoTab({
                           <button
                             type="button"
                             onClick={() => void handleDownload(doc.id)}
-                            className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                            className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary hover:underline"
                           >
                             <Download className="h-3.5 w-3.5" />
                             Baixar
                           </button>
                         </div>
                       )}
-                      <div className="mt-4 pt-2 border-t text-[10px] text-muted-foreground/80 flex items-center justify-between">
+                      <div className="mt-4 pt-2 border-t text-xs text-muted-foreground/80 flex items-center justify-between">
                         <span>Fonte: <strong className="text-foreground/80">{doc.source}</strong></span>
                         <span>Atualizado em: {new Date(doc.updated_at).toLocaleDateString('pt-BR')}</span>
                       </div>
@@ -2588,7 +2588,7 @@ function DesenvolvedorTab() {
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm truncate">{key.name}</p>
                       <p className="text-xs text-muted-foreground font-mono">{key.prefix}••••••••</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         Criado em {new Date(key.created_at).toLocaleDateString('pt-BR')}
                         {key.last_used_at && ` · Último uso: ${new Date(key.last_used_at).toLocaleDateString('pt-BR')}`}
                       </p>
@@ -2775,12 +2775,12 @@ function DesenvolvedorTab() {
                     </div>
                     <div className="flex flex-wrap gap-1">
                       {wh.events.map((ev) => (
-                        <span key={ev} className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-mono text-primary">
+                        <span key={ev} className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-mono text-primary">
                           {ev}
                         </span>
                       ))}
                     </div>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Criado em {new Date(wh.created_at).toLocaleDateString('pt-BR')}
                     </p>
                   </div>
@@ -2835,17 +2835,17 @@ function DesenvolvedorTab() {
                     )} />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-mono truncate">{log.event}</p>
-                      <p className="text-[10px] text-muted-foreground truncate">{log.url}</p>
+                      <p className="text-xs text-muted-foreground truncate">{log.url}</p>
                     </div>
                     <div className="text-right shrink-0">
                       {log.status_code && (
-                        <Badge variant={log.success ? 'success' : 'error'} className="text-[10px]">
+                        <Badge variant={log.success ? 'success' : 'error'} className="text-xs">
                           {log.status_code}
                         </Badge>
                       )}
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{log.duration_ms}ms</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{log.duration_ms}ms</p>
                     </div>
-                    <p className="text-[10px] text-muted-foreground shrink-0">
+                    <p className="text-xs text-muted-foreground shrink-0">
                       {new Date(log.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>

@@ -169,7 +169,7 @@ export function ClientStatusReportModal({
 
           {/* HEALTH SCORE CARD */}
           <div className="bg-muted border border-border print:border print:bg-slate-50 rounded-card p-4 flex flex-col items-center justify-center text-center space-y-2">
-            <span className="text-[10px] font-semibold text-muted-foreground">Saúde da Carteira</span>
+            <span className="text-xs font-semibold text-muted-foreground">Saúde da Carteira</span>
             <div className={`text-4xl font-semibold ${getScoreColor(healthScore)}`}>
               {healthScore}
             </div>
@@ -235,7 +235,7 @@ export function ClientStatusReportModal({
                     <tr key={dl.id} className="text-foreground print:text-slate-800">
                       <td className="p-3">
                         <span className="font-semibold block">{dl.title}</span>
-                        <span className="text-[10px] text-muted-foreground">{dl.category}</span>
+                        <span className="text-xs text-muted-foreground">{dl.category}</span>
                       </td>
                       <td className="p-3 font-mono">{dateBR(dl.due_date)}</td>
                       <td className="p-3 capitalize">{dl.priority}</td>
@@ -377,7 +377,7 @@ export function ClientStatusReportModal({
         )}
 
         {/* REPORT FOOTER */}
-        <div className="border-t border-border pt-4 text-center text-[10px] text-muted-foreground font-medium font-mono uppercase">
+        <div className="border-t border-border pt-4 text-center text-xs text-muted-foreground font-medium font-mono uppercase">
           Diagnóstico Confidencial — Gerado automaticamente pelo sistema de gestão fiscal FiscWise.
         </div>
       </div>

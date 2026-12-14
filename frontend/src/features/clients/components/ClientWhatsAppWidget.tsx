@@ -61,7 +61,7 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
     return (
       <Card className="p-6 border border-border bg-card text-center text-muted-foreground">
         <p className="text-xs">Este cliente não possui telefone celular cadastrado.</p>
-        <p className="text-[10px] mt-1">Adicione um telefone no resumo cadastral para habilitar o WhatsApp.</p>
+        <p className="text-xs mt-1">Adicione um telefone no resumo cadastral para habilitar o WhatsApp.</p>
       </Card>
     );
   }
@@ -130,13 +130,13 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
       {/* HEADER */}
       <div className="bg-card px-4 py-2 border-b border-border flex items-center justify-between">
         <span
-          className="text-[10px] font-semibold text-warning flex items-center gap-1.5"
+          className="text-xs font-semibold text-warning flex items-center gap-1.5"
           title="O envio pelo WhatsApp ainda não está conectado a um provedor. Mensagens marcadas como enviadas não chegam ao cliente."
         >
           <span className="h-2 w-2 rounded-full bg-warning" />
           Envio simulado — provedor não configurado
         </span>
-        <Badge variant="default" className="text-[8px] py-0 px-1 font-mono">
+        <Badge variant="default" className="text-xs py-0 px-1 font-mono">
           +{inbox.phone_number}
         </Badge>
       </div>
@@ -170,7 +170,7 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
                     
                     {msg.media_url && (
                       <div className="mt-1 bg-background p-2 rounded border border-border space-y-1">
-                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           {msg.message_type === 'image' ? <Image className="h-3 w-3 text-success" /> : <FileText className="h-3 w-3 text-success" />}
                           <span className="truncate max-w-[120px]">{msg.body || 'Arquivo'}</span>
                         </div>
@@ -178,14 +178,14 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
                           href={msg.media_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[9px] text-primary hover:underline block font-semibold"
+                          className="text-xs text-primary hover:underline block font-semibold"
                         >
                           Baixar
                         </a>
                       </div>
                     )}
                     
-                    <span className="block text-[8px] text-muted-foreground text-right mt-0.5">
+                    <span className="block text-xs text-muted-foreground text-right mt-0.5">
                       {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
@@ -249,7 +249,7 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
         }
       >
         <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-background p-3 text-[11px] text-muted-foreground font-mono italic">
+          <div className="rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground font-mono italic">
             "{selectedMessage?.body}"
           </div>
           <FormField label="Título da Tarefa" htmlFor="widget_task_title">

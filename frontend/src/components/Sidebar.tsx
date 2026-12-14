@@ -142,7 +142,7 @@ export function Sidebar() {
                 {badge && (
                   <span
                     className={cn(
-                      'hidden h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums md:flex',
+                      'hidden h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums md:flex',
                       active && 'bg-sidebar-active-fg/20 text-sidebar-active-fg',
                       BADGE_CLASSES[badgeVariant ?? 'primary'],
                     )}
@@ -155,7 +155,7 @@ export function Sidebar() {
                 <span className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block md:hidden">
                   {item.name}
                   {badge && (
-                    <span className={cn('ml-1.5 rounded-full px-1 text-[11px] tabular-nums', BADGE_CLASSES[badgeVariant ?? 'primary'])}>
+                    <span className={cn('ml-1.5 rounded-full px-1 text-xs tabular-nums', BADGE_CLASSES[badgeVariant ?? 'primary'])}>
                       {badge}
                     </span>
                   )}

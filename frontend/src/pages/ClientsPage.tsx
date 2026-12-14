@@ -392,7 +392,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
             title="Gerenciar empresa"
           >
             <Briefcase className="h-4 w-4" />
-            <span className="sr-only sm:not-sr-only text-[10px] font-semibold">Gerenciar</span>
+            <span className="sr-only sm:not-sr-only text-xs font-semibold">Gerenciar</span>
           </Button>
           {client.status !== 'inactive' && (
             <Button
@@ -403,7 +403,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
               title="Desativar cliente"
             >
               <Archive className="h-4 w-4" />
-              <span className="sr-only sm:not-sr-only text-[10px] font-semibold">Desativar</span>
+              <span className="sr-only sm:not-sr-only text-xs font-semibold">Desativar</span>
             </Button>
           )}
           {client.status === 'inactive' && (
@@ -415,7 +415,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
               title="Reativar cliente"
             >
               <RotateCcw className="h-4 w-4" />
-              <span className="sr-only sm:not-sr-only text-[10px] font-semibold">Reativar</span>
+              <span className="sr-only sm:not-sr-only text-xs font-semibold">Reativar</span>
             </Button>
           )}
         </div>
@@ -452,7 +452,7 @@ function ClientGridCard({ client, deadlines, onManage, onDeactivate, onReactivat
     <Card className="hover:border-primary/40 relative group flex flex-col justify-between h-full">
       <CardHeader className="pb-3 flex flex-row justify-between items-start gap-4">
         <div className="min-w-0">
-          <span className="font-mono text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
+          <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
             #{client.client_code}
           </span>
           <h4 className="font-semibold text-foreground text-base leading-tight mt-2 truncate" title={client.name}>
@@ -473,7 +473,7 @@ function ClientGridCard({ client, deadlines, onManage, onDeactivate, onReactivat
             <Badge className="border-primary/20 bg-primary/5 text-primary">
               {client.tax_regime ?? 'Não informado'}
             </Badge>
-            <Badge className="uppercase text-[10px]">
+            <Badge className="uppercase text-xs">
               {client.entity_type}
             </Badge>
           </div>
@@ -894,7 +894,7 @@ export function ClientsPage() {
             >
               <UserCheck className="h-4 w-4" aria-hidden="true" />
               Ativos
-              <span className="rounded px-1.5 py-0.5 text-[10px] tabular-nums ring-1 ring-inset ring-current">
+              <span className="rounded px-1.5 py-0.5 text-xs tabular-nums ring-1 ring-inset ring-current">
                 {operationalCount}
               </span>
             </button>
@@ -914,7 +914,7 @@ export function ClientsPage() {
             >
               <UserX className="h-4 w-4" aria-hidden="true" />
               Desativados
-              <span className="rounded px-1.5 py-0.5 text-[10px] tabular-nums ring-1 ring-inset ring-current">
+              <span className="rounded px-1.5 py-0.5 text-xs tabular-nums ring-1 ring-inset ring-current">
                 {inactiveCount}
               </span>
             </button>

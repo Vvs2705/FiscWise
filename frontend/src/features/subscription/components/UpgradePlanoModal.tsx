@@ -117,7 +117,7 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                       {l.ciclo === 'mensal' ? `${formatBRL(l.preco_cheio)}/mês` : formatBRL(l.pix_total)}
                     </p>
                     {l.desconto_pix_pct > 0 && (
-                      <p className="text-[10px] font-medium text-success">
+                      <p className="text-xs font-medium text-success">
                         −{l.desconto_pix_pct}% no Pix
                       </p>
                     )}
@@ -215,12 +215,12 @@ export function UpgradePlanoModal({ open, onClose, selectedPlan }: UpgradePlanoM
                     {ciclo === 'mensal' && <span className="text-sm font-normal">/mês</span>}
                   </p>
                 </div>
-                <p className="max-w-[45%] text-right text-[11px] text-muted-foreground">{linha.obs}</p>
+                <p className="max-w-[45%] text-right text-xs text-muted-foreground">{linha.obs}</p>
               </div>
             )}
 
             {/* Segurança: nenhum dado de cartão é digitado aqui */}
-            <div className="flex items-start gap-2 text-[11px] text-muted-foreground">
+            <div className="flex items-start gap-2 text-xs text-muted-foreground">
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
               <span>
                 Você será redirecionado para o ambiente seguro do Mercado Pago para concluir o

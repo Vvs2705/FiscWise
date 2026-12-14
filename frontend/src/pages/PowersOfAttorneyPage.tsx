@@ -273,7 +273,7 @@ export function PowersOfAttorneyPage() {
                           <p className={cn('text-xs', expiring ? 'text-warning font-semibold' : 'text-muted-foreground')}>
                             {dateBR(pow.data_validade)}
                           </p>
-                          {expiring && <p className="text-[10px] text-warning/80">{days === 0 ? 'vence hoje' : `em ${days} dias`}</p>}
+                          {expiring && <p className="text-xs text-warning/80">{days === 0 ? 'vence hoje' : `em ${days} dias`}</p>}
                         </div>
                       </td>
                       <td className="px-4 py-3"><ProxyStatusBadge status={status} /></td>

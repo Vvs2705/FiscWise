@@ -81,10 +81,37 @@ Kinds existentes:
 | `document.parse` | `{"document_id", "storage_path", "file_name", "tmp_path"}` | `document.parse:<document_id>` | parse do upload em `POST /clients/{id}/documents` (a resposta traz `job_id`) |
 | `invoice.emit` | `{"invoice_id", "tenant_id"}` | `invoice.emit:<invoice_id>` | emite a nota que está em status **`queued`** pelo `InvoiceService.process_emission_sync` (provedor atual: simulação). Nota fora de `queued` é ignorada. Falha de conexão com o provedor devolve a nota para `queued` (evento `emit_retry`) e agenda retry; rejeição segue o domínio (`invoice_rejections` + evento) |
 
+| `ecac.sitfis` | `{"client_id", "tenant_id"}` | `ecac.sitfis:<client_id>` | consulta a situação fiscal no SERPRO (SITFIS: protocolo e relatório em PDF) pedida em `POST /ecac/fiscal-situation/{id}/refresh`. Quando o SERPRO pede espera maior que 20 s, `JobRetry` com o tempo pedido; sem procuração grava `sem_autorizacao` com o aviso. Handler em `backend/app/domain/ecac/jobs.py` |
+
 Varredor: em todo tick, `drain_queued_invoices` enfileira `invoice.emit` para
 toda nota em `queued` há mais de 10 min sem job pendente (a chave impede
 duplicar). Quem põe a nota em `queued` (ex.: `/sync/push` offline) não precisa
 enfileirar: basta deixá-la em `queued`. Offline nunca autoriza a emissão.
+
+## e-CAC e Caixa Postal (SERPRO Integra Contador)
+
+Só pela API oficial do SERPRO; robô ou raspagem do e-CAC é proibido. Cada
+escritório contrata o próprio Integra Contador (decisão D-15) e cadastra em
+Configurações > Integração SERPRO a Consumer Key, o Consumer Secret e qual
+e-CNPJ do cofre A1 usar no TLS mútuo (`PUT /api/v1/ecac/serpro/credenciais`,
+só responsável/administrador). Chave e segredo ficam cifrados com a mesma
+`CERT_ENCRYPTION_KEY` do cofre (tabela `serpro_credenciais`, RLS forçada).
+Nenhum segredo novo no Secret Manager.
+
+| Variável | Valor hoje | Para ligar em produção |
+|---|---|---|
+| `ECAC_PROVIDER` | `mock` (desligado em produção: 503) | `integra_contador` |
+| `FISCAL_MAILBOX_PROVIDER` | `mock` (desligado em produção: 503) | `serpro` |
+| `SERPRO_AMBIENTE` | vazio | continua vazio. `trial` usa o ambiente de demonstração público do SERPRO (dados simulados, marcados como simulação) e é recusado em produção/staging |
+| `SERPRO_CONSUMER_KEY`, `SERPRO_CONSUMER_SECRET`, `SERPRO_CONTRATANTE_CNPJ`, `SERPRO_AUTOR_PEDIDO_CNPJ`, `SERPRO_CERT_PATH` | vazios | legado: credencial única do ambiente, usada só se o escritório não cadastrou a própria |
+
+Desenvolvimento: `SERPRO_AMBIENTE=trial ECAC_PROVIDER=integra_contador
+FISCAL_MAILBOX_PROVIDER=serpro` fala com o trial (sem custo, sem credencial).
+Caixa Postal: chama primeiro o indicador de mensagens novas (`INNOVAMSG63`) e
+só lista (`MSGCONTRIBUINTE61`, não lidas) quando há novidade. DTE estadual não
+existe por API oficial e não é prometido. Antes de ligar em produção: contrato
+do escritório com o SERPRO, procuração eletrônica de cada cliente para o
+escritório e conferir os códigos de serviço no catálogo do SERPRO.
 
 ## E-mail transacional (Resend)
 

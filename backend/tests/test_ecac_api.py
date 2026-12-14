@@ -3,6 +3,7 @@ import uuid
 from datetime import date, timedelta
 from fastapi import status
 from app.domain.ecac.models import EcacProxy, EcacFiscalSituation
+from app.services.job_queue import run_pending
 
 pytestmark = pytest.mark.integration
 
@@ -62,8 +63,8 @@ async def test_ecac_api_workflow(client_with_auth_a, test_db):
     assert response.status_code == status.HTTP_200_OK
     assert response.json()["status"] == "queued"
 
-    # In TestClient, BackgroundTasks run synchronously before response returns
-    # So the fiscal situation should be populated now! Let's check.
+    # A consulta roda na fila background_jobs (no Cloud Run, kick/tick).
+    assert (await run_pending(test_db))["done"] == 1
     response = http_client.get(f"/api/v1/ecac/fiscal-situation/{client.id}")
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
@@ -91,11 +92,16 @@ async def test_ecac_refresh_mock_in_production_returns_503_without_writing(
 
 
 @pytest.mark.asyncio
-async def test_ecac_integra_contador_stub_returns_503(client_with_auth_a, monkeypatch):
+async def test_ecac_integra_contador_sem_credenciais_returns_503(client_with_auth_a, test_db, monkeypatch):
     from app.core.config import settings
 
     http_client, _, client, _ = client_with_auth_a
+    client.document = "12345678000101"
+    test_db.add(client)
+    await test_db.commit()
     monkeypatch.setattr(settings, "ECAC_PROVIDER", "integra_contador")
+    monkeypatch.setattr(settings, "SERPRO_AMBIENTE", "")
+    monkeypatch.setattr(settings, "SERPRO_CONSUMER_KEY", "")
     response = http_client.post(f"/api/v1/ecac/fiscal-situation/{client.id}/refresh")
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
 
@@ -107,6 +113,7 @@ async def test_ecac_situation_flags_simulated_in_dev(client_with_auth_a, test_db
     test_db.add(client)
     await test_db.commit()
     assert http_client.post(f"/api/v1/ecac/fiscal-situation/{client.id}/refresh").status_code == 200
+    await run_pending(test_db)
     data = http_client.get(f"/api/v1/ecac/fiscal-situation/{client.id}").json()
     assert data["simulated"] is True
     assert "raw_response" not in data

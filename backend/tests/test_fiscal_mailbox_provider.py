@@ -8,6 +8,7 @@ import pytest
 from app.core.config import settings
 from app.domain.fiscal_mailbox.integrations.base import ProviderNotConfiguredError
 from app.domain.fiscal_mailbox.integrations.factory import build_fiscal_mailbox_provider
+from app.domain.ecac.integrations.serpro_cliente import SerproConfig
 from app.domain.fiscal_mailbox.integrations.mock import MockFiscalMailboxProvider
 from app.domain.fiscal_mailbox.integrations.serpro import (
     SerproIntegraContadorProvider,
@@ -40,20 +41,41 @@ async def test_factory_unknown_provider_fails_closed(monkeypatch):
         await build_fiscal_mailbox_provider(None, TENANT_ID)
 
 
-def _serpro_transport(messages_payload):
-    """MockTransport emulating the SERPRO auth + Consultar endpoints."""
+def _config(base_url="https://gw.test/integra-contador/v1"):
+    return SerproConfig(
+        ambiente="producao",
+        base_url=base_url,
+        auth_url="https://auth.test/authenticate",
+        contratante_cnpj="11111111000111",
+        autor_pedido_cnpj="11111111000111",
+        consumer_key="key",
+        consumer_secret="secret",
+    )
+
+
+def _serpro_transport(messages_payload, indicador="1", chamadas=None):
+    """MockTransport do SERPRO: token, indicador (/Monitorar) e lista (/Consultar)."""
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if chamadas is not None:
+            chamadas.append(request.url.path.rsplit("/", 1)[-1])
         if request.url.path.endswith("/authenticate"):
+            assert request.headers["Role-Type"] == "TERCEIROS"
             return httpx.Response(
                 200,
                 json={"access_token": "tok-123", "jwt_token": "jwt-456", "expires_in": 3600},
             )
+        assert request.headers["Authorization"] == "Bearer tok-123"
+        assert request.headers["jwt_token"] == "jwt-456"
+        envelope = json.loads(request.content)
+        assert envelope["pedidoDados"]["idSistema"] == "CAIXAPOSTAL"
+        if request.url.path.endswith("/Monitorar"):
+            assert envelope["pedidoDados"]["idServico"] == "INNOVAMSG63"
+            dados = {"codigo": "00", "conteudo": [{"indicadorMensagensNovas": indicador}]}
+            return httpx.Response(200, json={"status": 200, "dados": json.dumps(dados)})
         if request.url.path.endswith("/Consultar"):
-            assert request.headers["Authorization"] == "Bearer tok-123"
-            assert request.headers["jwt_token"] == "jwt-456"
-            envelope = json.loads(request.content)
-            assert envelope["pedidoDados"]["idSistema"] == "CAIXAPOSTAL"
+            assert envelope["pedidoDados"]["idServico"] == "MSGCONTRIBUINTE61"
+            assert json.loads(envelope["pedidoDados"]["dados"])["statusLeitura"] == 2
             return httpx.Response(
                 200,
                 json={"status": 200, "dados": json.dumps(messages_payload)},
@@ -66,30 +88,31 @@ def _serpro_transport(messages_payload):
 @pytest.mark.asyncio
 async def test_serpro_provider_maps_messages_to_contract():
     payload = {
-        "mensagens": [
-            {
-                "isn": "0001",
-                "assunto": "Intimacao DCTFWeb",
-                "dataEnvio": "20260601120000",
-                "relevancia": "1",
-                "origem": "Receita Federal",
-                "sistema": "DCTFWEB",
-            },
-            {
-                # No id -> skipped by the mapper
-                "assunto": "Mensagem sem id",
-            },
-        ]
+        "codigo": "00",
+        "conteudo": [{
+            "quantidadeMensagens": "2",
+            "listaMensagens": [
+                {
+                    "isn": "0001",
+                    "assuntoModelo": "Intimação ++VARIAVEL++",
+                    "valorParametroAssunto": "DCTFWeb",
+                    "dataEnvio": "20260601",
+                    "horaEnvio": "120000",
+                    "relevancia": "2",
+                    "descricaoOrigem": "Receita Federal",
+                    "codigoSistemaRemetente": "DCTFWEB",
+                },
+                {
+                    # Sem id: o mapeador ignora
+                    "assuntoModelo": "Mensagem sem id",
+                },
+            ],
+        }],
     }
     async with httpx.AsyncClient(transport=_serpro_transport(payload)) as http_client:
         provider = SerproIntegraContadorProvider(
             [{"cnpj": "12.345.678/0001-90", "name": "Tech Solutions Ltda"}],
-            consumer_key="key",
-            consumer_secret="secret",
-            auth_url="https://auth.test/authenticate",
-            base_url="https://gw.test/integra-contador/v1",
-            contratante_cnpj="11111111000111",
-            autor_pedido_cnpj="11111111000111",
+            _config(),
             http_client=http_client,
         )
         messages = await provider.fetch_messages(TENANT_ID)
@@ -97,26 +120,41 @@ async def test_serpro_provider_maps_messages_to_contract():
     assert len(messages) == 1
     msg = messages[0]
     assert msg["external_id"] == "serpro-12345678000190-0001"
-    assert msg["subject"] == "Intimacao DCTFWeb"
+    assert msg["subject"] == "Intimação DCTFWeb"
     assert msg["client_name"] == "Tech Solutions Ltda"
-    assert msg["risk"] == "high"
+    assert msg["risk"] == "high"  # relevancia 2 = com relevância
     assert msg["received_at"].startswith("2026-06-01T12:00:00")
     assert "DCTFWEB" in msg["tags"]
 
 
 @pytest.mark.asyncio
+async def test_serpro_sem_mensagens_novas_nao_lista():
+    """CXP-01: indicador 0 → só a chamada do indicador, nenhuma listagem (cobrada)."""
+    chamadas: list = []
+    transport = _serpro_transport({"mensagens": [{"isn": "1"}]}, indicador="0", chamadas=chamadas)
+    async with httpx.AsyncClient(transport=transport) as http_client:
+        provider = SerproIntegraContadorProvider(
+            [{"cnpj": "12345678000190", "name": "Tech"}], _config(), http_client=http_client
+        )
+        assert await provider.fetch_messages(TENANT_ID) == []
+    assert chamadas == ["authenticate", "Monitorar"]
+
+
+@pytest.mark.asyncio
 async def test_serpro_provider_partial_failure_does_not_abort_sync():
-    """A contribuinte whose Consultar call errors is skipped, not fatal."""
-    calls = {"n": 0}
+    """Um contribuinte com erro (ou sem procuração) é pulado, sem derrubar o lote."""
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/authenticate"):
-            return httpx.Response(
-                200, json={"access_token": "tok", "expires_in": 3600}
-            )
-        calls["n"] += 1
-        if calls["n"] == 1:
+            return httpx.Response(200, json={"access_token": "tok", "expires_in": 3600})
+        envelope = json.loads(request.content)
+        doc = envelope["contribuinte"]["numero"]
+        if doc == "11111111000111":
             return httpx.Response(500, json={"erro": "indisponivel"})
+        if doc == "33333333000133":
+            return httpx.Response(403, json={"mensagens": [{"codigo": "AcessoNegado", "texto": "sem procuração"}]})
+        if request.url.path.endswith("/Monitorar"):
+            return httpx.Response(200, json={"dados": json.dumps({"conteudo": [{"indicadorMensagensNovas": "2"}]})})
         return httpx.Response(
             200,
             json={"status": 200, "dados": json.dumps({"mensagens": [{"isn": "9", "assunto": "OK"}]})},
@@ -126,14 +164,10 @@ async def test_serpro_provider_partial_failure_does_not_abort_sync():
         provider = SerproIntegraContadorProvider(
             [
                 {"cnpj": "11111111000111", "name": "Falha SA"},
+                {"cnpj": "33333333000133", "name": "Sem Procuração ME"},
                 {"cnpj": "22222222000122", "name": "Sucesso ME"},
             ],
-            consumer_key="key",
-            consumer_secret="secret",
-            auth_url="https://auth.test/authenticate",
-            base_url="https://gw.test/v1",
-            contratante_cnpj="11111111000111",
-            autor_pedido_cnpj="11111111000111",
+            _config("https://gw.test/v1"),
             http_client=http_client,
         )
         messages = await provider.fetch_messages(TENANT_ID)

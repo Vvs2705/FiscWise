@@ -29,9 +29,9 @@ Legenda: ✅ operacional · 🟡 parcial (função existe, sem automação exter
 | **Portal do Cliente** | ✅ | Área do cliente final (magic-link/convite) para documentos e guias. |
 | **Guias (DAS/DARF/GPS/ISS)** | 🟡 | Registro, conciliação de pagamento e comprovantes. **Não** gera a guia via PGDAS nem verifica pendência na Receita automaticamente. |
 | **Certificados Digitais (A1/A3)** | ✅ | Cofre do A1 cifrado (AES-256-GCM, arquivo e senha, sem download de volta) e cadastro do A3; o painel destaca os que vencem em 30 dias. |
-| **Caixa Postal Fiscal (e-CAC/DTE)** | 🛠️ | Cliente SERPRO Integra Contador implementado, **desligado por padrão** — requer contrato SERPRO + e-CNPJ + mTLS. |
+| **Caixa Postal Fiscal (e-CAC)** | 🛠️ | Cliente SERPRO Integra Contador implementado (indicador de mensagens novas antes de listar), **desligado por padrão**: cada escritório precisa do próprio contrato SERPRO e do e-CNPJ no cofre. DTE estadual não tem API oficial. |
 | **Notas Fiscais (NFS-e)** | 🛠️ | Cadastro/gestão prontos; **emissão real depende de homologação** na prefeitura/Portal Nacional (hoje usa provider de simulação). |
-| **Central e-CAC / Situação Fiscal** | 🛠️ | Depende do contrato SERPRO (mesma credencial da Caixa Postal). |
+| **Central e-CAC / Situação Fiscal** | 🛠️ | Relatório de situação fiscal (SITFIS) pelo SERPRO implementado e testado contra o ambiente trial; desligado em produção até o escritório cadastrar o próprio contrato SERPRO (mesma credencial da Caixa Postal). |
 | **Monitor Fiscal** | 🛠️ | Consulta automática à Receita depende de integração oficial (SERPRO). |
 | **WhatsApp e Comunicação** | 🛠️ | Régua de cobrança modelada; envio real requer WhatsApp Business API oficial (Meta/BSP). |
 

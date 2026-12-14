@@ -35,7 +35,7 @@ from app.models.sync import SyncConflict, SyncDevice, SyncEvent
 from app.models.api_webhooks import TenantApiKey, WebhookSubscription, WebhookDeliveryLog
 from app.domain.certificados.models import CertificadoA1
 from app.domain.invoices.models import InvoiceIssuer, Invoice, InvoiceEvent, InvoiceRejection
-from app.domain.ecac.models import EcacProxy, EcacFiscalSituation
+from app.domain.ecac.models import EcacProxy, EcacFiscalSituation, SerproCredencial
 from app.domain.guias.models import TaxGuide
 from app.domain.fiscal_mailbox.models import FiscalMailboxMessage
 from app.domain.monthly_closing.models import MonthlyClosing
@@ -84,6 +84,7 @@ __all__ = [
     "InvoiceRejection",
     "EcacProxy",
     "EcacFiscalSituation",
+    "SerproCredencial",
     "TaxGuide",
     "FiscalMailboxMessage",
     "MonthlyClosing",

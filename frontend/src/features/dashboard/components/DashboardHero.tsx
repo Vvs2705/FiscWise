@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   AlertTriangle,
-  BookOpen,
   UserPlus,
   Calendar,
   Upload,
@@ -12,7 +11,7 @@ import {
   Calculator,
   type LucideIcon,
 } from 'lucide-react';
-import { startTour } from '@/lib/tours';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { cn } from '@/lib/utils';
 
 interface DashboardHeroProps {
@@ -28,46 +27,28 @@ interface DashboardHeroProps {
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
-/** Topo do painel: responde "o que faço agora?" antes de qualquer número. */
+/**
+ * Topo do painel: PageHeader "Painel" com a data (PAI-03) e, logo abaixo, a
+ * frase que responde "o que faço agora?". O tour da tela fica no botão Ajuda.
+ */
 export function DashboardHero({ isError, isLoading, summary, hasPending, onStartFocusMode }: DashboardHeroProps) {
-  const navigate = useNavigate();
   const today = new Date().toLocaleDateString('pt-BR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    year: 'numeric',
   });
 
-  return (
-    <div>
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="min-w-0">
-          <p className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            <span className="first-letter:uppercase">{today}</span>
-          </p>
-          <h1
-            id="tour-welcome"
-            className="mt-1 text-2xl font-semibold tracking-tight text-foreground md:text-3xl"
-          >
-            Hoje
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground md:text-base" aria-live="polite">
-            {isLoading ? 'Carregando o resumo do dia...' : summary}
-          </p>
-        </div>
+  const date = today.charAt(0).toUpperCase() + today.slice(1);
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => startTour('dashboard', navigate, '/painel')}
-            className={cn(
-              'inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors duration-100 hover:bg-muted hover:text-foreground',
-              FOCUS_RING,
-            )}
-          >
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            Iniciar guia
-          </button>
-          {hasPending && (
+  return (
+    <div id="tour-welcome">
+      <PageHeader
+        title="Painel"
+        subtitle={date}
+        className="pb-2"
+        actions={
+          hasPending ? (
             <button
               type="button"
               onClick={onStartFocusMode}
@@ -79,9 +60,12 @@ export function DashboardHero({ isError, isLoading, summary, hasPending, onStart
               Resolver agora
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
+      <p className="text-sm text-muted-foreground md:text-base" aria-live="polite">
+        {isLoading ? 'Carregando o resumo do dia...' : summary}
+      </p>
 
       {isError && (
         <motion.div

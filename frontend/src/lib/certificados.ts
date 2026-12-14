@@ -93,7 +93,7 @@ export function formatarDocumentoCertificado(documento: string | null | undefine
 
 export type TomSelo = 'success' | 'warning' | 'danger' | 'neutral';
 
-/** Selo de validade: válido / vence em N dias (≤30 em destaque) / vencido / bloqueado / revogado. */
+/** Selo de validade: válido / vence em N dias (≤15 crítico, ≤30 atenção) / vencido / bloqueado / revogado. */
 export function seloCertificado(
   cert: Pick<CertificadoCofre, 'status' | 'dias_para_vencer' | 'valido_ate'>,
   hoje: Date = new Date(),
@@ -103,6 +103,8 @@ export function seloCertificado(
   const dias = cert.dias_para_vencer ?? diasAte(cert.valido_ate, hoje);
   if (cert.status === 'vencido' || dias < 0) return { label: 'Vencido', tom: 'danger' };
   if (dias === 0) return { label: 'Vence hoje', tom: 'danger' };
+  // CER-01: até 15 dias é crítico (vermelho); de 16 a 30, atenção (âmbar).
+  if (dias <= 15) return { label: `Vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}`, tom: 'danger' };
   if (dias <= 30) return { label: `Vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}`, tom: 'warning' };
   return { label: 'Válido', tom: 'success' };
 }

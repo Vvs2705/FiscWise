@@ -202,7 +202,7 @@ export function buildClientAiSummaryView(summary: ClientAiSummary | null): Clien
   if (!summary) {
     return {
       available: false,
-      summary: 'Resumo de IA indisponivel para este cliente.',
+      summary: 'Resumo de IA indisponível para este cliente.',
       risks: [],
       nextActions: [],
       generatedAt: null,
@@ -214,7 +214,7 @@ export function buildClientAiSummaryView(summary: ClientAiSummary | null): Clien
 
   return {
     available: true,
-    summary: summary.summary?.trim() || 'Resumo de IA sem conteudo retornado.',
+    summary: summary.summary?.trim() || 'A IA não devolveu um resumo para este cliente.',
     risks: summary.risks ?? [],
     nextActions: summary.next_actions ?? [],
     generatedAt: summary.generated_at ?? null,

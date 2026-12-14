@@ -512,7 +512,7 @@ export function FatorRCalculator() {
                       <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                         R$
                       </span>
-                      <input
+                      <input aria-label={col.label}
                         type="text"
                         placeholder="0,00"
                         value={templateRow[col.key] ? maskBRLInput(templateRow[col.key]) : ''}
@@ -574,7 +574,7 @@ export function FatorRCalculator() {
                         <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                           R$
                         </span>
-                        <input
+                        <input aria-label={`${col.label} de ${MONTH_LABELS[idx]}`}
                           type="text"
                           placeholder="0,00"
                           value={row[col.key] ? maskBRLInput(row[col.key]) : ''}

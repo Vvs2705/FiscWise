@@ -1327,10 +1327,10 @@ function TwoFactorCard() {
               </p>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Confirme sua senha atual:</label>
+              <label htmlFor="senha-desativar-2fa" className="text-sm font-medium">Confirme sua senha atual:</label>
               <div className="relative max-w-sm">
                 <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
+                <Input id="senha-desativar-2fa"
                   type={showDisablePass ? 'text' : 'password'}
                   placeholder="••••••••"
                   value={disablePassword}
@@ -2158,16 +2158,16 @@ function BaseConhecimentoTab({
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label="Título do Documento" error={errors.title} required>
-                  <Input
+                <FormField htmlFor="ff-titulo-do-documento" label="Título do Documento" error={errors.title} required>
+                  <Input id="ff-titulo-do-documento"
                     placeholder="Ex: Isenção de ICMS Simples Nacional SP Art. X"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                   />
                 </FormField>
 
-                <FormField label="Categoria" required>
-                  <select
+                <FormField htmlFor="ff-categoria" label="Categoria" required>
+                  <select id="ff-categoria"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
@@ -2180,16 +2180,16 @@ function BaseConhecimentoTab({
                 </FormField>
               </div>
 
-              <FormField label="Fonte / Origem do Conhecimento" error={errors.source}>
-                <Input
+              <FormField htmlFor="ff-fonte-origem-do-conhecimento" label="Fonte / Origem do Conhecimento" error={errors.source}>
+                <Input id="ff-fonte-origem-do-conhecimento"
                   placeholder="Ex: Decreto 45.123/2024 SP ou Manual de Integração do Cliente"
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
                 />
               </FormField>
 
-              <FormField label="Conteúdo / Regra de Aplicação (Instruções detalhadas)" error={errors.content} required>
-                <textarea
+              <FormField htmlFor="ff-conteudo-regra-de-aplicacao-in" label="Conteúdo / Regra de Aplicação (Instruções detalhadas)" error={errors.content} required>
+                <textarea id="ff-conteudo-regra-de-aplicacao-in"
                   className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   placeholder="Descreva aqui o procedimento, FAQ ou regulamento. Seja específico, pois a IA interpretará este texto literalmente para responder às perguntas."
                   value={content}
@@ -2217,7 +2217,7 @@ function BaseConhecimentoTab({
             {/* Search Input */}
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
+              <Input aria-label="Buscar regras e manuais"
                 placeholder="Buscar regras e manuais..."
                 className="pl-9"
                 value={search}
@@ -2545,7 +2545,7 @@ function DesenvolvedorTab() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex gap-2">
-              <Input
+              <Input aria-label="Nome da nova chave"
                 id="new-api-key-name"
                 placeholder="Nome da chave (ex: Integração ERP Totvs)"
                 value={newKeyName}
@@ -2682,7 +2682,7 @@ function DesenvolvedorTab() {
           <CardContent className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-1.5">URL do endpoint</label>
-              <Input
+              <Input aria-label="URL do endpoint"
                 id="webhook-url"
                 placeholder="https://app.example.com/webhooks/fiscwise"
                 value={newWebhookUrl}

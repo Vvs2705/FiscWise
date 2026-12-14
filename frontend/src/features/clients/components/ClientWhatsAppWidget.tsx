@@ -209,7 +209,7 @@ export function ClientWhatsAppWidget({ clientId, clientPhone }: ClientWhatsAppWi
       {/* QUICK REPLY COMPOSER FOOTER */}
       <div className="p-2 border-t border-border bg-card">
         <form onSubmit={handleSendReply} className="flex gap-1.5">
-          <input
+          <input aria-label="Resposta pelo WhatsApp"
             type="text"
             placeholder="Responder pelo WhatsApp..."
             value={replyText}

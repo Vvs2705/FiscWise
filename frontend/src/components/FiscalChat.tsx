@@ -268,7 +268,7 @@ export function FiscalChat({ userPlan: rawPlan = 'FREE' }: Props) {
       {/* Input area */}
       <div className="border-t border-border p-3">
         <div className="flex gap-2">
-          <input
+          <input aria-label="Sua pergunta"
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}

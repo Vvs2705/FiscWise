@@ -56,7 +56,7 @@ class TaxGuideService:
     async def get_guide(self, guide_id: uuid.UUID, tenant_id: uuid.UUID) -> TaxGuide:
         guide = await self.repo.get_by_id(guide_id, tenant_id)
         if not guide:
-            raise HTTPException(status_code=404, detail="Tax guide not found")
+            raise HTTPException(status_code=404, detail="Guia não encontrada.")
         await self._check_overdue(guide)
         return guide
 
@@ -136,11 +136,11 @@ class TaxGuideService:
     async def get_pdf_url(self, guide_id: uuid.UUID, tenant_id: uuid.UUID) -> str:
         guide = await self.get_guide(guide_id, tenant_id)
         if not guide.pdf_storage_path:
-            raise HTTPException(status_code=400, detail="No PDF uploaded for this guide")
+            raise HTTPException(status_code=400, detail="Esta guia ainda não tem PDF enviado.")
         return await get_signed_url("guides", guide.pdf_storage_path, ttl=300)
 
     async def get_receipt_url(self, guide_id: uuid.UUID, tenant_id: uuid.UUID) -> str:
         guide = await self.get_guide(guide_id, tenant_id)
         if not guide.comprovante_storage_path:
-            raise HTTPException(status_code=400, detail="No receipt uploaded for this guide")
+            raise HTTPException(status_code=400, detail="Esta guia ainda não tem comprovante enviado.")
         return await get_signed_url("receipts", guide.comprovante_storage_path, ttl=300)

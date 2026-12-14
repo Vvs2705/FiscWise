@@ -340,7 +340,7 @@ async def get_current_user(
     """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
+        detail="Sessão inválida ou expirada. Entre de novo.",
         headers={"WWW-Authenticate": "Bearer"},
     )
     
@@ -414,13 +414,13 @@ async def get_current_user(
     if request_tenant_id is not None and request_tenant_id != str(user.tenant_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Tenant header does not match authenticated user"
+            detail="O escritório informado não corresponde ao usuário conectado."
         )
 
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Inactive user account"
+            detail="Conta inativa. Entre em contato com o suporte."
         )
 
     if user.role == UserRole.CLIENT and not _client_path_allowed(request.url.path):
@@ -428,7 +428,7 @@ async def get_current_user(
         # dados do portal; todo o resto é rota de equipe do escritório.
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Client portal users cannot access office routes"
+            detail="Acesso do portal do cliente não abre as telas do escritório."
         )
 
     if user.role != UserRole.CLIENT:
@@ -492,7 +492,7 @@ async def get_current_device(
     if request_tenant_id is not None and request_tenant_id != str(tenant_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Tenant header does not match authenticated user",
+            detail="O escritório informado não corresponde ao usuário conectado.",
         )
 
     await _set_current_tenant_context(db, tenant_id)
@@ -511,7 +511,7 @@ async def get_current_device(
     if user.role == UserRole.CLIENT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Client portal users cannot access office routes",
+            detail="Acesso do portal do cliente não abre as telas do escritório.",
         )
     valid_after = getattr(user, "tokens_valid_after", None)
     if valid_after is not None:
@@ -558,7 +558,7 @@ async def _authenticate_api_key(request: Request, raw_key: str, db: AsyncSession
 
     invalid = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid API key",
+        detail="Chave de API inválida.",
         headers={"WWW-Authenticate": "ApiKey"},
     )
     key = await verify_api_key(db, raw_key.strip())
@@ -571,7 +571,7 @@ async def _authenticate_api_key(request: Request, raw_key: str, db: AsyncSession
     if request_tenant_id is not None and request_tenant_id != str(key.tenant_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Tenant header does not match API key",
+            detail="O escritório informado não corresponde à chave de API.",
         )
 
     await _set_current_tenant_context(db, key.tenant_id)
@@ -619,6 +619,6 @@ async def get_current_principal(
 
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Not authenticated",
+        detail="Entre na sua conta para continuar.",
         headers={"WWW-Authenticate": "Bearer"},
     )

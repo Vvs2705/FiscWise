@@ -18,6 +18,7 @@ from app.domain.ecac.repository import EcacRepository
 from app.domain.ecac.schemas import EcacProxyCreate, EcacProxyUpdate, EcacProxyResponse, EcacFiscalSituationResponse
 from app.domain.ecac.integrations.integra_contador import IntegraContadorProvider
 from app.domain.ecac.integrations.factory import (
+    ECAC_NAO_CONFIGURADO,
     EcacProviderNotConfiguredError,
     build_ecac_provider,
 )
@@ -94,7 +95,7 @@ async def get_proxy(
     repo = EcacRepository(db)
     proxy = await repo.get_proxy_by_id(id, _tenant_id(current_user))
     if not proxy:
-        raise HTTPException(status_code=404, detail="Proxy not found")
+        raise HTTPException(status_code=404, detail="Procuração não encontrada.")
     return proxy
 
 @router.put("/proxies/{id}", response_model=EcacProxyResponse)
@@ -107,7 +108,7 @@ async def update_proxy(
     repo = EcacRepository(db)
     proxy = await repo.get_proxy_by_id(id, _tenant_id(current_user))
     if not proxy:
-        raise HTTPException(status_code=404, detail="Proxy not found")
+        raise HTTPException(status_code=404, detail="Procuração não encontrada.")
 
     # Revogação é terminal: revogar de novo é idempotente; nada mais muda a procuração.
     if proxy.status == "revogada":
@@ -134,7 +135,7 @@ async def get_fiscal_situation(
     service = EcacService(repo)
     situation = await service.get_fiscal_situation(client_id, _tenant_id(current_user))
     if not situation:
-        raise HTTPException(status_code=404, detail="Fiscal situation not consulted yet. Call POST /refresh first.")
+        raise HTTPException(status_code=404, detail="A situação fiscal deste cliente ainda não foi consultada. Peça uma consulta primeiro.")
     return situation
 
 @router.post("/fiscal-situation/{client_id}/refresh", response_model=dict)
@@ -154,13 +155,14 @@ async def refresh_fiscal_situation(
         )
     )
     if not result.scalar_one_or_none():
-        raise HTTPException(status_code=404, detail="Client not found")
+        raise HTTPException(status_code=404, detail="Cliente não encontrado neste escritório.")
 
     # Valida o provider antes de enfileirar: em produção com mock, 503 sem gravar.
     try:
         provider = build_ecac_provider()
     except EcacProviderNotConfiguredError as exc:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+        logger.warning("ecac_indisponivel: %s", exc)
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=ECAC_NAO_CONFIGURADO)
     if isinstance(provider, IntegraContadorProvider):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

@@ -32,6 +32,7 @@ from typing import Optional
 import httpx
 
 from app.core.http_client import ExternalServiceError, request_with_retry
+from app.core.log_seguro import mask_email, mask_emails_no_texto
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +97,7 @@ async def send_email(
         logger.info(
             "Email not sent (provider disabled or no RESEND_API_KEY). "
             "to=%s subject=%r [fallback mode — body redacted]",
-            to,
+            mask_email(to),
             subject,
         )
         return False
@@ -134,26 +135,26 @@ async def send_email(
                 pass
             logger.info(
                 "Email sent via Resend. to=%s subject=%r id=%s",
-                to,
+                mask_email(to),
                 subject,
                 delivery_id,
             )
             return True
 
-        # Non-2xx: log status + a short, non-sensitive snippet of the error.
+        # Non-2xx: status + trecho do erro, sem o destinatário (o Resend o ecoa).
         logger.warning(
             "Resend returned non-2xx. to=%s subject=%r status=%s detail=%s",
-            to,
+            mask_email(to),
             subject,
             resp.status_code,
-            (resp.text or "")[:300],
+            mask_emails_no_texto((resp.text or "")[:300]),
         )
         return False
 
     except (httpx.HTTPError, ExternalServiceError) as exc:
         logger.warning(
             "Resend request failed (network/timeout). to=%s subject=%r error=%s",
-            to,
+            mask_email(to),
             subject,
             exc,
         )
@@ -161,7 +162,7 @@ async def send_email(
     except Exception as exc:  # pragma: no cover - defensive catch-all
         logger.error(
             "Unexpected error sending email. to=%s subject=%r error=%s",
-            to,
+            mask_email(to),
             subject,
             exc,
         )

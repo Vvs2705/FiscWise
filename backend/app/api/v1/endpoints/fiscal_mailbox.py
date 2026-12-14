@@ -1,3 +1,4 @@
+import logging
 import uuid
 from typing import List, Optional
 
@@ -16,10 +17,12 @@ from app.domain.fiscal_mailbox.schemas import (
 from app.core.integration_mode import is_production_like
 from app.domain.fiscal_mailbox.integrations.base import ProviderNotConfiguredError
 from app.domain.fiscal_mailbox.integrations.factory import (
+    CAIXA_POSTAL_NAO_CONFIGURADA,
     build_fiscal_mailbox_provider,
     current_provider_name,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fiscal-mailbox", tags=["Fiscal Mailbox"])
 
 
@@ -37,7 +40,7 @@ async def provider_status(current_user: User = Depends(get_current_user)):
         provider=name,
         simulated=simulated,
         sync_available=not blocked,
-        message="Caixa postal exige SERPRO (não configurado)" if blocked else None,
+        message=CAIXA_POSTAL_NAO_CONFIGURADA if blocked else None,
     )
 
 
@@ -67,7 +70,7 @@ async def get_message(
 ):
     message = await _service(db).get_message(message_id, current_user.tenant_id)
     if not message:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mensagem não encontrada.")
     return message
 
 
@@ -79,7 +82,7 @@ async def mark_read(
 ):
     message = await _service(db).set_status(message_id, current_user.tenant_id, "read")
     if not message:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mensagem não encontrada.")
     return message
 
 
@@ -91,7 +94,7 @@ async def mark_resolved(
 ):
     message = await _service(db).set_status(message_id, current_user.tenant_id, "resolved")
     if not message:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mensagem não encontrada.")
     return message
 
 
@@ -105,9 +108,9 @@ async def sync_messages(
     try:
         provider = await build_fiscal_mailbox_provider(db, current_user.tenant_id)
     except ProviderNotConfiguredError as exc:
+        logger.warning("caixa_postal_indisponivel tenant=%s: %s", current_user.tenant_id, exc)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc) if "SERPRO (não configurado)" in str(exc)
-            else f"Fiscal mailbox provider misconfigured: {exc}",
+            detail=CAIXA_POSTAL_NAO_CONFIGURADA,
         )
     return await _service(db).sync_messages(current_user.tenant_id, provider)

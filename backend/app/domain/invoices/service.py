@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -13,6 +14,8 @@ from app.domain.invoices.validators import validate_cpf_cnpj
 from app.domain.invoices.events import dispatch_invoice_event
 from app.domain.invoices.providers.base import NfseProvider, TransientEmissionError
 from app.core.audit import audit_log
+
+logger = logging.getLogger(__name__)
 
 
 def emissao_exige_certificado() -> bool:
@@ -73,7 +76,7 @@ class InvoiceService:
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="An issuer with this CNPJ already exists for this tenant."
+                detail="Já existe um emissor com este CNPJ neste escritório."
             )
 
         # SEC-B13: client_id do payload precisa ser cliente deste escritório.
@@ -100,14 +103,14 @@ class InvoiceService:
         if payload.tomador_cpf_cnpj and not validate_cpf_cnpj(payload.tomador_cpf_cnpj):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid CPF or CNPJ for tomador."
+                detail="CPF/CNPJ do tomador inválido."
             )
         
         # 2. Valor do serviço deve ser > 0
         if payload.valor_servico <= 0:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Valor do serviço must be greater than zero."
+                detail="O valor do serviço deve ser maior que zero."
             )
 
         # 3. Competência não pode ser futura (mês/ano)
@@ -118,7 +121,7 @@ class InvoiceService:
         ):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Competência cannot be a future month."
+                detail="A competência não pode ser um mês futuro."
             )
 
         await ensure_client_in_tenant(self.repo.db, tenant_id, payload.client_id)
@@ -128,7 +131,7 @@ class InvoiceService:
         if not issuer:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Invoice issuer not found."
+                detail="Emissor da nota não encontrado neste escritório."
             )
 
         invoice = Invoice(
@@ -157,7 +160,7 @@ class InvoiceService:
         if not invoice:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Invoice not found."
+                detail="Nota fiscal não encontrada."
             )
         return invoice
 
@@ -176,7 +179,7 @@ class InvoiceService:
         
         # Valid state transitions: draft -> validating -> queued, or rejected -> draft -> validating -> queued
         if invoice.status not in ("draft", "rejected"):
-            raise ValueError(f"Cannot emit invoice from status: {invoice.status}")
+            raise ValueError(f"Nota no status {invoice.status} não pode ser emitida")
 
         if emissao_exige_certificado():
             # Emissão real só com o emissor liberado (modo + certificado válido
@@ -205,7 +208,7 @@ class InvoiceService:
         invoice = await self.get_invoice(invoice_id, tenant_id)
         
         if invoice.status != "queued":
-            raise ValueError(f"Cannot process emission from status: {invoice.status}")
+            raise ValueError(f"Nota no status {invoice.status} não pode ir para processamento")
             
         invoice.status = "processing"
         await self.repo.update_invoice(invoice)
@@ -344,7 +347,7 @@ class InvoiceService:
         invoice = await self.get_invoice(invoice_id, tenant_id)
 
         if invoice.status != "issued":
-            raise ValueError(f"Cannot cancel invoice from status: {invoice.status}")
+            raise ValueError(f"Nota no status {invoice.status} não pode ser cancelada")
 
         invoice.status = "cancel_requested"
         await self.repo.update_invoice(invoice)
@@ -376,16 +379,22 @@ class InvoiceService:
                 await dispatch_invoice_event(self.repo.db, invoice, "cancel_failed", {"error": "Provider rejected cancellation"})
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Provider rejected cancellation request."
+                    detail="O emissor da NFS-e recusou o cancelamento da nota."
                 )
 
+        except HTTPException:
+            raise
         except Exception as e:
+            # O texto da exceção (URL, resposta do emissor) fica só no log.
+            logger.warning("nfse_cancelamento_falhou nota=%s: %s", invoice.id, e, exc_info=True)
             invoice.status = "issued"
             await self.repo.update_invoice(invoice)
-            await dispatch_invoice_event(self.repo.db, invoice, "cancel_failed", {"exception": str(e)})
+            await dispatch_invoice_event(
+                self.repo.db, invoice, "cancel_failed", {"exception": type(e).__name__}
+            )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Cancellation failed with error: {str(e)}"
+                detail="Não foi possível cancelar a nota agora. Tente de novo em instantes.",
             )
 
         return invoice

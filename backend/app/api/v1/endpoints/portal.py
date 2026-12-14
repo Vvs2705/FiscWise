@@ -83,6 +83,17 @@ class AcceptInviteResponse(BaseModel):
     user_id: uuid.UUID
 
 
+_STATUS_CONVITE_PT = {
+    InviteStatus.ACCEPTED: "Este convite já foi aceito.",
+    InviteStatus.REJECTED: "Este convite foi recusado.",
+    InviteStatus.EXPIRED: "Este convite expirou. Peça um novo ao escritório.",
+}
+
+
+def _convite_encerrado(status_convite) -> str:
+    return _STATUS_CONVITE_PT.get(status_convite, "Este convite não está mais válido.")
+
+
 @router.post("/invites", response_model=InviteClientResponse, status_code=status.HTTP_201_CREATED)
 async def invite_client(
     request: InviteClientRequest,
@@ -98,7 +109,7 @@ async def invite_client(
     if not current_user.is_admin_or_owner():
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only administrators can invite clients"
+            detail="Só o responsável ou um administrador do escritório pode convidar clientes."
         )
     await ensure_feature(db, current_user.tenant_id, FEATURE_PORTAL_CLIENTE, current_user.email)
 
@@ -116,7 +127,7 @@ async def invite_client(
     if not client:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Client not found"
+            detail="Cliente não encontrado neste escritório."
         )
 
     # Check if invite already exists and is active
@@ -134,7 +145,7 @@ async def invite_client(
     if existing_invite:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="An active invitation already exists for this email"
+            detail="Já existe um convite ativo para este e-mail."
         )
 
     # Create invitation (valid for 30 days)
@@ -170,7 +181,7 @@ async def get_invite(
     if not invite:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Invitation not found"
+            detail="Convite não encontrado."
         )
 
     # Check if expired
@@ -180,13 +191,13 @@ async def get_invite(
         await db.commit()
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
-            detail="Invitation has expired"
+            detail="Este convite expirou. Peça um novo ao escritório."
         )
 
     if invite.status != InviteStatus.PENDING:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invitation has been {invite.status}"
+            detail=_convite_encerrado(invite.status)
         )
 
     return InviteClientResponse.from_orm(invite)
@@ -214,14 +225,14 @@ async def accept_invite(
     if not invite:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Invitation not found"
+            detail="Convite não encontrado."
         )
 
     # Validate invitation
     if invite.status != InviteStatus.PENDING:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invitation has been {invite.status}"
+            detail=_convite_encerrado(invite.status)
         )
 
     if _is_expired(invite.expires_at):
@@ -230,7 +241,7 @@ async def accept_invite(
         await db.commit()
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
-            detail="Invitation has expired"
+            detail="Este convite expirou. Peça um novo ao escritório."
         )
 
     # Convite feito antes de o escritório perder o recurso não cria acesso novo.
@@ -318,7 +329,7 @@ async def get_my_data(
     if current_user.role != UserRole.CLIENT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="This endpoint is only for client users"
+            detail="Esta área é só para clientes do portal."
         )
 
     # Find the accounting client linked to this user
@@ -335,7 +346,7 @@ async def get_my_data(
     if not client:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="No client data found for this user"
+            detail="Nenhum cliente ligado a este acesso."
         )
 
     return {
@@ -562,7 +573,7 @@ async def get_portal_preview(
     if current_user.role == UserRole.CLIENT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Use /portal/my-overview for client accounts",
+            detail="Clientes do portal veem os próprios dados na página inicial do portal.",
         )
 
     result = await db.execute(
@@ -575,7 +586,7 @@ async def get_portal_preview(
     )
     client = result.scalar_one_or_none()
     if not client:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado neste escritório.")
 
     return await _portal_payload(db, current_user.tenant_id, client)
 
@@ -593,7 +604,7 @@ async def get_my_overview(
     if current_user.role != UserRole.CLIENT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="This endpoint is only for client users",
+            detail="Esta área é só para clientes do portal.",
         )
 
     result = await db.execute(
@@ -608,7 +619,7 @@ async def get_my_overview(
     if not client:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="No client data found for this user",
+            detail="Nenhum cliente ligado a este acesso.",
         )
 
     return await _portal_payload(db, current_user.tenant_id, client)
@@ -619,7 +630,7 @@ async def _my_client(db: AsyncSession, current_user: User) -> AccountingClient:
     if current_user.role != UserRole.CLIENT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="This endpoint is only for client users",
+            detail="Esta área é só para clientes do portal.",
         )
     client = (
         await db.execute(
@@ -634,7 +645,7 @@ async def _my_client(db: AsyncSession, current_user: User) -> AccountingClient:
     if not client:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="No client data found for this user",
+            detail="Nenhum cliente ligado a este acesso.",
         )
     return client
 
@@ -994,7 +1005,7 @@ async def request_magic_link(
     if not current_user.is_admin_or_owner():
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only owners and admins can issue magic links",
+            detail="Só o responsável ou um administrador do escritório pode enviar link de acesso.",
         )
     await ensure_feature(db, current_user.tenant_id, FEATURE_PORTAL_CLIENTE, current_user.email)
     if body.client_id is None and body.email is None:
@@ -1012,7 +1023,7 @@ async def request_magic_link(
             )
         ).scalar_one_or_none()
         if not client:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Client not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Cliente não encontrado neste escritório.")
         client_user = await _ensure_portal_user(
             db, current_user.tenant_id, client, body.email or client.email
         )
@@ -1045,8 +1056,8 @@ async def request_magic_link(
 
     if not email_service.is_configured():
         logger.info(
-            "Magic link emitido em modo manual (e-mail não configurado) para %s por %s",
-            client_user.email, current_user.email,
+            "Magic link emitido em modo manual (e-mail não configurado) para user=%s por user=%s",
+            client_user.id, current_user.id,
         )
         return {
             **response,
@@ -1072,7 +1083,7 @@ async def request_magic_link(
             "reason": "O provedor de e-mail recusou o envio. Tente novamente em instantes.",
         }
 
-    logger.info("Magic link enviado por e-mail para %s por %s", client_user.email, current_user.email)
+    logger.info("Magic link enviado por e-mail para user=%s por user=%s", client_user.id, current_user.id)
     return {**response, "sent": True, "delivery": "email"}
 
 
@@ -1220,8 +1231,8 @@ async def verify_magic_link(
     )
 
     logger.info(
-        "Magic link verified and JWT issued for client user %s (tenant %s)",
-        user.email, user.tenant_id,
+        "Magic link verified and JWT issued for client user=%s (tenant %s)",
+        user.id, user.tenant_id,
     )
 
     return {

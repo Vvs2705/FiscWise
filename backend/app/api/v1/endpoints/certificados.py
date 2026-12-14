@@ -86,7 +86,8 @@ def _exigir_gestor(user: User) -> None:
 
 
 def _erro(exc: servico.ErroRegra) -> HTTPException:
-    return HTTPException(status_code=exc.status, detail=str(exc))
+    # ErroRegra só carrega texto escrito para o usuário (ver servico.ErroRegra).
+    return HTTPException(status_code=exc.status, detail=exc.mensagem)
 
 
 async def _cert_ou_404(db: AsyncSession, cert_id: uuid.UUID, tenant_id: uuid.UUID) -> CertificadoA1:

@@ -308,7 +308,7 @@ async def link_inbox_to_client(
     inbox = result.scalar_one_or_none()
 
     if not inbox:
-        raise ValueError("Inbox not found")
+        raise ValueError("Conversa não encontrada")
 
     if client_id:
         # Verify client exists and belongs to the tenant
@@ -319,7 +319,7 @@ async def link_inbox_to_client(
         res_client = await db.execute(stmt_client)
         client = res_client.scalar_one_or_none()
         if not client:
-            raise ValueError("Client not found")
+            raise ValueError("Cliente não encontrado neste escritório.")
         
         inbox.client_id = client_id
         inbox.customer_name = client.name
@@ -352,7 +352,7 @@ async def convert_message_to_task(
     message = result.scalar_one_or_none()
 
     if not message:
-        raise ValueError("Message not found")
+        raise ValueError("Mensagem não encontrada.")
 
     # 2. Get inbox
     stmt_inbox = select(WhatsAppInbox).where(WhatsAppInbox.id == message.inbox_id)
@@ -360,7 +360,7 @@ async def convert_message_to_task(
     inbox = res_inbox.scalar_one_or_none()
 
     if not inbox or not inbox.client_id:
-        raise ValueError("Inbox is not linked to a client. Please link it before creating tasks.")
+        raise ValueError("Conversa sem cliente vinculado: vincule antes de criar tarefas")
 
     # 3. Create DeadlineItem
     task = DeadlineItem(

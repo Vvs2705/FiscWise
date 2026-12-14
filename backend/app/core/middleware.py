@@ -108,7 +108,7 @@ class TenantMiddleware(BaseHTTPMiddleware):
             return JSONResponse(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 content={
-                    "detail": "Missing required header: X-Tenant-ID",
+                    "detail": "Falta o cabeçalho X-Tenant-ID com o escritório.",
                     "error_code": "TENANT_ID_REQUIRED",
                     "message": "All protected endpoints require the X-Tenant-ID header for tenant isolation"
                 }
@@ -120,7 +120,7 @@ class TenantMiddleware(BaseHTTPMiddleware):
             return JSONResponse(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 content={
-                    "detail": "Invalid X-Tenant-ID header",
+                    "detail": "Cabeçalho X-Tenant-ID inválido.",
                     "error_code": "TENANT_ID_INVALID",
                     "message": "X-Tenant-ID must be a valid UUID"
                 }

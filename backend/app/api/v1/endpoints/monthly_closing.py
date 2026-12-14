@@ -1,3 +1,4 @@
+import logging
 import re
 import uuid
 from typing import List, Optional
@@ -18,6 +19,7 @@ from app.domain.monthly_closing.schemas import (
     DossierResult,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/monthly-closing", tags=["Monthly Closing"])
 
 _COMPETENCE_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -39,7 +41,7 @@ def _validate_competence(competence: str) -> str:
     if not _COMPETENCE_RE.match(competence):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="competence must be in YYYY-MM format",
+            detail="Informe a competência no formato AAAA-MM.",
         )
     return competence
 
@@ -64,7 +66,7 @@ async def get_closing(
 ):
     closing = await _service(db).get_closing(closing_id, current_user.tenant_id)
     if not closing:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Closing not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fechamento não encontrado.")
     return _to_response(closing)
 
 
@@ -96,9 +98,10 @@ async def update_checklist_item(
             notes=payload.notes,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        logger.info("fechamento_item_ausente fechamento=%s: %s", closing_id, exc)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item do checklist não encontrado.")
     if not closing:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Closing not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fechamento não encontrado.")
     return _to_response(closing)
 
 
@@ -110,7 +113,7 @@ async def generate_dossier(
 ):
     closing = await _service(db).generate_dossier(closing_id, current_user.tenant_id)
     if not closing:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Closing not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fechamento não encontrado.")
     return DossierResult(
         url=f"/api/v1/monthly-closing/{closing.id}/dossier.pdf",
         generated_at=closing.dossier_generated_at,
@@ -126,7 +129,7 @@ async def download_dossier_pdf(
     """Stream the dossier PDF rendered from the current closing state."""
     closing = await _service(db).get_closing(closing_id, current_user.tenant_id)
     if not closing:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Closing not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fechamento não encontrado.")
 
     client_name = closing.client.name if closing.client else None
     client_cnpj = closing.client.document if closing.client else None

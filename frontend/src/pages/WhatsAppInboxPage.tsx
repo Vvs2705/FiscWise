@@ -186,7 +186,7 @@ export function WhatsAppInboxPage() {
               placeholder="Buscar contatos..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-border bg-card py-2 pl-9 pr-4 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
+              className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-4 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
             />
           </div>
         </div>
@@ -366,7 +366,7 @@ export function WhatsAppInboxPage() {
 
                           {/* MEDIA ANEXO IF DOCUMENT/IMAGE */}
                           {msg.media_url && (
-                            <div className="mt-2 rounded-xl bg-background p-3 border border-border space-y-2">
+                            <div className="mt-2 rounded-lg bg-background p-3 border border-border space-y-2">
                               <div className="flex items-center gap-2">
                                 {msg.message_type === 'image' ? (
                                   <Image className="h-4 w-4 text-success" />
@@ -467,12 +467,12 @@ export function WhatsAppInboxPage() {
                   placeholder="Escreva uma mensagem..."
                   value={messageText}
                   onChange={(e) => setMessageText(e.target.value)}
-                  className="flex-1 rounded-xl border border-border bg-card px-4 py-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
+                  className="flex-1 rounded-lg border border-border bg-card px-4 py-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
                 />
                 <Button
                   type="submit"
                   disabled={!messageText.trim() || sendMutation.isPending}
-                  className="rounded-xl px-4 bg-success text-success-foreground hover:bg-success/90 shrink-0"
+                  className="rounded-lg px-4 bg-success text-success-foreground hover:bg-success/90 shrink-0"
                 >
                   <SendHorizontal className="h-4 w-4" />
                 </Button>
@@ -557,7 +557,7 @@ export function WhatsAppInboxPage() {
           <p className="text-xs text-muted-foreground leading-relaxed">
             Isto criará um prazo operacional na agenda de prazos do cliente. O corpo da mensagem será copiado como descrição detalhada da tarefa.
           </p>
-          <div className="rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground font-mono italic">
+          <div className="rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground font-mono italic">
             "{selectedMessage?.body}"
           </div>
           <FormField label="Título da Tarefa" htmlFor="task_title">

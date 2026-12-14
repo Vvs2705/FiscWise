@@ -186,7 +186,7 @@ export function ClientStatusReportModal({
               <Users className="w-4.5 h-4.5 text-inherit" />
               Quadro de Sócios (QSA)
             </h2>
-            <div className="overflow-hidden border border-border rounded-xl">
+            <div className="overflow-hidden border border-border rounded-lg">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-muted border-b border-border text-muted-foreground font-semibold print:bg-slate-100">
@@ -220,7 +220,7 @@ export function ClientStatusReportModal({
           {deadlines.length === 0 ? (
             <p className="text-xs text-muted-foreground italic">Nenhum compromisso pendente cadastrado.</p>
           ) : (
-            <div className="overflow-hidden border border-border rounded-xl">
+            <div className="overflow-hidden border border-border rounded-lg">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-muted border-b border-border text-muted-foreground font-semibold print:bg-slate-100">
@@ -265,7 +265,7 @@ export function ClientStatusReportModal({
           {companyDocs.length === 0 ? (
             <p className="text-xs text-muted-foreground italic">Nenhum documento arquivado.</p>
           ) : (
-            <div className="overflow-hidden border border-border rounded-xl">
+            <div className="overflow-hidden border border-border rounded-lg">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-muted border-b border-border text-muted-foreground font-semibold print:bg-slate-100">
@@ -303,7 +303,7 @@ export function ClientStatusReportModal({
               <Key className="w-4.5 h-4.5 text-inherit" />
               Certificados Digitais
             </h2>
-            <div className="overflow-hidden border border-border rounded-xl">
+            <div className="overflow-hidden border border-border rounded-lg">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-muted border-b border-border text-muted-foreground font-semibold print:bg-slate-100">
@@ -343,7 +343,7 @@ export function ClientStatusReportModal({
               <DollarSign className="w-4.5 h-4.5 text-inherit" />
               Faturamento e Honorários Recorrentes
             </h2>
-            <div className="overflow-hidden border border-border rounded-xl">
+            <div className="overflow-hidden border border-border rounded-lg">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-muted border-b border-border text-muted-foreground font-semibold print:bg-slate-100">

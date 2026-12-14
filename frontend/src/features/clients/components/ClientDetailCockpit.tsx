@@ -917,7 +917,7 @@ FiscWise`,
             {showPartnerForm && (
               <form
                 onSubmit={handleSubmitPartner(onPartnerSubmit)}
-                className="fiscwise-surface rounded-xl border border-primary/20 bg-card p-5 space-y-4"
+                className="fiscwise-surface rounded-lg border border-primary/20 bg-card p-5 space-y-4"
               >
                 <h4 className="text-xs font-semibold text-primary uppercase">
                   {partnerToEdit ? 'Editar Sócio' : 'Cadastrar Sócio'}
@@ -979,14 +979,14 @@ FiscWise`,
 
             <div className="space-y-3">
               {partners.length === 0 ? (
-                <div className="text-center py-10 border border-dashed rounded-xl text-muted-foreground">
+                <div className="text-center py-10 border border-dashed rounded-lg text-muted-foreground">
                   Nenhum sócio vinculado a esta empresa.
                 </div>
               ) : (
                 partners.map((partner) => (
                   <div
                     key={partner.id}
-                    className="fiscwise-surface flex items-center justify-between p-4 rounded-xl border border-border/80"
+                    className="fiscwise-surface flex items-center justify-between p-4 rounded-lg border border-border/80"
                   >
                     <div>
                       <div className="flex items-center gap-2 mb-1">
@@ -1027,7 +1027,7 @@ FiscWise`,
           <div className="space-y-6">
             {/* Alert on Expired Docs */}
             {companyDocs.some((d) => isExpired(d.expiration_date)) && (
-              <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 flex gap-3 items-start">
+              <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 flex gap-3 items-start">
                 <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-sm font-semibold text-destructive">Documentos Vencidos</h4>
@@ -1046,7 +1046,7 @@ FiscWise`,
               {isLoadingParsedDocs ? (
                 <div className="py-4 text-center text-xs text-muted-foreground">Carregando documentos com IA...</div>
               ) : parsedClientDocs.length === 0 ? (
-                <div className="text-center py-6 border border-dashed rounded-xl text-xs text-muted-foreground">
+                <div className="text-center py-6 border border-dashed rounded-lg text-xs text-muted-foreground">
                   Nenhum documento processado por IA.
                 </div>
               ) : (
@@ -1054,7 +1054,7 @@ FiscWise`,
                   {parsedClientDocs.map((doc) => {
                     const aiView = buildDocumentAiView(doc);
                     return (
-                      <div key={doc.id} className="fiscwise-surface rounded-xl border p-4 space-y-3">
+                      <div key={doc.id} className="fiscwise-surface rounded-lg border p-4 space-y-3">
                         <div className="flex justify-between items-start">
                           <div>
                             <h4 className="font-semibold text-sm text-foreground truncate max-w-[200px]" title={doc.name}>
@@ -1084,7 +1084,7 @@ FiscWise`,
             </div>
 
             {/* Upload Document */}
-            <div className="fiscwise-surface border rounded-xl p-5 space-y-4">
+            <div className="fiscwise-surface border rounded-lg p-5 space-y-4">
               <h3 className="text-xs font-semibold text-foreground">
                 Upload de Documento Oficial
               </h3>
@@ -1125,7 +1125,7 @@ FiscWise`,
                 <div className="text-center py-8 text-muted-foreground text-sm">Nenhum documento oficial.</div>
               ) : (
                 companyDocs.map((doc) => (
-                  <div key={doc.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-xl border border-border/80">
+                  <div key={doc.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-lg border border-border/80">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-semibold text-foreground">{docTypeLabel(doc.document_type)}</span>
@@ -1171,7 +1171,7 @@ FiscWise`,
               const overdueCount = clientDeadlines.filter((d) => d.status === 'overdue').length;
               if (overdueCount === 0) return null;
               return (
-                <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 flex gap-3 items-center justify-between">
+                <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 flex gap-3 items-center justify-between">
                   <div className="flex gap-2.5 items-center">
                     <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
                     <span className="text-xs text-destructive font-semibold">
@@ -1193,13 +1193,13 @@ FiscWise`,
               );
             })()}
             {clientDeadlines.length === 0 ? (
-              <div className="text-center py-10 border border-dashed rounded-xl text-muted-foreground text-sm">
+              <div className="text-center py-10 border border-dashed rounded-lg text-muted-foreground text-sm">
                 Nenhum prazo cadastrado para este cliente.
               </div>
             ) : (
               <div className="space-y-3">
                 {clientDeadlines.map((dl) => (
-                  <div key={dl.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-xl border border-border/80">
+                  <div key={dl.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-lg border border-border/80">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-semibold text-foreground">{dl.title}</span>
@@ -1231,13 +1231,13 @@ FiscWise`,
               Guia DAS & Receitas
             </h3>
             {dasPayments.length === 0 ? (
-              <div className="text-center py-10 border border-dashed rounded-xl text-muted-foreground text-sm">
+              <div className="text-center py-10 border border-dashed rounded-lg text-muted-foreground text-sm">
                 Nenhuma guia DAS gerada para este cliente.
               </div>
             ) : (
               <div className="space-y-3">
                 {dasPayments.map((das) => (
-                  <div key={das.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-xl border border-border/80">
+                  <div key={das.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-lg border border-border/80">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-semibold text-foreground">Competência {das.period}</span>
@@ -1271,7 +1271,7 @@ FiscWise`,
               const hasExpiring = clientCertificates.some((c) => c.status === 'expiring' || c.status === 'expired');
               if (!hasExpiring) return null;
               return (
-                <div className="rounded-xl border border-warning/20 bg-warning/5 p-4 flex gap-3 items-center justify-between">
+                <div className="rounded-lg border border-warning/20 bg-warning/5 p-4 flex gap-3 items-center justify-between">
                   <div className="flex gap-2.5 items-center">
                     <AlertTriangle className="h-5 w-5 text-warning shrink-0" />
                     <span className="text-xs text-warning font-semibold">
@@ -1293,7 +1293,7 @@ FiscWise`,
               );
             })()}
             {clientCertificates.length === 0 ? (
-              <div className="text-center py-10 border border-dashed rounded-xl text-muted-foreground text-sm">
+              <div className="text-center py-10 border border-dashed rounded-lg text-muted-foreground text-sm">
                 Nenhum certificado cadastrado para este cliente.
               </div>
             ) : (
@@ -1388,7 +1388,7 @@ FiscWise`,
               ) : (
                 <div className="space-y-2">
                   {billingHistory.map((invoice) => (
-                    <div key={invoice.id} className="fiscwise-surface flex items-center justify-between p-3 rounded-xl border border-border/80 text-xs">
+                    <div key={invoice.id} className="fiscwise-surface flex items-center justify-between p-3 rounded-lg border border-border/80 text-xs">
                       <div>
                         <p className="font-semibold text-foreground">{invoice.description}</p>
                         <p className="text-muted-foreground">Vencimento: {dateBR(invoice.due_date)}</p>
@@ -1435,7 +1435,7 @@ FiscWise`,
                     rows={10}
                     value={composedMessage}
                     onChange={(e) => setComposedMessage(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-background p-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent scrollbar"
+                    className="w-full rounded-lg border border-border bg-background p-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent scrollbar"
                   />
                 </FormField>
 
@@ -1470,7 +1470,7 @@ FiscWise`,
             </div>
 
             {/* Acesso ao portal do cliente (link mágico, sem senha) */}
-            <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h4 className="text-sm font-semibold text-foreground">Portal do cliente</h4>
                 <p className="text-xs text-muted-foreground">
@@ -1640,7 +1640,7 @@ FiscWise`,
                   rows={8}
                   defaultValue={client.notes || ''}
                   placeholder="Digite anotações operacionais, preferências do cliente ou rotinas particulares..."
-                  className="w-full rounded-xl border border-border bg-background p-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent scrollbar"
+                  className="w-full rounded-lg border border-border bg-background p-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent scrollbar"
                 />
               </FormField>
               <div className="flex justify-end">

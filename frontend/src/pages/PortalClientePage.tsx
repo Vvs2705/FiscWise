@@ -108,7 +108,7 @@ export function PortalClientePage() {
         ) : (
           <>
             {/* Client preview banner */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-card p-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold text-sm">
                   {initials(preview.client.name)}
@@ -170,7 +170,7 @@ export function PortalClientePage() {
                 </div>
 
                 {preview.closing ? (
-                  <div className="rounded-xl border border-border bg-card p-5">
+                  <div className="rounded-lg border border-border bg-card p-5">
                     <h3 className="mb-3 text-sm font-semibold text-foreground">
                       Situação do fechamento — {competenceLabel(preview.closing.competence)}
                     </h3>
@@ -189,7 +189,7 @@ export function PortalClientePage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
+                  <div className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
                     Nenhum fechamento gerado para este cliente ainda.{' '}
                     <Link to="/fechamento" className="text-primary hover:underline">Gerar rotina mensal</Link>
                   </div>

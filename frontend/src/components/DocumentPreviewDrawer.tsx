@@ -64,11 +64,11 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
               isPdf ? (
                 <iframe
                   src={document.file_url}
-                  className="w-full h-full min-h-[60vh] rounded-xl border border-border bg-background shadow-sm"
+                  className="w-full h-full min-h-[60vh] rounded-lg border border-border bg-background shadow-sm"
                   title={document.name}
                 />
               ) : isImage ? (
-                <div className="w-full h-full flex items-center justify-center bg-black/5 rounded-xl border p-4 max-h-[65vh] overflow-hidden">
+                <div className="w-full h-full flex items-center justify-center bg-black/5 rounded-lg border p-4 max-h-[65vh] overflow-hidden">
                   <img
                     src={document.file_url}
                     className="max-h-full max-w-full object-contain rounded shadow-sm"
@@ -106,7 +106,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
           {/* AI Info & Details Panel */}
           <div className="w-full md:w-80 shrink-0 p-6 overflow-y-auto space-y-6 scrollbar">
             {/* AI Insights Card */}
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-4 shadow-glow-sm">
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-4 shadow-glow-sm">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <Sparkles className="h-4 w-4 text-primary" />

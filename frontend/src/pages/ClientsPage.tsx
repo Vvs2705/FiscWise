@@ -875,7 +875,7 @@ export function ClientsPage() {
       </div>
 
       {!isLoading && !isError && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/80 bg-card p-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/80 bg-card p-2">
           <div
             className="flex gap-1"
             role="tablist"

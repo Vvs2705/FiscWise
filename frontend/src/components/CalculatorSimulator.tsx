@@ -76,7 +76,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleSubmit} data-plan={userPlan} className="space-y-5 rounded-xl border border-border bg-card p-6">
+      <form onSubmit={handleSubmit} data-plan={userPlan} className="space-y-5 rounded-lg border border-border bg-card p-6">
         <h3 className="text-sm font-medium text-muted-foreground">
           Dados da simulação
         </h3>
@@ -223,7 +223,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.08 }}
-                    className={`relative rounded-xl border p-4 transition-all ${
+                    className={`relative rounded-lg border p-4 transition-all ${
                       isRecommended
                         ? 'border-success/40 bg-success/5 shadow-sm'
                         : 'border-border bg-card'
@@ -263,7 +263,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
 
             {/* AI recommendation */}
             {result.ai_recommendation && (
-              <div className="rounded-xl border border-primary/25 bg-primary/5 px-5 py-4">
+              <div className="rounded-lg border border-primary/25 bg-primary/5 px-5 py-4">
                 <div className="mb-2 flex items-center gap-2">
                   <BrainCircuit className="h-4 w-4 text-primary" />
                   <p className="text-sm font-semibold text-foreground">Recomendação da IA</p>
@@ -278,7 +278,7 @@ export function CalculatorSimulator({ userPlan = 'FREE' }: Props = {}) {
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.3 }}
-                className="flex items-center gap-3 rounded-xl border border-primary/25 bg-primary/5 px-5 py-4"
+                className="flex items-center gap-3 rounded-lg border border-primary/25 bg-primary/5 px-5 py-4"
               >
                 <TrendingDown className="h-6 w-6 shrink-0 text-primary" />
                 <div>

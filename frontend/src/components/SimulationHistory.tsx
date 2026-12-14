@@ -80,7 +80,7 @@ export function SimulationHistory({ userPlan = 'FREE' }: Props = {}) {
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-12 text-center">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-destructive/20 bg-destructive/5 py-12 text-center">
         <AlertCircle className="h-8 w-8 text-destructive" />
         <p className="text-sm font-medium text-destructive">{error}</p>
         <button
@@ -95,7 +95,7 @@ export function SimulationHistory({ userPlan = 'FREE' }: Props = {}) {
 
   if (simulations.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-muted/20 py-16 text-center">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-muted/20 py-16 text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted border border-border">
           <History className="h-6 w-6 text-muted-foreground" />
         </div>
@@ -134,7 +134,7 @@ export function SimulationHistory({ userPlan = 'FREE' }: Props = {}) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
-            className="rounded-xl border border-border bg-card overflow-hidden"
+            className="rounded-lg border border-border bg-card overflow-hidden"
           >
             {/* Summary row */}
             <div className="flex items-center justify-between gap-4 px-4 py-3">

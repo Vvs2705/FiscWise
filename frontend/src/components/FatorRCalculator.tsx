@@ -476,7 +476,7 @@ export function FatorRCalculator() {
   return (
     <div className="space-y-6">
       {/* ---------- Apply-all toggle ---------- */}
-      <div className="rounded-xl border border-border bg-card p-4">
+      <div className="rounded-lg border border-border bg-card p-4">
         <button
           type="button"
           onClick={() => setShowApplyAll((v) => !v)}
@@ -538,7 +538,7 @@ export function FatorRCalculator() {
       </div>
 
       {/* ---------- Spreadsheet table ---------- */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <div className="rounded-lg border border-border bg-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-xs">
             <thead>
@@ -665,7 +665,7 @@ export function FatorRCalculator() {
             {/* Summary cards */}
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
               {/* RBT12 */}
-              <div className="rounded-xl border border-border bg-card p-4">
+              <div className="rounded-lg border border-border bg-card p-4">
                 <p className="text-xs font-semibold text-muted-foreground mb-1">
                   RBT12
                 </p>
@@ -675,7 +675,7 @@ export function FatorRCalculator() {
               </div>
 
               {/* Folha 12M */}
-              <div className="rounded-xl border border-border bg-card p-4">
+              <div className="rounded-lg border border-border bg-card p-4">
                 <p className="text-xs font-semibold text-muted-foreground mb-1">
                   Folha 12M
                 </p>
@@ -685,7 +685,7 @@ export function FatorRCalculator() {
               </div>
 
               {/* Fator R */}
-              <div className="rounded-xl border border-border bg-card p-4">
+              <div className="rounded-lg border border-border bg-card p-4">
                 <p className="text-xs font-semibold text-muted-foreground mb-1">
                   Fator R
                 </p>
@@ -702,7 +702,7 @@ export function FatorRCalculator() {
 
               {/* Anexo */}
               <div
-                className={`rounded-xl border p-4 ${
+                className={`rounded-lg border p-4 ${
                   result.anexo === 'III'
                     ? 'border-success/40 bg-success/5'
                     : 'border-destructive/40 bg-destructive/5'
@@ -729,7 +729,7 @@ export function FatorRCalculator() {
             </div>
 
             {/* Monthly DAS table */}
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="rounded-lg border border-border bg-card overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -788,7 +788,7 @@ export function FatorRCalculator() {
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.2 }}
-              className="rounded-xl border border-border bg-card p-5"
+              className="rounded-lg border border-border bg-card p-5"
             >
               <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                 {result.savings > 0 ? (
@@ -852,7 +852,7 @@ export function FatorRCalculator() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/5 px-5 py-4"
+                className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/5 px-5 py-4"
               >
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
                 <div>

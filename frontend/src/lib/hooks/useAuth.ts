@@ -17,10 +17,15 @@ import {
 } from '@/lib/auth';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import axios from 'axios';
 import { getApiErrorMessage } from '@/lib/api';
 import { OFFICE_HOME } from '@/features/portal/access';
+
+// PERF-01: o sonner (~10 kB) fica fora do caminho crítico do /login e do
+// /register; só baixa quando um aviso precisa aparecer.
+function avisar(tipo: 'error' | 'success' | 'info' | 'warning', mensagem: string) {
+  void import('sonner').then(({ toast }) => toast[tipo](mensagem));
+}
 
 /**
  * Resolve a user-friendly auth error message while distinguishing failure
@@ -131,7 +136,7 @@ export function useAuth() {
       irAposEntrar();
     } catch (error: unknown) {
       const message = getAuthErrorMessage(error, 'Erro ao criar conta');
-      toast.error(message);
+      avisar('error', message);
       throw error;
     } finally {
       setIsLoading(false);
@@ -185,7 +190,7 @@ export function useAuth() {
       irAposEntrar();
     } catch (error: unknown) {
       const message = getAuthErrorMessage(error, 'Erro ao criar conta');
-      toast.error(message);
+      avisar('error', message);
       throw error;
     } finally {
       setIsLoading(false);

@@ -74,7 +74,7 @@ export function LoginPitch({ className }: { className?: string }) {
           <div className="overflow-hidden rounded-lg border border-border bg-card shadow-md">
             <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
               <p className="text-sm font-semibold text-foreground">Hoje</p>
-              <p className="font-mono text-xs tabular-nums text-muted-foreground">
+              <p className="text-xs tabular-nums text-muted-foreground">
                 3 obrigações · 1 certificado
               </p>
             </div>
@@ -99,7 +99,7 @@ export function LoginPitch({ className }: { className?: string }) {
             <div className="proof-enter border-t border-border bg-muted/50 px-4 py-3" style={step(5)}>
               <div className="flex items-baseline justify-between gap-3 text-xs">
                 <span className="font-medium text-foreground">Fechamento do mês</span>
-                <span className="font-mono tabular-nums text-muted-foreground">38 de 52 clientes</span>
+                <span className="tabular-nums text-muted-foreground">38 de 52 clientes</span>
               </div>
               <div
                 className="mt-2 h-1.5 overflow-hidden rounded-full bg-border"

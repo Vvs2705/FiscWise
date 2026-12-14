@@ -219,6 +219,18 @@ class ClienteNfseNacional:
     async def consultar_dps(self, id_dps: str) -> RespostaSefin:
         return await self._req("GET", f"/dps/{id_dps}", tentativas=2)
 
+    async def consultar_convenio(self, codigo_municipio: str) -> RespostaSefin:
+        """Parâmetros do convênio do município (ADN, API de Parâmetros Municipais).
+
+        Base: ``.../parametrizacao``; rota ``GET /{codigoMunicipio}/convenio``. O
+        manual dos contribuintes descreve o caminho como
+        ``/parametros_municipais/{codigoMunicipio}/convenio``; no ar, a API fica
+        no ADN sob ``/parametrizacao`` (Portal NFS-e, "APIs - Prod. Restrita e
+        Produção").
+        """
+        codigo = re.sub(r"\D", "", str(codigo_municipio or ""))
+        return await self._req("GET", f"/{codigo}/convenio", tentativas=2)
+
     async def registrar_evento(self, chave: str, evento_assinado: bytes) -> RespostaSefin:
         return await self._req(
             "POST",

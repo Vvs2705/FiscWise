@@ -276,6 +276,21 @@ class Settings(BaseSettings):
     # Série da DPS usada pelo FiscWise (1 a 4 dígitos) e versão do aplicativo.
     NFSE_SERIE_DPS: str = "1"
     NFSE_VERSAO_APLICATIVO: str = "FiscWise-1.0"
+    # Versão do leiaute da DPS por ambiente (NFS-02): "1.01" (NT 004 + NT 007,
+    # endpoint /SefinNacional) ou "1.02" (NT 009). Produção na 1.02 usa o
+    # endpoint /v2. O XSD 1.02 oficial fica em NFSE_XSD_DIR_V102 (vazio = pasta
+    # esquemas_v1_02 do módulo nfse_nacional); sem ele a DPS 1.02 não sai.
+    NFSE_VERSAO_DPS_PRODUCAO: str = "1.01"
+    NFSE_VERSAO_DPS_RESTRITA: str = "1.02"
+    NFSE_SEFIN_URL_PRODUCAO_V102: str = "https://sefin.nfse.gov.br/v2"
+    NFSE_XSD_DIR_V102: str = ""
+    # Convênio do município (NFS-01): antes de emitir, consulta a API de
+    # Parâmetros Municipais do ADN; município fora do Emissor Nacional é
+    # bloqueado com mensagem clara.
+    NFSE_VERIFICAR_CONVENIO: bool = True
+    NFSE_PARAMETRIZACAO_URL_PRODUCAO: str = "https://adn.nfse.gov.br/parametrizacao"
+    NFSE_PARAMETRIZACAO_URL_RESTRITA: str = "https://adn.producaorestrita.nfse.gov.br/parametrizacao"
+    NFSE_CONVENIO_CACHE_SEGUNDOS: float = 21600.0
 
     # Fiscal mailbox (e-CAC / DTE) provider: "mock" | "serpro"
     # "serpro" uses the Integra Contador gateway (Caixa Postal) and requires

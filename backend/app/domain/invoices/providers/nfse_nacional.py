@@ -1,6 +1,7 @@
 """Provider real da NFS-e pelo padrão nacional (Sefin Nacional).
 
-Fluxo de emissão: monta a DPS (leiaute 1.01) → valida no XSD oficial → assina
+Fluxo de emissão: confere o convênio do município (NFS-01) → monta a DPS na
+versão do ambiente (NFS-02, ``leiaute.py``) → valida no XSD oficial → assina
 com o certificado do cofre → envia (gzip+base64, TLS mútuo) → lê a NFS-e
 autorizada. Se a resposta se perder depois do envio (timeout), consulta a DPS
 pelo Id antes de desistir: o Id é fixo para série+número, então reenviar ou
@@ -19,29 +20,39 @@ from app.core.config import settings
 from app.domain.invoices.providers.base import NfseProvider, TransientEmissionError
 from app.domain.nfse_nacional.assinatura import AssinaturaInvalida, assinar_xml
 from app.domain.nfse_nacional.cliente import ClienteNfseNacional, ErroConexaoNfse, RespostaSefin, de_gzip_b64
+from app.domain.nfse_nacional.convenio import (
+    CODIGO_BLOQUEIO,
+    CertificadoRecusadoNoConvenio,
+    ConvenioIndisponivel,
+    verificar_convenio,
+)
 from app.domain.nfse_nacional.dps import (
     AMBIENTE_HOMOLOGACAO,
     AMBIENTE_PRODUCAO,
     DpsInvalida,
     montar_dps,
     montar_id_dps,
-    validar_xml,
 )
 from app.domain.nfse_nacional.eventos import montar_cancelamento
+from app.domain.nfse_nacional.leiaute import Leiaute, leiaute_do_ambiente, validar_no_leiaute
 
 logger = logging.getLogger(__name__)
 
 SEM_CERTIFICADO = "Certificado digital não configurado para este emissor."
+CONFIGURACAO_INVALIDA = "A configuração da NFS-e no servidor está inválida (versão do leiaute). Avise o suporte."
 
 
 def _ambiente() -> str:
     return AMBIENTE_PRODUCAO if (settings.NFSE_AMBIENTE or "").lower() == "producao" else AMBIENTE_HOMOLOGACAO
 
 
-def _base_url() -> str:
-    if _ambiente() == AMBIENTE_PRODUCAO:
-        return settings.NFSE_SEFIN_URL_PRODUCAO
-    return settings.NFSE_SEFIN_URL_RESTRITA
+def _leiaute() -> Leiaute:
+    return leiaute_do_ambiente(_ambiente())
+
+
+def _falha(descricao: str, codigo: str, **extra: Any) -> dict:
+    return {"status": "failed", "protocol": None, "descricao": descricao,
+            "rejeicoes": [{"codigo": codigo, "descricao": descricao, "complemento": ""}], "raw": {}, **extra}
 
 
 def _numero_nfse(xml: bytes) -> Optional[str]:
@@ -64,9 +75,9 @@ class NfseNacionalProvider(NfseProvider):
         # transport: só para testes (httpx.MockTransport).
         self._transport = transport
 
-    def _cliente(self, material: Any) -> ClienteNfseNacional:
+    def _cliente(self, material: Any, base_url: Optional[str] = None) -> ClienteNfseNacional:
         return ClienteNfseNacional(
-            base_url=_base_url(),
+            base_url=base_url or _leiaute().url_sefin,
             material=material,
             timeout=settings.NFSE_TIMEOUT_SECONDS,
             ca_bundle=settings.NFSE_CA_BUNDLE,
@@ -112,18 +123,58 @@ class NfseNacionalProvider(NfseProvider):
                     "alertas": resp.alertas},
         }
 
+    async def _conferir_convenio(self, municipio: Any, material: Any, leiaute: Leiaute) -> Optional[dict]:
+        """NFS-01: devolve o resultado de bloqueio, ou None se o município pode emitir.
+
+        Município sem código IBGE válido segue para a montagem da DPS, que
+        recusa com a mensagem própria.
+        """
+        if not settings.NFSE_VERIFICAR_CONVENIO:
+            return None
+        codigo = re.sub(r"\D", "", str(municipio or ""))
+        if len(codigo) != 7:
+            return None
+        try:
+            situacao = await verificar_convenio(self._cliente(material, leiaute.url_parametrizacao), codigo)
+        except ConvenioIndisponivel as exc:
+            raise TransientEmissionError(
+                "Não foi possível consultar o convênio do município no Sistema Nacional agora."
+            ) from exc
+        except CertificadoRecusadoNoConvenio as exc:
+            return _falha(str(exc), "TLS")
+        if situacao.pode_emitir:
+            return None
+        return {
+            "status": "rejected",
+            "protocol": None,
+            "codigo_rejeicao": CODIGO_BLOQUEIO,
+            "descricao": situacao.motivo,
+            "rejeicoes": [{"codigo": CODIGO_BLOQUEIO, "descricao": situacao.motivo, "complemento": ""}],
+            "raw": {"etapa": "convenio", "convenio": situacao.como_dict()},
+        }
+
     async def emit(self, invoice_data: dict, material: Optional[Any] = None) -> dict:
         if material is None:
-            return {"status": "failed", "protocol": None, "descricao": SEM_CERTIFICADO,
-                    "rejeicoes": [{"codigo": "CERT", "descricao": SEM_CERTIFICADO, "complemento": ""}], "raw": {}}
+            return _falha(SEM_CERTIFICADO, "CERT")
+        try:
+            leiaute = _leiaute()
+        except ValueError:
+            logger.error("nfse_nacional configuracao de versao invalida")
+            return _falha(CONFIGURACAO_INVALIDA, "CONFIG")
+
+        bloqueio = await self._conferir_convenio(invoice_data.get("municipio_ibge"), material, leiaute)
+        if bloqueio is not None:
+            return bloqueio
+
         try:
             dps = montar_dps(
                 invoice_data,
                 ambiente=_ambiente(),
                 versao_aplicativo=settings.NFSE_VERSAO_APLICATIVO,
                 serie_padrao=settings.NFSE_SERIE_DPS,
+                versao=leiaute.versao,
             )
-            validar_xml(dps.xml, "DPS_v1.01.xsd")
+            validar_no_leiaute(dps.xml, leiaute, "DPS")
             assinado = assinar_xml(
                 dps.xml, referencia_id=dps.id_dps, chave_pem=material.chave_pem, cert_pem=material.cert_pem
             )
@@ -133,7 +184,7 @@ class NfseNacionalProvider(NfseProvider):
                     "rejeicoes": [{"codigo": "FISCWISE", "descricao": str(exc), "complemento": ""}],
                     "raw": {"etapa": "montagem"}}
 
-        cliente = self._cliente(material)
+        cliente = self._cliente(material, leiaute.url_sefin)
         try:
             resp = await cliente.enviar_dps(assinado)
         except ErroConexaoNfse as exc:
@@ -164,6 +215,10 @@ class NfseNacionalProvider(NfseProvider):
             return {"status": "failed", "descricao": SEM_CERTIFICADO, "raw": {}}
         autor = kwargs.get("documento_autor") or getattr(material, "documento", None)
         try:
+            leiaute = _leiaute()
+        except ValueError:
+            return {"status": "failed", "descricao": CONFIGURACAO_INVALIDA, "raw": {}}
+        try:
             evento = montar_cancelamento(
                 chave_acesso=protocol,
                 documento_autor=autor,
@@ -171,8 +226,9 @@ class NfseNacionalProvider(NfseProvider):
                 codigo_motivo=str(kwargs.get("codigo_motivo") or "1"),
                 ambiente=_ambiente(),
                 versao_aplicativo=settings.NFSE_VERSAO_APLICATIVO,
+                versao=leiaute.versao,
             )
-            validar_xml(evento.xml, "pedRegEvento_v1.01.xsd")
+            validar_no_leiaute(evento.xml, leiaute, "evento")
             assinado = assinar_xml(
                 evento.xml, referencia_id=evento.id_evento, chave_pem=material.chave_pem, cert_pem=material.cert_pem
             )
@@ -180,7 +236,7 @@ class NfseNacionalProvider(NfseProvider):
             return {"status": "rejected", "descricao": str(exc),
                     "rejeicoes": [{"codigo": "FISCWISE", "descricao": str(exc), "complemento": ""}], "raw": {}}
         try:
-            resp = await self._cliente(material).registrar_evento(protocol, assinado)
+            resp = await self._cliente(material, leiaute.url_sefin).registrar_evento(protocol, assinado)
         except ErroConexaoNfse as exc:
             return {"status": "failed", "descricao": str(exc), "raw": {"transitorio": exc.transitorio}}
         if resp.ok:
@@ -233,6 +289,15 @@ class NfseNacionalProvider(NfseProvider):
             detalhes["certificado_recusado"] = exc.certificado_recusado
             return {"ok": False, "mensagem": str(exc), "detalhes": detalhes}
         detalhes["http_status"] = resp.status_code
+        detalhes["versao_leiaute"] = _leiaute().versao
+        if settings.NFSE_VERIFICAR_CONVENIO and len(municipio) == 7:
+            try:
+                situacao = await verificar_convenio(
+                    self._cliente(material, _leiaute().url_parametrizacao), municipio
+                )
+                detalhes["convenio"] = situacao.como_dict()
+            except (ConvenioIndisponivel, CertificadoRecusadoNoConvenio) as exc:
+                detalhes["convenio"] = {"municipio": municipio, "pode_emitir": None, "motivo": str(exc)}
         if resp.status_code in (200, 404):
             return {"ok": True, "mensagem": "Conexão aceita: o Sistema Nacional NFS-e reconheceu o certificado.",
                     "detalhes": detalhes}

@@ -1,4 +1,4 @@
-"""DPS — Declaração de Prestação de Serviço (padrão nacional, leiaute 1.01).
+"""DPS — Declaração de Prestação de Serviço (padrão nacional, leiaute 1.01 ou 1.02).
 
 Fonte do leiaute: XSD oficial DPS_v1.01.xsd / tiposComplexos_v1.01.xsd /
 tiposSimples_v1.01.xsd (empacotados no nfelib, MIT). Pontos do XSD usados aqui:
@@ -27,9 +27,13 @@ Contrato de ``invoice_data`` (o serviço de notas monta; veja
     o que torna a emissão idempotente na Sefin),
     municipio_prestacao_ibge (opcional; padrão = município do emissor).
 
-Campos de IBS/CBS (grupo IBSCBS, NT 004) ficam de fora por padrão: o Sistema
-Nacional ainda aceita DPS sem o grupo. Quando passar a ser obrigatório,
-preencher em ``_grupo_ibscbs``.
+Versão (NFS-02): ``montar_dps(..., versao=)`` grava ``DPS/@versao``. A escolha
+por ambiente fica em ``leiaute.py``. Grupo IBSCBS (IBS/CBS da Reforma
+Tributária) só na 1.02: a 1.01 de produção rejeita a DPS que o traz (E1235).
+Na 1.02 ele vem de ``invoice_data["ibscbs"]`` (cst, cclasstrib, cindop,
+ind_dest, ind_final opcional) e é exigido a partir de 01/01/2027. Pela NT 009
+(item 2.16), CST e cClassTrib ficam direto em ``IBSCBS/valores/trib``, sem o
+subgrupo ``gIBSCBS``.
 """
 
 from __future__ import annotations
@@ -46,6 +50,9 @@ from lxml import etree
 
 NS_NFSE = "http://www.sped.fazenda.gov.br/nfse"
 VERSAO_LEIAUTE = "1.01"
+VERSOES_SUPORTADAS = ("1.01", "1.02")
+# A partir desta competência a DPS precisa do grupo IBSCBS.
+DATA_IBSCBS_OBRIGATORIO = date(2027, 1, 1)
 TZ_BR = pytz.timezone("America/Sao_Paulo")
 
 AMBIENTE_PRODUCAO = "1"
@@ -177,6 +184,42 @@ def _sub(pai: etree._Element, nome: str, texto: Any = None) -> etree._Element:
     return el
 
 
+def aceita_ibscbs(versao: str) -> bool:
+    """A 1.01 de produção rejeita o grupo IBSCBS (E1235); a 1.02 o recebe."""
+    return versao != "1.01"
+
+
+def _grupo_ibscbs(inf: etree._Element, dados: Any) -> None:
+    """Grupo IBSCBS da DPS 1.02, depois de ``valores``.
+
+    Ordem do leiaute: indFinal, cIndOp, indDest, valores/trib (CST, cClassTrib).
+    """
+    if not isinstance(dados, dict):
+        raise DpsInvalida("Dados de IBS/CBS em formato inválido.")
+    cst = _digitos(dados.get("cst"))
+    classe = _digitos(dados.get("cclasstrib"))
+    ind_op = _digitos(dados.get("cindop"))
+    ind_dest = str(dados.get("ind_dest") if dados.get("ind_dest") is not None else "0").strip()
+    faltando = [nome for nome, valor in (("CST", cst), ("cClassTrib", classe), ("cIndOp", ind_op)) if not valor]
+    if faltando:
+        raise DpsInvalida(f"IBS/CBS incompleto: informe {', '.join(faltando)}.")
+    if len(cst) != 3 or len(classe) != 6 or len(ind_op) != 6:
+        raise DpsInvalida("IBS/CBS: CST tem 3 dígitos, cClassTrib e cIndOp têm 6.")
+    if ind_dest not in ("0", "1"):
+        raise DpsInvalida("IBS/CBS: indDest deve ser 0 ou 1.")
+    grupo = _sub(inf, "IBSCBS")
+    ind_final = dados.get("ind_final")
+    if ind_final is not None:
+        if str(ind_final) not in ("0", "1"):
+            raise DpsInvalida("IBS/CBS: indFinal deve ser 0 ou 1.")
+        _sub(grupo, "indFinal", str(ind_final))
+    _sub(grupo, "cIndOp", ind_op)
+    _sub(grupo, "indDest", ind_dest)
+    trib = _sub(_sub(grupo, "valores"), "trib")
+    _sub(trib, "CST", cst)
+    _sub(trib, "cClassTrib", classe)
+
+
 def _pessoa_documento(pai: etree._Element, documento: str) -> None:
     doc = _digitos(documento)
     if len(doc) == 14:
@@ -193,8 +236,11 @@ def montar_dps(
     ambiente: str = AMBIENTE_HOMOLOGACAO,
     versao_aplicativo: str = "FiscWise-1.0",
     serie_padrao: str = "1",
+    versao: str = VERSAO_LEIAUTE,
 ) -> DpsMontada:
     """Monta a DPS (sem assinatura) a partir dos dados da nota."""
+    if versao not in VERSOES_SUPORTADAS:
+        raise DpsInvalida(f"Versão do leiaute da DPS não suportada: {versao!r}.")
     avisos: list[str] = []
     documento = _digitos(invoice_data.get("cnpj_emissor") or invoice_data.get("cpf_emissor"))
     municipio = _digitos(invoice_data.get("municipio_ibge"))
@@ -226,7 +272,7 @@ def montar_dps(
         avisos.append(aviso_trib)
 
     raiz = etree.Element(f"{{{NS_NFSE}}}DPS", nsmap={None: NS_NFSE})
-    raiz.set("versao", VERSAO_LEIAUTE)
+    raiz.set("versao", versao)
     inf = _sub(raiz, "infDPS")
     inf.set("Id", id_dps)
     _sub(inf, "tpAmb", ambiente)
@@ -234,7 +280,8 @@ def montar_dps(
     _sub(inf, "verAplic", versao_aplicativo[:20])
     _sub(inf, "serie", str(int(serie)))
     _sub(inf, "nDPS", str(int(numero)))
-    _sub(inf, "dCompet", _data(invoice_data.get("competencia")))
+    competencia = _data(invoice_data.get("competencia"))
+    _sub(inf, "dCompet", competencia)
     _sub(inf, "tpEmit", "1")  # 1 = prestador
     _sub(inf, "finNFSe", "0")  # NFS-e regular
     _sub(inf, "cLocEmi", municipio)
@@ -289,6 +336,28 @@ def montar_dps(
     tot = _sub(trib, "totTrib")
     _sub(tot, "indTotTrib", "0")
 
+    ibscbs = invoice_data.get("ibscbs")
+    a_partir_de_2027 = date.fromisoformat(competencia) >= DATA_IBSCBS_OBRIGATORIO
+    if aceita_ibscbs(versao):
+        if ibscbs:
+            _grupo_ibscbs(inf, ibscbs)
+        elif a_partir_de_2027:
+            raise DpsInvalida(
+                "A partir de 01/01/2027 a DPS precisa dos dados de IBS/CBS (CST, cClassTrib e "
+                "cIndOp). Preencha esses campos no cadastro do emissor antes de emitir."
+            )
+    else:
+        if ibscbs:
+            avisos.append(
+                f"Dados de IBS/CBS não enviados: o leiaute {versao} da produção rejeita o grupo "
+                "IBSCBS (E1235). Eles entram quando a emissão passar para a versão 1.02."
+            )
+        if a_partir_de_2027:
+            avisos.append(
+                f"Competência a partir de 2027 emitida no leiaute {versao}, sem IBS/CBS: migrar a "
+                "emissão para a versão 1.02 assim que a homologação terminar."
+            )
+
     xml = etree.tostring(raiz, xml_declaration=True, encoding="UTF-8")
     return DpsMontada(id_dps=id_dps, xml=xml, avisos=avisos)
 
@@ -312,6 +381,8 @@ def montar_invoice_data(invoice: Any, issuer: Any, *, numero_dps: int | str, ser
         "tomador_email": getattr(invoice, "tomador_email", None),
         "numero_dps": str(numero_dps),
         "serie_dps": serie_dps,
+        # IBS/CBS (DPS 1.02): opcional até o cadastro do emissor ter esses campos.
+        "ibscbs": getattr(issuer, "ibscbs", None),
     }
 
 

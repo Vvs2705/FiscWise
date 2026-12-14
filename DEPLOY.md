@@ -231,13 +231,12 @@ mudaram desde a revisão que está no ar. Push com pytest vermelho não publica.
 
 #### Proteção da `main` (CI-03, passo seu no GitHub e no Cloudflare)
 
-O deploy do backend já espera o CI. Falta travar o resto:
+O deploy do backend já espera o CI. Situação de cada ponta:
 
-1. GitHub → Settings → Branches (ou Rules → Rulesets) → regra para `main`:
-   exigir os status checks **Backend test and Docker build**, **Frontend lint
-   and build** e **Semgrep (SAST + secrets)** antes do merge; bloquear force push.
-   Merge fast-forward local continua possível para quem administra o repo, mas
-   o deploy do backend segue esperando o CI.
+1. GitHub: **já feito.** A `main` tem um ruleset que exige PR, histórico linear,
+   bloqueia force push e exige os checks **Backend test and Docker build**,
+   **Frontend lint and build**, **Frontend contrast (axe)**, **Semgrep (SAST +
+   secrets)** e **Security Scans (SAST, Dependency, Secrets)**. Não afrouxar.
 2. Cloudflare Pages publica o frontend direto do push, sem esperar o CI.
    Opções: (a) em Settings → Builds & deployments, desligar o deploy automático
    da produção e publicar pelo `wrangler pages deploy dist` num job depois do CI

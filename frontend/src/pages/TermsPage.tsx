@@ -93,7 +93,7 @@ export function TermsPage() {
               desistir da primeira contratação de um plano pago em até 7 (sete) dias contados do pagamento,
               sem precisar justificar, como prevê o art. 49 do Código de Defesa do Consumidor. Basta cancelar
               a assinatura no sistema e pedir a devolução pelo e-mail{' '}
-              <a href="mailto:juridico@fiscwise.com.br" className="text-primary hover:underline">
+              <a href="mailto:juridico@fiscwise.com.br" className="text-primary underline underline-offset-2">
                 juridico@fiscwise.com.br
               </a>
               , e o valor pago é devolvido integralmente, pelo mesmo meio de pagamento, via Mercado Pago.
@@ -192,7 +192,7 @@ export function TermsPage() {
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               O tratamento de dados pessoais segue a{' '}
               <strong>Lei Geral de Proteção de Dados (Lei 13.709/2018 — LGPD)</strong>. Consulte nossa{' '}
-              <Link to="/privacidade" className="text-primary hover:underline">
+              <Link to="/privacidade" className="text-primary underline underline-offset-2">
                 Política de Privacidade
               </Link>{' '}
               para detalhes sobre coleta, uso, retenção e seus direitos como titular de dados.
@@ -200,7 +200,7 @@ export function TermsPage() {
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Sobre os dados que o escritório cadastra a respeito dos seus clientes, o escritório é o
               controlador e o FiscWise é o operador. Ao aceitar estes Termos, o Contratante também aceita o{' '}
-              <Link to="/dpa" className="text-primary hover:underline">
+              <Link to="/dpa" className="text-primary underline underline-offset-2">
                 Acordo de Tratamento de Dados
               </Link>
               , que faz parte deste contrato. O escritório declara ter base legal para cadastrar esses dados
@@ -240,7 +240,7 @@ export function TermsPage() {
             <h2 className="text-lg font-semibold">13. Contato</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Dúvidas sobre estes Termos de Uso podem ser enviadas para:{' '}
-              <a href="mailto:juridico@fiscwise.com.br" className="text-primary hover:underline">
+              <a href="mailto:juridico@fiscwise.com.br" className="text-primary underline underline-offset-2">
                 juridico@fiscwise.com.br
               </a>
             </p>

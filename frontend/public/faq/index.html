@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Perguntas frequentes — FiscWise</title>
   <meta name="description" content="Respostas diretas sobre o FiscWise: para quem é, prazos e obrigações fiscais, guias, certificados digitais, portal do cliente, dados e como começar." />
-  <meta name="theme-color" content="#e05e18" />
+  <meta name="theme-color" content="#a8461a" />
   <link rel="canonical" href="https://www.fiscwise.com.br/faq/" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta property="og:type" content="website" />
@@ -53,7 +53,7 @@
       "name": "O FiscWise emite notas fiscais?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "O cadastro e a gestão de notas fiscais estão disponíveis. A emissão de NFS-e em produção depende de homologação com a prefeitura ou o Portal Nacional e está em desenvolvimento."
+        "text": "Ainda não. A emissão de NFS-e está em homologação com a prefeitura e o Portal Nacional. Quando estiver liberada, avisamos aqui."
       }
     },
     {
@@ -69,7 +69,7 @@
       "name": "Como o FiscWise cuida dos certificados digitais?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Você cadastra certificados A1 e A3 e recebe alertas de validade. O sistema ainda não funciona como cofre que assina documentos com a chave privada."
+        "text": "Certificados A1 ficam guardados num cofre cifrado, com a senha também cifrada, e ninguém consegue baixá-los de volta. Certificados A3 (token ou cartão) são só cadastrados. Para os dois, o painel destaca os que vencem nos próximos 30 dias."
       }
     },
     {
@@ -124,29 +124,32 @@
 }
   </script>
   <style>
-    :root{color-scheme:light dark;--bg:#fff;--fg:#1c1917;--muted:#57534e;--brand:#e05e18}
-    @media (prefers-color-scheme:dark){:root{--bg:#0c0a09;--fg:#f5f5f4;--muted:#a8a29e}}
-    body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    /* Mesmos tokens do precos.html (docs/audit/SISTEMA_DE_DESIGN.md, src/index.css), em HSL. */
+    :root{color-scheme:light dark;--background:210 20% 98%;--foreground:215 30% 14%;--muted-foreground:215 12% 42%;--primary:21 81% 37%;--primary-foreground:0 0% 100%}
+    @media (prefers-color-scheme:dark){:root{--background:215 28% 8%;--foreground:210 20% 93%;--muted-foreground:215 12% 62%;--primary:22 85% 60%;--primary-foreground:22 60% 8%}}
+    body{margin:0;background:hsl(var(--background));color:hsl(var(--foreground));font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
     main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
     h1{font-size:1.9rem;line-height:1.2}
     h2{font-size:1.1rem;margin:28px 0 6px}
-    p{margin:0;color:var(--muted)}
-    a{color:var(--brand)}
-    .cta{display:inline-block;margin-top:32px;padding:12px 20px;background:var(--brand);color:#fff;border-radius:8px;text-decoration:none;font-weight:600}
-    footer{margin-top:40px;font-size:.875rem;color:var(--muted)}
+    p{margin:0;color:hsl(var(--muted-foreground))}
+    a{color:hsl(var(--primary))}
+    a:focus-visible{outline:2px solid hsl(var(--primary));outline-offset:2px;border-radius:6px}
+    .cta{display:inline-flex;align-items:center;min-height:48px;margin-top:32px;padding:0 20px;background:hsl(var(--primary));color:hsl(var(--primary-foreground));border-radius:6px;text-decoration:none;font-weight:600}
+    .cta:hover{background:hsl(var(--primary) / .9)}
+    footer{margin-top:40px;font-size:.875rem;color:hsl(var(--muted-foreground))}
   </style>
 </head>
 <body>
   <main>
-    <p><a href="/login">← FiscWise</a></p>
+    <p><a href="/">← FiscWise</a></p>
     <h1>Perguntas frequentes sobre o FiscWise</h1>
     <div>
       <section><h2>O que é o FiscWise?</h2><p>O FiscWise é um sistema de gestão contábil em nuvem para contadores e escritórios de contabilidade no Brasil. Ele reúne clientes, documentos, obrigações fiscais, guias, certificados digitais, fechamento mensal e financeiro em um só lugar.</p></section>
       <section><h2>Para quem o FiscWise é indicado?</h2><p>Para contadores autônomos, pequenos e médios escritórios contábeis e operações de BPO financeiro e contábil que querem substituir planilhas paralelas por um controle único de prazos e carteira de clientes.</p></section>
       <section><h2>O FiscWise controla prazos de obrigações fiscais?</h2><p>Sim. O motor de calendário de obrigações considera regime tributário, CNAE, município e UF, com recorrência e alertas de prazo, para reduzir o risco de perder vencimentos.</p></section>
-      <section><h2>O FiscWise emite notas fiscais?</h2><p>O cadastro e a gestão de notas fiscais estão disponíveis. A emissão de NFS-e em produção depende de homologação com a prefeitura ou o Portal Nacional e está em desenvolvimento.</p></section>
+      <section><h2>O FiscWise emite notas fiscais?</h2><p>Ainda não. A emissão de NFS-e está em homologação com a prefeitura e o Portal Nacional. Quando estiver liberada, avisamos aqui.</p></section>
       <section><h2>O FiscWise gera as guias de impostos?</h2><p>Hoje o sistema registra guias (DAS, DARF, GPS e ISS), concilia pagamentos e guarda comprovantes. A geração automática da guia na Receita ainda não está disponível.</p></section>
-      <section><h2>Como o FiscWise cuida dos certificados digitais?</h2><p>Você cadastra certificados A1 e A3 e recebe alertas de validade. O sistema ainda não funciona como cofre que assina documentos com a chave privada.</p></section>
+      <section><h2>Como o FiscWise cuida dos certificados digitais?</h2><p>Certificados A1 ficam guardados num cofre cifrado, com a senha também cifrada, e ninguém consegue baixá-los de volta. Certificados A3 (token ou cartão) são só cadastrados. Para os dois, o painel destaca os que vencem nos próximos 30 dias.</p></section>
       <section><h2>Meus clientes têm acesso ao sistema?</h2><p>Cada cliente pode receber acesso ao portal do cliente, por convite ou link mágico, para consultar documentos e guias. A equipe do escritório usa uma área separada.</p></section>
       <section><h2>Os dados do meu escritório ficam isolados?</h2><p>Sim. O FiscWise é multiempresa: os dados de cada escritório são separados dos demais, e o acesso das pessoas da equipe pode ser controlado por carteira de clientes.</p></section>
       <section><h2>O FiscWise está de acordo com a LGPD?</h2><p>O tratamento de dados pessoais segue a Política de Privacidade publicada em https://www.fiscwise.com.br/privacidade. Dúvidas sobre dados podem ser enviadas à Vstack Solutions, empresa responsável pelo produto.</p></section>
@@ -154,7 +157,7 @@
       <section><h2>Dá para instalar o FiscWise no computador?</h2><p>Sim. No Chrome ou no Edge, use o botão Instalar aplicativo em https://www.fiscwise.com.br ou o ícone de instalar na barra de endereço. No celular, use Adicionar à tela inicial. Não há arquivo para baixar nem configuração.</p></section>
       <section><h2>Como começo a usar?</h2><p>Crie sua conta em https://www.fiscwise.com.br/register, cadastre seus clientes e importe a carteira por planilha modelo. Também é possível entrar com a conta Google.</p></section>
     </div>
-    <a class="cta" href="/register">Criar conta</a>
+    <a class="cta" href="/register">Testar grátis por 14 dias</a>
     <footer>FiscWise é um produto da <a href="https://vstack-solutions.com.br">Vstack Solutions</a>. · <a href="/termos">Termos</a> · <a href="/privacidade">Privacidade</a></footer>
   </main>
 </body>

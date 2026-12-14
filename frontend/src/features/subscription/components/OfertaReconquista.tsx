@@ -61,7 +61,7 @@ export function OfertaReconquista() {
         <div className="flex items-start gap-3">
           <Gift className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
           <div>
-            <p className="text-lg font-bold text-foreground">Oferta especial até {validade}</p>
+            <p className="text-lg font-semibold text-foreground">Oferta especial até {validade}</p>
             <p className="text-sm text-muted-foreground">
               Volte a usar o FiscWise com 15% de desconto no 1º mês do plano mensal ou 25% no plano anual.
             </p>

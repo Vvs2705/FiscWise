@@ -18,7 +18,7 @@ export function NotFoundPage() {
       <Logo variant="full" theme="auto" size={32} />
       <div>
         <p className="text-sm font-semibold text-primary">Erro 404</p>
-        <h1 className="mt-2 text-2xl font-bold">Página não encontrada</h1>
+        <h1 className="mt-2 text-2xl font-semibold">Página não encontrada</h1>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
           O endereço que você abriu não existe ou foi movido.
         </p>

@@ -258,14 +258,14 @@ function RulesPanel({ rules }: { rules: ObligationRule[] }) {
           <div className="space-y-4">
             {Object.entries(groups).map(([jurisdiction, jRules]) => (
               <div key={jurisdiction} className="border-b last:border-0 pb-3 last:pb-0">
-                <p className="mb-2 text-[10px] font-bold text-muted-foreground">
+                <p className="mb-2 text-[10px] font-semibold text-muted-foreground">
                   {JURISDICTION_LABEL[jurisdiction] ?? jurisdiction}
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {jRules.map((r) => (
                     <div key={r.id} className="rounded-lg border border-border bg-muted/10 px-3 py-2 text-xs flex flex-col justify-between hover:border-primary/30 transition-colors">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-primary">{r.code}</span>
+                        <span className="font-mono text-xs font-semibold text-primary">{r.code}</span>
                         <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                           {r.recurrence === 'monthly' ? 'Mensal' : r.recurrence === 'yearly' ? 'Anual' : r.recurrence}
                           {r.due_day ? ` • dia ${r.due_day}` : ''}
@@ -360,7 +360,7 @@ function CreateObligationDrawer({ isOpen, onClose, clients, rules, defaultCompet
     <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()} direction="right">
       <DrawerContent className="fixed inset-y-0 right-0 bottom-0 top-0 mt-0 h-full w-full max-w-lg rounded-t-none border-l border-border bg-card shadow-token flex flex-col p-6 overflow-y-auto scrollbar">
         <DrawerHeader className="px-0 pb-4 border-b">
-          <DrawerTitle className="text-lg font-bold">Nova Obrigação</DrawerTitle>
+          <DrawerTitle className="text-lg font-semibold">Nova Obrigação</DrawerTitle>
         </DrawerHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
@@ -659,7 +659,7 @@ export function ObrigacoesPage() {
             <ClipboardList className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{stats.total}</p>
+            <p className="text-2xl font-semibold">{stats.total}</p>
             <p className="text-[10px] text-muted-foreground">obrigações no período</p>
           </CardContent>
         </Card>
@@ -670,7 +670,7 @@ export function ObrigacoesPage() {
             <Clock className="h-4 w-4 text-warning" />
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-warning">{stats.pending}</p>
+            <p className="text-2xl font-semibold text-warning">{stats.pending}</p>
             <p className="text-[10px] text-muted-foreground">aguardando ação</p>
           </CardContent>
         </Card>
@@ -681,7 +681,7 @@ export function ObrigacoesPage() {
             <CheckCircle2 className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-success">{stats.delivered}</p>
+            <p className="text-2xl font-semibold text-success">{stats.delivered}</p>
             <p className="text-[10px] text-muted-foreground">concluídas no prazo</p>
           </CardContent>
         </Card>
@@ -692,7 +692,7 @@ export function ObrigacoesPage() {
             <AlertCircle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-destructive">{stats.overdue}</p>
+            <p className="text-2xl font-semibold text-destructive">{stats.overdue}</p>
             <p className="text-[10px] text-muted-foreground">com prazo expirado</p>
           </CardContent>
         </Card>
@@ -778,7 +778,7 @@ export function ObrigacoesPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'list'
                     ? 'bg-primary text-primary-foreground shadow-glow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -790,7 +790,7 @@ export function ObrigacoesPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('card')}
-                className={`p-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'card'
                     ? 'bg-primary text-primary-foreground shadow-glow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -807,7 +807,7 @@ export function ObrigacoesPage() {
       {/* Instances Table / Cards */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
-          <CardTitle className="text-base font-bold">Obrigações da Competência</CardTitle>
+          <CardTitle className="text-base font-semibold">Obrigações da Competência</CardTitle>
           {!instancesLoading && !instancesError && instances && (
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
               <Filter className="h-3.5 w-3.5" aria-hidden="true" />
@@ -863,12 +863,12 @@ export function ObrigacoesPage() {
                       <TableCell>
                         {rule ? (
                           <div>
-                            <span className="font-mono text-xs font-bold text-primary">{rule.code}</span>
+                            <span className="font-mono text-xs font-semibold text-primary">{rule.code}</span>
                             <p className="text-xs text-muted-foreground">{rule.name}</p>
                           </div>
                         ) : (
                           <div>
-                            <span className="font-bold text-foreground">Avulsa</span>
+                            <span className="font-semibold text-foreground">Avulsa</span>
                             <p className="text-xs text-muted-foreground">{inst.custom_name || inst.notes || 'Sem descrição'}</p>
                           </div>
                         )}
@@ -880,7 +880,7 @@ export function ObrigacoesPage() {
                         {rule ? JURISDICTION_LABEL[rule.jurisdiction] : 'Manual'}
                       </TableCell>
                       <TableCell className="text-xs font-medium">
-                        <span className={inst.status === 'overdue' ? 'text-destructive font-bold animate-pulse' : ''}>
+                        <span className={inst.status === 'overdue' ? 'text-destructive font-semibold animate-pulse' : ''}>
                           {dateBR(inst.due_date)}
                         </span>
                       </TableCell>
@@ -907,7 +907,7 @@ export function ObrigacoesPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 gap-1 text-primary hover:bg-primary/10 hover:text-primary px-2 text-[10px] font-bold"
+                              className="h-8 gap-1 text-primary hover:bg-primary/10 hover:text-primary px-2 text-[10px] font-semibold"
                               title="Iniciar"
                               onClick={() => handleStatusChange(inst.id, 'in_progress')}
                             >
@@ -947,15 +947,15 @@ export function ObrigacoesPage() {
                       <div className="min-w-0">
                         {rule ? (
                           <>
-                            <span className="font-mono text-[10px] text-primary font-bold">{rule.code}</span>
-                            <h4 className="font-bold text-foreground text-sm leading-snug mt-1 truncate" title={rule.name}>
+                            <span className="font-mono text-[10px] text-primary font-semibold">{rule.code}</span>
+                            <h4 className="font-semibold text-foreground text-sm leading-snug mt-1 truncate" title={rule.name}>
                               {rule.name}
                             </h4>
                           </>
                         ) : (
                           <>
-                            <span className="font-bold text-xs text-muted-foreground">Avulsa</span>
-                            <h4 className="font-bold text-foreground text-sm leading-snug mt-1 truncate" title={inst.custom_name || inst.notes || 'Sem descrição'}>
+                            <span className="font-semibold text-xs text-muted-foreground">Avulsa</span>
+                            <h4 className="font-semibold text-foreground text-sm leading-snug mt-1 truncate" title={inst.custom_name || inst.notes || 'Sem descrição'}>
                               {inst.custom_name || inst.notes || 'Sem descrição'}
                             </h4>
                           </>
@@ -970,7 +970,7 @@ export function ObrigacoesPage() {
                         </p>
                         <p className="text-muted-foreground">
                           📅 Vencimento:{' '}
-                          <span className={`font-semibold ${isOverdue ? 'text-destructive font-bold' : 'text-foreground'}`}>
+                          <span className={`font-semibold ${isOverdue ? 'text-destructive font-semibold' : 'text-foreground'}`}>
                             {dateBR(inst.due_date)}
                           </span>
                         </p>
@@ -987,7 +987,7 @@ export function ObrigacoesPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleStatusChange(inst.id, 'delivered')}
-                            className="h-8 gap-1 text-success hover:bg-success/10 hover:text-success text-[10px] font-bold"
+                            className="h-8 gap-1 text-success hover:bg-success/10 hover:text-success text-[10px] font-semibold"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Entregar

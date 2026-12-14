@@ -34,7 +34,7 @@ function ScoreRing({ score }: { score: number }) {
         />
       </svg>
       <div className="text-center">
-        <p className="text-2xl font-bold tabular-nums" style={{ color }}>{score}</p>
+        <p className="text-2xl font-semibold tabular-nums" style={{ color }}>{score}</p>
         <p className="text-[10px] text-muted-foreground">score</p>
       </div>
     </div>
@@ -318,7 +318,7 @@ function TabLinkCard({
         {stats.map(s => (
           <div key={s.label} className="rounded-lg bg-muted/30 px-3 py-2">
             <p className="text-xs text-muted-foreground">{s.label}</p>
-            <p className={cn('text-sm font-bold tabular-nums', s.ok ? 'text-success' : 'text-warning')}>{s.value}</p>
+            <p className={cn('text-sm font-semibold tabular-nums', s.ok ? 'text-success' : 'text-warning')}>{s.value}</p>
           </div>
         ))}
       </div>

@@ -29,7 +29,7 @@ function ScoreBadge({ score }: { score: number }) {
     'text-destructive bg-destructive/10';
 
   return (
-    <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums', color)}>
+    <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums', color)}>
       {score}%
     </span>
   );

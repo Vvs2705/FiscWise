@@ -25,7 +25,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
       <DrawerContent className="fixed inset-y-0 right-0 bottom-0 top-0 mt-0 h-full w-full max-w-4xl rounded-t-none border-l border-border bg-card shadow-token flex flex-col">
         <DrawerHeader className="border-b border-border/80 px-6 py-5 flex items-center justify-between shrink-0">
           <div>
-            <DrawerTitle className="text-xl font-bold text-foreground flex items-center gap-2">
+            <DrawerTitle className="text-xl font-semibold text-foreground flex items-center gap-2">
               {document.name}
             </DrawerTitle>
             <p className="text-xs text-muted-foreground mt-1">
@@ -80,7 +80,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
               ) : (
                 <div className="text-center py-16 px-6 max-w-md border border-dashed rounded-card bg-card">
                   <FileText className="h-16 w-16 text-muted-foreground/60 mx-auto mb-4" />
-                  <h4 className="font-bold text-foreground mb-1">Pré-visualização não disponível</h4>
+                  <h4 className="font-semibold text-foreground mb-1">Pré-visualização não disponível</h4>
                   <p className="text-sm text-muted-foreground mb-6">
                     O formato deste arquivo não suporta visualização direta no navegador. Faça o download para abrir localmente.
                   </p>
@@ -95,7 +95,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
             ) : (
               <div className="text-center py-16 px-6 max-w-md border border-dashed rounded-card bg-card">
                 <FileText className="h-16 w-16 text-muted-foreground/60 mx-auto mb-4" />
-                <h4 className="font-bold text-foreground mb-1">Nenhum arquivo anexado</h4>
+                <h4 className="font-semibold text-foreground mb-1">Nenhum arquivo anexado</h4>
                 <p className="text-sm text-muted-foreground">
                   Este registro de documento não possui um arquivo PDF/imagem vinculado.
                 </p>
@@ -110,7 +110,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <Sparkles className="h-4 w-4 text-primary" />
-                  <span className="text-xs font-bold text-foreground">Extração IA</span>
+                  <span className="text-xs font-semibold text-foreground">Extração IA</span>
                 </div>
                 <Badge variant={aiView.parseStatusVariant}>{aiView.parseStatusLabel}</Badge>
               </div>
@@ -118,7 +118,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
               {aiView.classification ? (
                 <div className="space-y-4">
                   <div>
-                    <h5 className="text-xs font-bold text-foreground uppercase">Classificação</h5>
+                    <h5 className="text-xs font-semibold text-foreground uppercase">Classificação</h5>
                     <p className="text-sm text-foreground/90 font-medium mt-1">
                       {aiView.classification.documentType}
                     </p>
@@ -131,7 +131,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
 
                   {aiView.classification.fields.length > 0 && (
                     <div className="space-y-2 border-t pt-3 border-border/50">
-                      <h5 className="text-xs font-bold text-foreground uppercase">Campos Extraídos</h5>
+                      <h5 className="text-xs font-semibold text-foreground uppercase">Campos Extraídos</h5>
                       <div className="space-y-1.5 mt-1.5">
                         {aiView.classification.fields.map((f) => (
                           <div key={f.label} className="text-xs flex justify-between gap-2">
@@ -145,7 +145,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
 
                   {aiView.classification.summary && (
                     <div className="border-t pt-3 border-border/50">
-                      <h5 className="text-xs font-bold text-foreground uppercase">Resumo do Conteúdo</h5>
+                      <h5 className="text-xs font-semibold text-foreground uppercase">Resumo do Conteúdo</h5>
                       <p className="text-xs text-muted-foreground leading-relaxed mt-1.5">
                         {aiView.classification.summary}
                       </p>
@@ -161,7 +161,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
 
             {/* Standard Meta Info */}
             <div className="space-y-4 border-t pt-4 border-border/80">
-              <h5 className="text-xs font-bold text-foreground">Ficha do Documento</h5>
+              <h5 className="text-xs font-semibold text-foreground">Ficha do Documento</h5>
               <div className="space-y-3 text-sm">
                 <div>
                   <span className="text-xs text-muted-foreground block">Vencimento</span>

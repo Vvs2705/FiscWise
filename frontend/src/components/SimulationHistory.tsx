@@ -226,7 +226,7 @@ export function SimulationHistory({ userPlan = 'FREE' }: Props = {}) {
                             <p className={`text-xs font-semibold uppercase ${isRec ? 'text-success' : 'text-muted-foreground'}`}>
                               {scenario.regime} {isRec && '✓'}
                             </p>
-                            <p className="mt-1 text-sm font-bold text-foreground">
+                            <p className="mt-1 text-sm font-semibold text-foreground">
                               {formatBRL(scenario.annual_tax)}/ano
                             </p>
                             <p className="text-xs text-muted-foreground">

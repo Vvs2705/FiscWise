@@ -126,7 +126,7 @@ export function InvoiceNewPage() {
       </div>
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Criar Rascunho de NFS-e
         </h1>
         <p className="text-sm text-muted-foreground mt-1">

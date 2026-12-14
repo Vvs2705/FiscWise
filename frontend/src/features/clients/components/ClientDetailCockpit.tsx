@@ -721,7 +721,7 @@ FiscWise`,
         <div className="flex items-center gap-3">
           <ProgressRing score={healthScore} size={48} strokeWidth={3} />
           <div>
-            <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <h1 className="text-xl font-semibold text-foreground flex items-center gap-2">
               {client.name}
               <Badge variant={statusVariant[client.status]}>{statusLabel[client.status]}</Badge>
             </h1>
@@ -779,7 +779,7 @@ FiscWise`,
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4.5 w-4.5 text-primary" />
-                  <h3 className="text-sm font-bold text-foreground">
+                  <h3 className="text-sm font-semibold text-foreground">
                     Resumo Operacional IA
                   </h3>
                 </div>
@@ -809,7 +809,7 @@ FiscWise`,
             {/* Profile Forms */}
             <form onSubmit={handleSubmitClient(onClientSubmit)} className="grid gap-6 md:grid-cols-2">
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-foreground border-b pb-1">
+                <h3 className="text-xs font-semibold text-foreground border-b pb-1">
                   Ficha da Empresa
                 </h3>
                 <FormField label="Nome / Razão Social" htmlFor="name" error={clientErrors.name?.message} required>
@@ -856,7 +856,7 @@ FiscWise`,
 
               {/* Responsible Person Form */}
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-foreground border-b pb-1">
+                <h3 className="text-xs font-semibold text-foreground border-b pb-1">
                   Responsável Legal
                 </h3>
                 <FormField label="Nome do Responsável" htmlFor="responsible_name">
@@ -896,7 +896,7 @@ FiscWise`,
         {activeTab === 'socios' && (
           <div className="space-y-6">
             <div className="flex items-center justify-between border-b pb-2">
-              <h3 className="text-sm font-bold text-foreground">
+              <h3 className="text-sm font-semibold text-foreground">
                 Quadro de Sócios (QSA)
               </h3>
               {!showPartnerForm && (
@@ -919,7 +919,7 @@ FiscWise`,
                 onSubmit={handleSubmitPartner(onPartnerSubmit)}
                 className="fiscwise-surface rounded-xl border border-primary/20 bg-card p-5 space-y-4"
               >
-                <h4 className="text-xs font-bold text-primary uppercase">
+                <h4 className="text-xs font-semibold text-primary uppercase">
                   {partnerToEdit ? 'Editar Sócio' : 'Cadastrar Sócio'}
                 </h4>
                 <FormField label="Nome Completo" htmlFor="partner_name" error={partnerErrors.name?.message} required>
@@ -990,11 +990,11 @@ FiscWise`,
                   >
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-bold text-foreground">{partner.name}</span>
+                        <span className="font-semibold text-foreground">{partner.name}</span>
                         <Badge variant={partner.status === 'active' ? 'success' : 'default'}>
                           {partner.status === 'active' ? 'Ativo' : 'Inativo'}
                         </Badge>
-                        <span className="text-xs bg-primary/10 text-primary font-bold px-1.5 py-0.5 rounded">
+                        <span className="text-xs bg-primary/10 text-primary font-semibold px-1.5 py-0.5 rounded">
                           {partner.participation_percentage}%
                         </span>
                       </div>
@@ -1030,7 +1030,7 @@ FiscWise`,
               <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 flex gap-3 items-start">
                 <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-sm font-bold text-destructive">Documentos Vencidos</h4>
+                  <h4 className="text-sm font-semibold text-destructive">Documentos Vencidos</h4>
                   <p className="text-xs text-destructive/80 mt-0.5">
                     Providencie a renovação de alvarás ou certidões expiradas.
                   </p>
@@ -1040,7 +1040,7 @@ FiscWise`,
 
             {/* AI Document Parser List */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-foreground border-b pb-1">
+              <h3 className="text-xs font-semibold text-foreground border-b pb-1">
                 Documentos Analisados por IA
               </h3>
               {isLoadingParsedDocs ? (
@@ -1057,7 +1057,7 @@ FiscWise`,
                       <div key={doc.id} className="fiscwise-surface rounded-xl border p-4 space-y-3">
                         <div className="flex justify-between items-start">
                           <div>
-                            <h4 className="font-bold text-sm text-foreground truncate max-w-[200px]" title={doc.name}>
+                            <h4 className="font-semibold text-sm text-foreground truncate max-w-[200px]" title={doc.name}>
                               {doc.name}
                             </h4>
                             <p className="text-[10px] text-muted-foreground uppercase">{doc.document_type}</p>
@@ -1085,7 +1085,7 @@ FiscWise`,
 
             {/* Upload Document */}
             <div className="fiscwise-surface border rounded-xl p-5 space-y-4">
-              <h3 className="text-xs font-bold text-foreground">
+              <h3 className="text-xs font-semibold text-foreground">
                 Upload de Documento Oficial
               </h3>
               <div className="grid grid-cols-2 gap-4">
@@ -1118,7 +1118,7 @@ FiscWise`,
 
             {/* Uploaded List */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-foreground border-b pb-1">
+              <h3 className="text-xs font-semibold text-foreground border-b pb-1">
                 Documentos Arquivados
               </h3>
               {companyDocs.length === 0 ? (
@@ -1128,7 +1128,7 @@ FiscWise`,
                   <div key={doc.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-xl border border-border/80">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-bold text-foreground">{docTypeLabel(doc.document_type)}</span>
+                        <span className="font-semibold text-foreground">{docTypeLabel(doc.document_type)}</span>
                         <Badge variant={isExpired(doc.expiration_date) ? 'error' : isExpiringSoon(doc.expiration_date) ? 'warning' : 'success'}>
                           {isExpired(doc.expiration_date) ? 'Expirado' : isExpiringSoon(doc.expiration_date) ? 'Expira em breve' : 'Válido'}
                         </Badge>
@@ -1164,7 +1164,7 @@ FiscWise`,
         {/* OBRIGAÇÕES / PRAZOS */}
         {activeTab === 'obrigacoes' && (
           <div className="space-y-6">
-            <h3 className="text-sm font-bold text-foreground border-b pb-2">
+            <h3 className="text-sm font-semibold text-foreground border-b pb-2">
               Agenda de Compromissos Fiscais
             </h3>
             {(() => {
@@ -1202,7 +1202,7 @@ FiscWise`,
                   <div key={dl.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-xl border border-border/80">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-bold text-foreground">{dl.title}</span>
+                        <span className="font-semibold text-foreground">{dl.title}</span>
                         <SyncRowMarker status={dl._sync_status} error={dl._sync_error} />
                         <Badge variant={dl.status === 'completed' ? 'success' : dl.status === 'overdue' ? 'error' : dl.status === 'cancelled' ? 'default' : 'warning'}>
                           {dl.status === 'completed' ? 'Concluído' : dl.status === 'overdue' ? 'Atrasado' : dl.status === 'cancelled' ? 'Cancelado' : 'Pendente'}
@@ -1227,7 +1227,7 @@ FiscWise`,
         {/* GUIAS & DAS */}
         {activeTab === 'guias' && (
           <div className="space-y-6">
-            <h3 className="text-sm font-bold text-foreground border-b pb-2">
+            <h3 className="text-sm font-semibold text-foreground border-b pb-2">
               Guia DAS & Receitas
             </h3>
             {dasPayments.length === 0 ? (
@@ -1240,7 +1240,7 @@ FiscWise`,
                   <div key={das.id} className="fiscwise-surface flex items-center justify-between p-4 rounded-xl border border-border/80">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-bold text-foreground">Competência {das.period}</span>
+                        <span className="font-semibold text-foreground">Competência {das.period}</span>
                         <Badge variant={das.status === 'paid' ? 'success' : das.status === 'overdue' ? 'error' : 'warning'}>
                           {das.status === 'paid' ? 'Pago' : das.status === 'overdue' ? 'Atrasado' : 'Pendente'}
                         </Badge>
@@ -1264,7 +1264,7 @@ FiscWise`,
         {/* CERTIFICADOS */}
         {activeTab === 'certificados' && (
           <div className="space-y-6">
-            <h3 className="text-sm font-bold text-foreground border-b pb-2">
+            <h3 className="text-sm font-semibold text-foreground border-b pb-2">
               Certificados Digitais
             </h3>
             {(() => {
@@ -1309,8 +1309,8 @@ FiscWise`,
                   return (
                     <Card key={cert.id} className="p-4 space-y-3">
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-primary">TIPO {cert.certificate_type.toUpperCase()}</span>
-                        <h4 className="font-bold text-foreground truncate">
+                        <span className="text-[10px] uppercase font-semibold text-primary">TIPO {cert.certificate_type.toUpperCase()}</span>
+                        <h4 className="font-semibold text-foreground truncate">
                           {cert.label}
                           <SyncRowMarker status={cert._sync_status} error={cert._sync_error} className="ml-1.5" />
                         </h4>
@@ -1318,7 +1318,7 @@ FiscWise`,
                       <div>
                         <div className="flex justify-between items-center text-xs mb-1">
                           <span className="text-muted-foreground">Validade: {dateBR(cert.valid_until)}</span>
-                          <span className={cn('font-bold', isCritical ? 'text-destructive' : isWarning ? 'text-warning' : 'text-success')}>
+                          <span className={cn('font-semibold', isCritical ? 'text-destructive' : isWarning ? 'text-warning' : 'text-success')}>
                             {daysRemaining} dias
                           </span>
                         </div>
@@ -1341,7 +1341,7 @@ FiscWise`,
         {activeTab === 'financeiro' && (
           <div className="space-y-6">
             <div className="flex items-center justify-between border-b pb-2">
-              <h3 className="text-sm font-bold text-foreground">
+              <h3 className="text-sm font-semibold text-foreground">
                 Configuração de Honorários
               </h3>
               {!editBilling ? (
@@ -1357,17 +1357,17 @@ FiscWise`,
             {billingConfig && (
               <div className="grid gap-4 md:grid-cols-2">
                 <Card className="p-4">
-                  <div className="text-xs text-muted-foreground uppercase font-bold mb-1">Valor Mensal</div>
+                  <div className="text-xs text-muted-foreground uppercase font-semibold mb-1">Valor Mensal</div>
                   {!editBilling ? (
-                    <p className="text-2xl font-bold text-foreground">{formatBRL(billingConfig.monthly_fee)}</p>
+                    <p className="text-2xl font-semibold text-foreground">{formatBRL(billingConfig.monthly_fee)}</p>
                   ) : (
                     <Input type="text" value={billingFee} onChange={(e) => setBillingFee(maskBRLInput(e.target.value))} />
                   )}
                 </Card>
                 <Card className="p-4">
-                  <div className="text-xs text-muted-foreground uppercase font-bold mb-1">Dia de Cobrança</div>
+                  <div className="text-xs text-muted-foreground uppercase font-semibold mb-1">Dia de Cobrança</div>
                   {!editBilling ? (
-                    <p className="text-2xl font-bold text-foreground">Dia {billingConfig.billing_day}</p>
+                    <p className="text-2xl font-semibold text-foreground">Dia {billingConfig.billing_day}</p>
                   ) : (
                     <Select value={billingDay} onChange={(e) => setBillingDay(Number(e.target.value))}>
                       {Array.from({ length: 28 }).map((_, i) => (
@@ -1380,7 +1380,7 @@ FiscWise`,
             )}
 
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-foreground border-b pb-1">
+              <h3 className="text-xs font-semibold text-foreground border-b pb-1">
                 Histórico de Recebimentos
               </h3>
               {billingHistory.length === 0 ? (
@@ -1394,7 +1394,7 @@ FiscWise`,
                         <p className="text-muted-foreground">Vencimento: {dateBR(invoice.due_date)}</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-foreground">{formatBRL(invoice.amount)}</span>
+                        <span className="font-semibold text-foreground">{formatBRL(invoice.amount)}</span>
                         <Badge variant={invoice.status === 'paid' ? 'success' : invoice.status === 'overdue' ? 'error' : 'warning'}>
                           {invoice.status.toUpperCase()}
                         </Badge>
@@ -1410,7 +1410,7 @@ FiscWise`,
         {/* COMUNICAÇÃO */}
         {activeTab === 'comunicacao' && (
           <div className="space-y-6">
-            <h3 className="text-sm font-bold text-foreground border-b pb-2">
+            <h3 className="text-sm font-semibold text-foreground border-b pb-2">
               Comunicação com o Cliente
             </h3>
 
@@ -1458,7 +1458,7 @@ FiscWise`,
                 
                 {/* Dynamically resolved variables card */}
                 <Card className="p-4 space-y-2 text-xs leading-relaxed text-muted-foreground border border-border bg-card">
-                  <h4 className="font-bold text-foreground text-[9px]">Variáveis Dinâmicas Resolvidas</h4>
+                  <h4 className="font-semibold text-foreground text-[9px]">Variáveis Dinâmicas Resolvidas</h4>
                   <ul className="list-disc pl-4 space-y-1 font-mono text-[9px] text-muted-foreground">
                     <li>{`{cliente}`} = {client.name}</li>
                     <li>{`{documentos_pendentes}`} = {missingDocsList.join(', ') || 'Nenhum pendente'}</li>
@@ -1486,7 +1486,7 @@ FiscWise`,
         {/* HISTÓRICO / TIMELINE */}
         {activeTab === 'historico' && (
           <div className="space-y-6">
-            <h3 className="text-sm font-bold text-foreground border-b pb-2">
+            <h3 className="text-sm font-semibold text-foreground border-b pb-2">
               Timeline de Atividades
             </h3>
             <FiscalTimeline items={timelineItems} />
@@ -1499,7 +1499,7 @@ FiscWise`,
             {/* Header com Ações e Sincronização */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-4">
               <div>
-                <h3 className="text-sm font-bold text-foreground">
+                <h3 className="text-sm font-semibold text-foreground">
                   Monitor Fiscal
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -1550,10 +1550,10 @@ FiscWise`,
                 <Card className="p-5 space-y-4 border border-border/80 bg-card relative overflow-hidden">
                   <div className="flex justify-between items-start gap-3">
                     <div>
-                      <h4 className="text-xs font-bold text-muted-foreground">
+                      <h4 className="text-xs font-semibold text-muted-foreground">
                         Situação cadastral do CNPJ
                       </h4>
-                      <p className="text-sm font-bold text-foreground mt-1">
+                      <p className="text-sm font-semibold text-foreground mt-1">
                         {details?.razao_social || client.name}
                       </p>
                       <p className="text-xs font-mono text-muted-foreground mt-0.5">
@@ -1630,7 +1630,7 @@ FiscWise`,
         {/* NOTAS INTERNAS */}
         {activeTab === 'notas' && (
           <div className="space-y-6">
-            <h3 className="text-sm font-bold text-foreground border-b pb-2">
+            <h3 className="text-sm font-semibold text-foreground border-b pb-2">
               Anotações Internas Privadas
             </h3>
             <div className="space-y-4">

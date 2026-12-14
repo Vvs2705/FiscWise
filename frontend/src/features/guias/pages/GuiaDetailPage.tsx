@@ -88,7 +88,7 @@ export function GuiaDetailPage() {
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               Guia {guide.tipo} - {guide.competencia.substring(0, 7)}
             </h1>
             <GuiaStatusBadge status={guide.status || 'pendente'} />
@@ -131,7 +131,7 @@ export function GuiaDetailPage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <span className="text-xs text-muted-foreground block font-medium">Valor Total da Guia</span>
-                <span className="text-lg font-bold text-foreground block mt-0.5">
+                <span className="text-lg font-semibold text-foreground block mt-0.5">
                   <Money value={guide.valor} />
                 </span>
               </div>

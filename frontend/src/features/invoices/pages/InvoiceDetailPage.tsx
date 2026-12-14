@@ -142,7 +142,7 @@ export function InvoiceDetailPage() {
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               {invoice.numero ? `NFS-e Nº ${invoice.numero}` : 'Rascunho de NFS-e'}
             </h1>
             <InvoiceStatusBadge status={offline.displayStatus ?? invoice.status} issuedAt={invoice.issued_at ?? null} />
@@ -257,7 +257,7 @@ export function InvoiceDetailPage() {
             <CardContent className="grid gap-4 sm:grid-cols-3 text-sm">
               <div className="bg-muted/10 p-3 rounded-lg border border-border/30">
                 <p className="text-xs text-muted-foreground">Valor do Serviço</p>
-                <p className="text-lg font-bold text-foreground mt-0.5">
+                <p className="text-lg font-semibold text-foreground mt-0.5">
                   <Money value={invoice.valor_servico} />
                 </p>
               </div>

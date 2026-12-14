@@ -353,7 +353,7 @@ function DocTypeSelector({ value, onChange }: DocTypeSelectorProps) {
                           setExpandedCat(null);
                         }}
                         className={`flex w-full items-center gap-2 pl-8 pr-3 py-1.5 text-xs hover:bg-muted
-                          ${t.value === value ? 'bg-primary/10 text-primary font-bold' : 'text-foreground/80'}`}
+                          ${t.value === value ? 'bg-primary/10 text-primary font-semibold' : 'text-foreground/80'}`}
                       >
                         {t.label}
                         {t.autoExpireYears && (
@@ -633,7 +633,7 @@ export function DocumentsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : availableCount}</div>
+            <div className="text-2xl font-semibold">{isLoading ? '...' : availableCount}</div>
           </CardContent>
         </Card>
         <Card>
@@ -643,7 +643,7 @@ export function DocumentsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : missingCount}</div>
+            <div className="text-2xl font-semibold">{isLoading ? '...' : missingCount}</div>
           </CardContent>
         </Card>
         <Card>
@@ -653,7 +653,7 @@ export function DocumentsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{isLoading ? '...' : reviewCount}</div>
+            <div className="text-2xl font-semibold">{isLoading ? '...' : reviewCount}</div>
           </CardContent>
         </Card>
       </div>
@@ -749,7 +749,7 @@ export function DocumentsPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'list'
                     ? 'bg-primary text-primary-foreground shadow-glow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -761,7 +761,7 @@ export function DocumentsPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('card')}
-                className={`p-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
                   viewMode === 'card'
                     ? 'bg-primary text-primary-foreground shadow-glow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -778,7 +778,7 @@ export function DocumentsPage() {
       {/* Main Content Area */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
-          <CardTitle className="text-base font-bold">Esteira documental</CardTitle>
+          <CardTitle className="text-base font-semibold">Esteira documental</CardTitle>
           {!isLoading && !isError && documents && (
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
               <Filter className="h-3.5 w-3.5" aria-hidden="true" />
@@ -830,7 +830,7 @@ export function DocumentsPage() {
                         <div className="flex items-center gap-2">
                           <DocTypeIcon docType={doc.document_type} />
                           <div>
-                            <div className="font-bold text-foreground">{doc.name}</div>
+                            <div className="font-semibold text-foreground">{doc.name}</div>
                             {doc.notes && (
                               <div className="text-xs text-muted-foreground max-w-[200px] truncate" title={doc.notes}>
                                 {doc.notes}
@@ -845,7 +845,7 @@ export function DocumentsPage() {
                       <TableCell className="text-muted-foreground text-xs">{doc.document_type}</TableCell>
                       <TableCell className="text-xs">{dateBR(doc.issued_at)}</TableCell>
                       <TableCell className="text-xs">
-                        <span className={doc.status === 'expired' ? 'font-bold text-destructive animate-pulse' : ''}>
+                        <span className={doc.status === 'expired' ? 'font-semibold text-destructive animate-pulse' : ''}>
                           {dateBR(doc.expires_at)}
                         </span>
                       </TableCell>

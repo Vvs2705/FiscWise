@@ -80,7 +80,7 @@ export function AceitarConviteEquipePage() {
 
         <div className="rounded-[24px] border border-border bg-card p-6 text-card-foreground shadow-token sm:p-8">
           <div className="mb-6 space-y-1.5">
-            <h1 className="text-2xl font-bold tracking-[-0.02em]">Entrar na equipe</h1>
+            <h1 className="text-2xl font-semibold tracking-[-0.02em]">Entrar na equipe</h1>
             {convite && (
               <p className="text-sm text-muted-foreground">
                 Convite do escritório <strong className="text-foreground">{convite.escritorio}</strong> para{' '}

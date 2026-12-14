@@ -669,7 +669,7 @@ export function FatorRCalculator() {
                 <p className="text-xs font-semibold text-muted-foreground mb-1">
                   RBT12
                 </p>
-                <p className="text-lg font-bold text-foreground">
+                <p className="text-lg font-semibold text-foreground">
                   {formatBRL(result.rbt12)}
                 </p>
               </div>
@@ -679,7 +679,7 @@ export function FatorRCalculator() {
                 <p className="text-xs font-semibold text-muted-foreground mb-1">
                   Folha 12M
                 </p>
-                <p className="text-lg font-bold text-foreground">
+                <p className="text-lg font-semibold text-foreground">
                   {formatBRL(result.folha12m)}
                 </p>
               </div>
@@ -690,7 +690,7 @@ export function FatorRCalculator() {
                   Fator R
                 </p>
                 <p
-                  className={`text-lg font-bold ${
+                  className={`text-lg font-semibold ${
                     result.fatorR >= 0.28
                       ? 'text-success'
                       : 'text-destructive'
@@ -712,7 +712,7 @@ export function FatorRCalculator() {
                   Anexo Determinado
                 </p>
                 <p
-                  className={`text-lg font-bold ${
+                  className={`text-lg font-semibold ${
                     result.anexo === 'III'
                       ? 'text-success'
                       : 'text-destructive'
@@ -770,7 +770,7 @@ export function FatorRCalculator() {
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr className="border-t-2 border-border bg-muted/30 font-bold text-foreground">
+                    <tr className="border-t-2 border-border bg-muted/30 font-semibold text-foreground">
                       <td className="px-3 py-2" colSpan={3}>
                         Total DAS Anual
                       </td>
@@ -803,7 +803,7 @@ export function FatorRCalculator() {
                   <p className="text-xs text-muted-foreground mb-1">
                     DAS anual no Anexo {result.anexo} (atual)
                   </p>
-                  <p className="text-lg font-bold text-foreground">
+                  <p className="text-lg font-semibold text-foreground">
                     {formatBRL(result.totalDAS)}
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -814,7 +814,7 @@ export function FatorRCalculator() {
                   <p className="text-xs text-muted-foreground mb-1">
                     DAS anual no Anexo {result.otherAnexo}
                   </p>
-                  <p className="text-lg font-bold text-foreground">
+                  <p className="text-lg font-semibold text-foreground">
                     {formatBRL(result.otherTotalDAS)}
                   </p>
                   <p className="text-xs text-muted-foreground">

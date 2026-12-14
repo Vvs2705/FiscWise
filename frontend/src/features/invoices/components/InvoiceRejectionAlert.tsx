@@ -21,7 +21,7 @@ export function InvoiceRejectionAlert({ rejections }: InvoiceRejectionAlertProps
             {rejections.map((rej) => (
               <li key={rej.id} className="leading-relaxed">
                 {rej.codigo_rejeicao && (
-                  <span className="font-mono font-bold mr-1">
+                  <span className="font-mono font-semibold mr-1">
                     [{rej.codigo_rejeicao}]
                   </span>
                 )}

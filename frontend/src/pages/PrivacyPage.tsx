@@ -30,7 +30,7 @@ export function PrivacyPage() {
       <main className="mx-auto max-w-3xl px-4 py-10 pb-20">
         <div className="mb-2 flex items-center gap-2">
           <Shield className="h-7 w-7 text-primary" />
-          <h1 className="text-3xl font-bold">Política de Privacidade</h1>
+          <h1 className="text-3xl font-semibold">Política de Privacidade</h1>
         </div>
         <p className="mb-1 text-sm text-muted-foreground">
           Versão 1.5 — Última atualização: 21/11/2026

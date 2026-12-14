@@ -35,7 +35,7 @@ export function DpaPage() {
       <main className="mx-auto max-w-3xl px-4 py-10 pb-20">
         <div className="mb-2 flex items-center gap-2">
           <FileLock2 className="h-7 w-7 text-primary" />
-          <h1 className="text-3xl font-bold">Acordo de Tratamento de Dados</h1>
+          <h1 className="text-3xl font-semibold">Acordo de Tratamento de Dados</h1>
         </div>
         <p className="mb-8 text-sm text-muted-foreground">
           Versão 1.0 — Vigente desde 21/11/2026 · Anexo dos{' '}

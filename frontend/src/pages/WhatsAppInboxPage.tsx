@@ -215,7 +215,7 @@ export function WhatsAppInboxPage() {
                     isSelected ? 'bg-muted border-l-2 border-primary' : ''
                   }`}
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
                     {getInitials(inbox.customer_name || '')}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -250,7 +250,7 @@ export function WhatsAppInboxPage() {
                           </Badge>
                         )}
                         {inbox.unread_count > 0 && (
-                          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-success text-[9px] font-bold text-success-foreground">
+                          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-success text-[9px] font-semibold text-success-foreground">
                             {inbox.unread_count}
                           </span>
                         )}
@@ -271,12 +271,12 @@ export function WhatsAppInboxPage() {
             {/* CONVERSATION HEADER */}
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
                   {getInitials(selectedInbox.customer_name || '')}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-xs font-bold text-foreground">
+                    <h3 className="text-xs font-semibold text-foreground">
                       {selectedInbox.customer_name}
                     </h3>
                     <span className="text-[10px] text-muted-foreground font-mono">
@@ -356,7 +356,7 @@ export function WhatsAppInboxPage() {
                         >
                           {/* SENDER LABEL (IF INBOUND AND NAME EXISTS) */}
                           {!isOutbound && msg.sender_name && (
-                            <p className="font-bold text-[10px] text-primary mb-1">
+                            <p className="font-semibold text-[10px] text-primary mb-1">
                               {msg.sender_name}
                             </p>
                           )}
@@ -383,7 +383,7 @@ export function WhatsAppInboxPage() {
                                     href={safeHref(msg.media_url)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[9px] font-bold text-primary hover:underline flex items-center gap-1"
+                                    className="text-[9px] font-semibold text-primary hover:underline flex items-center gap-1"
                                   >
                                     <Paperclip className="h-3 w-3" />
                                     Baixar Arquivo
@@ -436,7 +436,7 @@ export function WhatsAppInboxPage() {
 
             {/* QUICK TEMPLATE SHORTCUT BAR */}
             <div className="border-t border-border px-6 py-2 bg-card flex items-center gap-2">
-              <span className="text-[10px] text-muted-foreground font-bold">
+              <span className="text-[10px] text-muted-foreground font-semibold">
                 Respostas rápidas:
               </span>
               <button

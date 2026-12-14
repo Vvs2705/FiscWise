@@ -52,3 +52,33 @@ class EcacFiscalSituation(Base, TenantBase):
 
     # Relationships
     client = relationship("AccountingClient", lazy="joined")
+
+
+class SerproCredencial(Base, TenantBase):
+    """Credenciais do SERPRO Integra Contador de um escritório (ECAC-02).
+
+    Consumer Key e Consumer Secret ficam cifrados com a chave do cofre A1
+    (AES-256-GCM, app/domain/certificados/cofre.py; dados associados com o
+    escritório, o id desta linha e o campo). O certificado do TLS mútuo é o
+    e-CNPJ do escritório que já está no cofre (certificado_id). Em claro ficam
+    só os CNPJs do contrato e os 4 últimos caracteres da chave, para a tela.
+    Nada disto sai em API, log ou exportação (o regex LGPD exclui "cifr").
+    """
+
+    __tablename__ = "serpro_credenciais"
+    __table_args__ = (sa.UniqueConstraint("tenant_id", name="uq_serpro_credenciais_tenant"),)
+
+    consumer_key_cifrada: Mapped[bytes] = mapped_column(sa.LargeBinary, nullable=False)
+    consumer_secret_cifrado: Mapped[bytes] = mapped_column(sa.LargeBinary, nullable=False)
+    consumer_key_final: Mapped[str] = mapped_column(String(4), nullable=False)
+    chave_versao: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=1, server_default="1")
+    certificado_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        SQLUUID(as_uuid=True), ForeignKey("certificados_a1.id", ondelete="SET NULL"), nullable=True
+    )
+    contratante_cnpj: Mapped[str] = mapped_column(String(14), nullable=False)
+    autor_pedido_cnpj: Mapped[str] = mapped_column(String(14), nullable=False)
+    ultimo_teste_em: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    ultimo_teste_ok: Mapped[Optional[bool]] = mapped_column(sa.Boolean, nullable=True)
+    atualizado_por_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        SQLUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )

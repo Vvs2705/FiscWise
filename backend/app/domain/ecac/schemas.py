@@ -61,10 +61,51 @@ class EcacFiscalSituationResponse(BaseModel):
     certidao_validade: Optional[date]
     consultado_em: datetime
     raw_response: Optional[Dict[str, Any]] = Field(default=None, exclude=True)
-    # True quando a consulta foi feita pelo provider simulado (raw_response.provider == "mock").
+    # True quando a consulta foi feita pelo provider simulado (mock) ou no
+    # ambiente de demonstração do SERPRO (trial): nada disso é dado oficial.
     simulated: bool = False
+    # Relatório oficial do SITFIS (PDF) disponível em /relatorio.
+    tem_relatorio: bool = False
+    # Texto para a tela quando a consulta não pôde ser feita (ex.: sem procuração).
+    aviso: Optional[str] = None
 
     @model_validator(mode="after")
     def _derive_simulated(self) -> "EcacFiscalSituationResponse":
-        self.simulated = (self.raw_response or {}).get("provider") == "mock"
+        raw = self.raw_response or {}
+        self.simulated = raw.get("provider") == "mock" or bool(raw.get("simulado"))
+        self.tem_relatorio = bool(raw.get("relatorio_pdf_base64"))
+        self.aviso = raw.get("aviso") if isinstance(raw.get("aviso"), str) else None
         return self
+
+
+class SerproCredencialEntrada(BaseModel):
+    """Cadastro das credenciais do SERPRO (ECAC-02). Chave e segredo vazios na
+    troca mantêm os atuais; nunca voltam na resposta."""
+
+    consumer_key: Optional[str] = Field(default=None, max_length=200)
+    consumer_secret: Optional[str] = Field(default=None, max_length=200)
+    certificado_id: uuid.UUID
+    contratante_cnpj: str = Field(min_length=14, max_length=18)
+    autor_pedido_cnpj: str = Field(min_length=14, max_length=18)
+
+    def __repr__(self) -> str:  # nunca expor segredo em log/traceback
+        return f"SerproCredencialEntrada(certificado_id={self.certificado_id})"
+
+
+class SerproCredencialResumo(BaseModel):
+    configurado: bool
+    ambiente_teste: bool
+    consumer_key_final: Optional[str] = None
+    certificado_id: Optional[uuid.UUID] = None
+    certificado_titular: Optional[str] = None
+    certificado_valido_ate: Optional[datetime] = None
+    contratante_cnpj: Optional[str] = None
+    autor_pedido_cnpj: Optional[str] = None
+    atualizado_em: Optional[datetime] = None
+    ultimo_teste_em: Optional[datetime] = None
+    ultimo_teste_ok: Optional[bool] = None
+
+
+class SerproTesteResultado(BaseModel):
+    ok: bool
+    mensagem: str

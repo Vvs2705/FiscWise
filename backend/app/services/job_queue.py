@@ -61,7 +61,7 @@ KICK_MAX_JOBS = 10
 KICK_ENABLED = True  # testes desligam (a task concorreria com a sessão do teste)
 
 # Módulos com @job_handler, importados antes de rodar a fila.
-HANDLER_MODULES = ["app.services.job_handlers"]
+HANDLER_MODULES = ["app.services.job_handlers", "app.domain.ecac.jobs"]
 
 HandlerFn = Callable[["JobContext"], Awaitable[Optional[Dict[str, Any]]]]
 _REGISTRY: Dict[str, HandlerFn] = {}

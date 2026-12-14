@@ -27,6 +27,7 @@ from app.core.config import settings
 from app.core.security import create_access_token
 from app.domain.certificados import cofre
 from app.domain.certificados.models import CertificadoA1
+from app.domain.ecac.models import EcacFiscalSituation, SerproCredencial
 from app.models.user import User, UserRole
 
 CNPJ_B = "09134865420327"
@@ -115,6 +116,14 @@ async def _recursos_de_b(http_b, client_b, test_db, tenant_b_id) -> dict[str, st
     await test_db.commit()
     ids["cert_id"] = str(cert_id)
 
+    # Situação fiscal de B com o relatório do SITFIS (Lote N2).
+    test_db.add(EcacFiscalSituation(
+        tenant_id=tenant_b_id, client_id=client_b.id, cpf_cnpj="11222333000181",
+        status_geral="regular", pendencias=[], debitos=[],
+        raw_response={"provider": "integra_contador", "relatorio_pdf_base64": base64.b64encode(b"%PDF-B").decode()},
+    ))
+    await test_db.commit()
+
     # Equipe de B (Lote N5): um convite pendente e um contador.
     ids["team_invite_id"] = _ok(http_b.post("/api/v1/equipe/convites", json={
         "email": "convidado.b@exemplo.com", "role": "member",
@@ -157,6 +166,8 @@ LEITURAS = [
     "/api/v1/certificados/emissao/{issuer_id}",
     "/api/v1/fiscal-monitor/status/{client_id}",
     "/api/v1/whatsapp/inboxes/{wa_inbox_id}/messages",
+    "/api/v1/ecac/fiscal-situation/{client_id}",
+    "/api/v1/ecac/fiscal-situation/{client_id}/relatorio",
 ]
 
 # Rotas que alteram ou acionam: A não pode receber 2xx.
@@ -192,6 +203,11 @@ ESCRITAS = [
     ("POST", "/api/v1/certificados/{cert_id}/bloquear", {"motivo": "Invadido por A"}),
     ("POST", "/api/v1/certificados/{cert_id}/desbloquear", None),
     ("DELETE", "/api/v1/certificados/{cert_id}", None),
+    # Credenciais do SERPRO de A apontando para o e-CNPJ de B (Lote N2).
+    ("PUT", "/api/v1/ecac/serpro/credenciais", {
+        "consumer_key": "chave-a", "consumer_secret": "segredo-a", "certificado_id": "{cert_id}",
+        "contratante_cnpj": "11222333000181", "autor_pedido_cnpj": "11222333000181",
+    }),
     ("POST", "/api/v1/equipe/convites/{team_invite_id}/reenviar", None),
     ("DELETE", "/api/v1/equipe/convites/{team_invite_id}", None),
     ("DELETE", "/api/v1/equipe/membros/{team_member_id}", None),
@@ -218,6 +234,8 @@ async def test_escritorio_a_nao_alcanca_registros_de_b(
 
     for metodo, rota, corpo in ESCRITAS:
         url = rota.format(**ids)
+        if corpo is not None:
+            corpo = {k: (v.format(**ids) if isinstance(v, str) else v) for k, v in corpo.items()}
         r = http_a.request(metodo, url, json=corpo) if corpo is not None else http_a.request(metodo, url)
         assert r.status_code >= 400, f"IDOR: A executou {metodo} {url} em B ({r.status_code} {r.text})"
         # 422 = corpo inválido: o teste não chegou à checagem de escritório.
@@ -234,6 +252,7 @@ async def test_escritorio_a_nao_alcanca_registros_de_b(
     )).scalar_one()
     await test_db.refresh(cert)
     assert cert.status == "valido"
+    assert (await test_db.execute(select(SerproCredencial))).scalars().all() == []
     equipe_b = dono_b.get("/api/v1/equipe").json()
     assert [c["id"] for c in equipe_b["convites"]] == [ids["team_invite_id"]]
     assert any(m["id"] == ids["team_member_id"] and m["is_active"] for m in equipe_b["membros"])

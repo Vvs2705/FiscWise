@@ -12,7 +12,6 @@ import uuid
 
 import pytest
 
-from app.api.v1.endpoints import ecac as ecac_ep
 from app.api.v1.endpoints import invoices as invoices_ep
 
 
@@ -61,20 +60,6 @@ async def test_emissao_nfse_define_escritorio(monkeypatch):
     assert ordem[1] == ("emitir", invoice_id, tenant_id)
 
 
-@pytest.mark.asyncio
-async def test_consulta_ecac_define_escritorio(monkeypatch):
-    ordem: list = []
-    sessao = _preparar(monkeypatch, ecac_ep, ordem)
-    tenant_id, client_id = uuid.uuid4(), uuid.uuid4()
-
-    monkeypatch.setattr(ecac_ep, "build_ecac_provider", lambda: object())
-
-    async def consultar(self, cli_id, ten_id, provider):
-        ordem.append(("consultar", cli_id, ten_id))
-
-    monkeypatch.setattr(ecac_ep.EcacService, "refresh_fiscal_situation_sync", consultar)
-
-    await ecac_ep.refresh_fiscal_situation_background(client_id, tenant_id)
-
-    assert ordem[0] == ("tenant", sessao, tenant_id)
-    assert ordem[1] == ("consultar", client_id, tenant_id)
+# A consulta ao e-CAC saiu de BackgroundTasks e roda na fila background_jobs
+# (Lote N2): o contexto do escritório é aplicado pela própria fila
+# (job_queue._execute), coberto em tests/test_job_queue.py.

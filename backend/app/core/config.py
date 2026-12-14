@@ -308,6 +308,10 @@ class Settings(BaseSettings):
     SERPRO_CERT_PATH: str = ""
     SERPRO_CERT_KEY_PATH: str = ""
     SERPRO_TIMEOUT_SECONDS: float = 30.0
+    # "trial" usa o ambiente de demonstração público do SERPRO (dados simulados,
+    # sem custo, sem credencial). Só vale fora de produção/staging. Vazio = usar
+    # as credenciais de cada escritório (Configurações > Integração SERPRO).
+    SERPRO_AMBIENTE: str = ""
 
     # OpenAI — único provider de IA em uso (Calculadora Fiscal + assistente).
     # (ANTHROPIC/VOYAGE removidos: eram do RAG desativado na Phase 5.)

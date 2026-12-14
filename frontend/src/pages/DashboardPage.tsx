@@ -278,7 +278,7 @@ export function DashboardPage() {
         {/* 1. O que fazer agora: resumo do dia */}
         <div>
           <DashboardHero
-            isError={isError}
+            isError={isError && !semDados}
             isLoading={isLoading}
             summary={summary}
             hasPending={totalFocusCount > 0}

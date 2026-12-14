@@ -270,8 +270,8 @@ function ReportCard({ report }: { report: ReportCardData }) {
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                     <div
-                      className={cn('h-full rounded-full transition-all', item.color)}
-                      style={{ width: `${pct}%` }}
+                      className={cn('h-full w-full origin-left rounded-full transition-transform duration-base ease-standard', item.color)}
+                      style={{ transform: `scaleX(${pct / 100})` }}
                     />
                   </div>
                 </div>

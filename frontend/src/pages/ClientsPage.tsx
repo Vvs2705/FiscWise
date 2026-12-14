@@ -886,7 +886,7 @@ export function ClientsPage() {
               role="tab"
               aria-selected={clientView === 'operational'}
               onClick={() => setClientView('operational')}
-              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 clientView === 'operational'
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -906,7 +906,7 @@ export function ClientsPage() {
                 setClientView('inactive');
                 setStatusFilter('');
               }}
-              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 clientView === 'inactive'
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -941,7 +941,7 @@ export function ClientsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por nome, CNPJ/CPF ou e-mail..."
-              className="w-full rounded-lg border border-border/80 bg-background pl-9 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              className="w-full rounded-lg border border-border/80 bg-background pl-9 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
               aria-label="Buscar clientes"
             />
             {searchQuery && (
@@ -963,7 +963,7 @@ export function ClientsPage() {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                  className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
                   aria-label="Filtrar carteira ativa por status"
                 >
                   <option value="">Ativos e em implantação</option>
@@ -975,7 +975,7 @@ export function ClientsPage() {
               <select
                 value={tipoFilter}
                 onChange={(e) => setTipoFilter(e.target.value as TipoFilter)}
-                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
                 aria-label="Filtrar por tipo"
               >
                 <option value="">Todos os tipos</option>
@@ -986,7 +986,7 @@ export function ClientsPage() {
               <select
                 value={regimeFilter}
                 onChange={(e) => setRegimeFilter(e.target.value as RegimeFilter)}
-                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
                 aria-label="Filtrar por regime tributário"
               >
                 <option value="">Todos os regimes</option>
@@ -1015,7 +1015,7 @@ export function ClientsPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors ${
                   viewMode === 'list'
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -1029,7 +1029,7 @@ export function ClientsPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('card')}
-                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors ${
                   viewMode === 'card'
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'

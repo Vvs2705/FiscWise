@@ -358,7 +358,7 @@ export function FinancePage() {
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`p-2 rounded-lg transition-all ${
+              className={`p-2 rounded-lg transition-colors ${
                 viewMode === 'grid'
                   ? 'bg-primary/10 text-primary border border-primary/20'
                   : 'text-muted-foreground hover:bg-muted/30 border border-transparent'
@@ -372,7 +372,7 @@ export function FinancePage() {
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`p-2 rounded-lg transition-all ${
+              className={`p-2 rounded-lg transition-colors ${
                 viewMode === 'list'
                   ? 'bg-primary/10 text-primary border border-primary/20'
                   : 'text-muted-foreground hover:bg-muted/30 border border-transparent'

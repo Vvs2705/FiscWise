@@ -244,7 +244,7 @@ function FocusGroupSection({
 function FocusItemCard({ item }: { item: FocusItem }) {
   const Icon = TYPE_ICONS[item.type] ?? FileText;
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 transition-all hover:border-primary/30 hover:shadow-sm">
+    <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/30 hover:shadow-sm">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
         <Icon className="h-4 w-4 text-muted-foreground" />
       </div>

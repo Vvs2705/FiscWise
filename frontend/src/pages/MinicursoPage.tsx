@@ -151,8 +151,8 @@ export function MinicursoPage() {
           </p>
           <div className="h-2 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-200"
-              style={{ width: `${(doneCount / LESSONS.length) * 100}%` }}
+              className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-base ease-standard"
+              style={{ transform: `scaleX(${doneCount / LESSONS.length})` }}
             />
           </div>
         </div>

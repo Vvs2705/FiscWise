@@ -715,7 +715,7 @@ export function ObrigacoesPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por obrigação, notas ou cliente..."
-              className="w-full rounded-lg border border-border/80 bg-background pl-9 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              className="w-full rounded-lg border border-border/80 bg-background pl-9 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
               aria-label="Buscar obrigações"
             />
             {searchQuery && (
@@ -735,7 +735,7 @@ export function ObrigacoesPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
                 aria-label="Filtrar por status"
               >
                 <option value="">Todos os status</option>
@@ -749,7 +749,7 @@ export function ObrigacoesPage() {
               <select
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value)}
-                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
                 aria-label="Filtrar por prioridade"
               >
                 <option value="">Todas prioridades</option>
@@ -778,7 +778,7 @@ export function ObrigacoesPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors ${
                   viewMode === 'list'
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -790,7 +790,7 @@ export function ObrigacoesPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('card')}
-                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-all ${
+                className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors ${
                   viewMode === 'card'
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'

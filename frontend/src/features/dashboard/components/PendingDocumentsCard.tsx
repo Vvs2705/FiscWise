@@ -1,7 +1,5 @@
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Upload, CheckCircle2, XCircle } from 'lucide-react';
-import { fadeIn } from '../../../lib/motion';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 interface PendingDocument {
@@ -70,8 +68,7 @@ export function PendingDocumentsCard({
 
   if (documents.length === 0) {
     return (
-      <motion.div
-        variants={fadeIn}
+      <div
         className="bg-card border border-border rounded-lg shadow-sm p-8 text-center"
       >
         <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-success/10 flex items-center justify-center">
@@ -83,13 +80,12 @@ export function PendingDocumentsCard({
         <p className="text-muted-foreground text-sm">
           Não há documentos pendentes no momento.
         </p>
-      </motion.div>
+      </div>
     );
   }
 
   return (
-    <motion.div
-      variants={fadeIn}
+    <div
       className="bg-card border border-border rounded-lg shadow-sm p-6"
     >
       <div className="flex items-center justify-between mb-4">
@@ -120,7 +116,7 @@ export function PendingDocumentsCard({
                   navigate('/fechamento');
                 }
               }}
-              className="bg-muted border border-border rounded-lg p-4 hover:border-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all cursor-pointer group"
+              className="bg-muted border border-border rounded-lg p-4 hover:border-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer group"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 flex-1 min-w-0">
@@ -164,6 +160,6 @@ export function PendingDocumentsCard({
           Ver todos os {totalPending} documentos no fechamento mensal
         </button>
       )}
-    </motion.div>
+    </div>
   );
 }

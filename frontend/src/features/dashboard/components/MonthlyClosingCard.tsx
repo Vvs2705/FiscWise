@@ -1,6 +1,4 @@
-import { motion } from 'framer-motion';
 import { Calendar, CheckCircle2, Clock, AlertCircle, XCircle } from 'lucide-react';
-import { fadeIn } from '../../../lib/motion';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 
 interface ClosingStats {
@@ -75,8 +73,7 @@ export function MonthlyClosingCard({
   ];
 
   return (
-    <motion.div
-      variants={fadeIn}
+    <div
       className="bg-card border border-border rounded-lg shadow-sm p-6"
     >
       <div className="flex items-center justify-between mb-4">
@@ -100,11 +97,9 @@ export function MonthlyClosingCard({
           </span>
         </div>
         <div className="h-3 bg-muted rounded-full overflow-hidden">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${stats.completionPercentage}%` }}
-            transition={{ duration: 1, ease: 'easeOut' }}
-            className={`h-full ${progressColor} rounded-full`}
+          <div
+            className={`h-full w-full origin-left ${progressColor} rounded-full transition-transform duration-base ease-standard`}
+            style={{ transform: `scaleX(${stats.completionPercentage / 100})` }}
           />
         </div>
         <p className="text-xs text-muted-foreground mt-2">
@@ -145,6 +140,6 @@ export function MonthlyClosingCard({
           </p>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }

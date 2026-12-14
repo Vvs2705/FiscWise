@@ -39,7 +39,7 @@ export function DpaPage() {
         </div>
         <p className="mb-8 text-sm text-muted-foreground">
           Versão 1.0 — Vigente desde 21/11/2026 · Anexo dos{' '}
-          <Link to="/termos" className="text-primary hover:underline">
+          <Link to="/termos" className="text-primary underline underline-offset-2">
             Termos de Uso
           </Link>
         </p>
@@ -161,7 +161,7 @@ export function DpaPage() {
             <p className={P}>
               A pedido do Controlador, até uma vez por ano, o Operador fornece por escrito informações sobre
               as medidas de segurança e o cumprimento deste acordo. Os pedidos podem ser enviados para{' '}
-              <a href="mailto:privacidade@fiscwise.com.br" className="text-primary hover:underline">
+              <a href="mailto:privacidade@fiscwise.com.br" className="text-primary underline underline-offset-2">
                 privacidade@fiscwise.com.br
               </a>
               .

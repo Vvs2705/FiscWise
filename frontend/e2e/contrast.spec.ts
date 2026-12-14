@@ -178,6 +178,8 @@ const PUBLIC_ROUTES: Array<{ path: string; ready: (p: Page) => ReturnType<Page['
   { path: '/precos', ready: (p) => p.getByRole('heading', { name: 'Planos e preços' }) },
   { path: '/termos', ready: (p) => p.getByRole('heading', { level: 1 }) },
   { path: '/privacidade', ready: (p) => p.getByRole('heading', { level: 1 }) },
+  { path: '/dpa', ready: (p) => p.getByRole('heading', { level: 1 }) },
+  { path: '/concluir-cadastro', ready: (p) => p.getByRole('heading', { level: 1 }) },
   { path: '/404', ready: (p) => p.getByRole('heading', { level: 1 }) },
   { path: '/portal/login', ready: (p) => p.getByRole('heading', { level: 1 }) },
   // Sem token: estado "link incompleto" da confirmação de e-mail.
@@ -186,8 +188,8 @@ const PUBLIC_ROUTES: Array<{ path: string; ready: (p: Page) => ReturnType<Page['
 
 // ─── Telas do escritório (API em memória) ──────────────────────────────────────
 
-// NFS-e, e-CAC, Caixa Postal e WhatsApp ficam fora: no build de produção
-// voltam ao painel (D-04, ver e2e/shell.spec.ts).
+// NFS-e (inclui /notas-fiscais/:id), e-CAC, Caixa Postal e WhatsApp ficam fora:
+// no build de produção voltam ao painel (D-04, ver e2e/shell.spec.ts).
 const OFFICE_ROUTES = [
   '/painel',
   '/foco',
@@ -200,6 +202,8 @@ const OFFICE_ROUTES = [
   '/guias',
   '/procuracoes',
   '/certificados',
+  '/ajustes-fiscais',
+  '/equipe/ajustes-fiscais',
   '/financeiro',
   '/portal',
   '/relatorios',
@@ -332,3 +336,50 @@ for (const theme of THEMES) {
     })
   })
 }
+
+// ─── A11Y-05: WCAG 2 A e AA completos (além do contraste) ─────────────────────
+// Bloqueante: rótulo de campo, nome de botão e link, ARIA válida, idioma,
+// títulos, listas e tabelas. O contraste já é medido acima nos dois temas.
+// Os módulos em homologação ficam fora pelo mesmo motivo do teste de contraste.
+
+async function expectNoWcagViolations(page: Page, label: string) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .disableRules(['color-contrast'])
+    .analyze()
+  const report = results.violations
+    .map(
+      (v) =>
+        `${v.id} (${v.impact}): ${v.help}\n` +
+        v.nodes.map((n) => `    ${n.target.join(' ')}\n      ${n.html.slice(0, 160)}`).join('\n'),
+    )
+    .join('\n')
+  expect(results.violations, `WCAG A/AA em ${label}:\n${report}`).toEqual([])
+}
+
+test.describe('WCAG 2 A e AA', () => {
+  for (const route of PUBLIC_ROUTES) {
+    test(`público ${route.path}`, async ({ browser }) => {
+      const context = await newThemedContext(browser, 'light')
+      const page = await context.newPage()
+      await page.goto(route.path)
+      await expect(route.ready(page).first()).toBeVisible()
+      await waitForContent(page)
+      await expectNoWcagViolations(page, route.path)
+      await context.close()
+    })
+  }
+
+  for (const path of OFFICE_ROUTES) {
+    test(`escritório ${path}`, async ({ browser }) => {
+      const context = await newThemedContext(browser, 'light')
+      await installDemoApi(context)
+      const page = await context.newPage()
+      await page.goto(path)
+      await expect(page.locator('main')).toBeVisible()
+      await waitForContent(page)
+      await expectNoWcagViolations(page, path)
+      await context.close()
+    })
+  }
+})

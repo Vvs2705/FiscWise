@@ -15,7 +15,7 @@ const UL = 'mt-2 space-y-1 text-sm text-muted-foreground list-disc list-inside';
 
 function Email({ to }: { to: string }) {
   return (
-    <a href={`mailto:${to}`} className="text-primary hover:underline">
+    <a href={`mailto:${to}`} className="text-primary underline underline-offset-2">
       {to}
     </a>
   );
@@ -58,7 +58,7 @@ export function PrivacyPage() {
                 (empresas, sócios, responsáveis, documentos, notas e guias). Nesse caso quem decide o que
                 é feito com os dados é o escritório, que é o controlador, e o FiscWise trata os dados
                 somente para prestar o serviço, conforme o{' '}
-                <Link to="/dpa" className="text-primary hover:underline">
+                <Link to="/dpa" className="text-primary underline underline-offset-2">
                   Acordo de Tratamento de Dados
                 </Link>
                 . Pedidos de titulares sobre esses dados devem ser feitos ao escritório; se chegarem até
@@ -332,7 +332,7 @@ export function PrivacyPage() {
                 href="https://www.gov.br/anpd"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary hover:underline"
+                className="text-primary underline underline-offset-2"
               >
                 www.gov.br/anpd
               </a>
@@ -342,11 +342,11 @@ export function PrivacyPage() {
           <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
             <p className="text-xs text-muted-foreground">
               Consulte também os{' '}
-              <Link to="/termos" className="font-medium text-primary hover:underline">
+              <Link to="/termos" className="font-medium text-primary underline underline-offset-2">
                 Termos de Uso
               </Link>{' '}
               e o{' '}
-              <Link to="/dpa" className="font-medium text-primary hover:underline">
+              <Link to="/dpa" className="font-medium text-primary underline underline-offset-2">
                 Acordo de Tratamento de Dados
               </Link>{' '}
               do FiscWise.

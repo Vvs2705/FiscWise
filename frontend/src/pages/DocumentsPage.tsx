@@ -65,6 +65,7 @@ import {
   type ClientDocument,
 } from '@/lib/hooks/useOperations';
 import { buildDocumentAiView } from '@/lib/aiDocuments';
+import { clicavelPorTeclado } from '@/lib/a11y';
 
 /* ─── Tipos de documento por categoria ─────────────────────────── */
 
@@ -275,6 +276,8 @@ function FileDropZone({ file, onChange, uploading }: FileDropZoneProps) {
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
       onClick={() => inputRef.current?.click()}
+      {...clicavelPorTeclado(() => inputRef.current?.click())}
+      aria-label="Selecionar arquivo para enviar"
       className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors duration-200
         ${dragging ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:border-primary/50 hover:bg-muted/40'}`}
     >

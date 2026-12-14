@@ -36,6 +36,7 @@ import { Select } from '@/components/ui/Select';
 import { getApiErrorMessage } from '@/lib/api';
 import { addLocalDays, toLocalISODate } from '@/lib/dates';
 import { LoadingState } from '@/components/ui/OperationalStates';
+import { clicavelPorTeclado } from '@/lib/a11y';
 
 export function WhatsAppInboxPage() {
   const [selectedInboxId, setSelectedInboxId] = useState<string | null>(null);
@@ -132,6 +133,11 @@ export function WhatsAppInboxPage() {
   };
 
   // Filter inboxes based on query
+  const abrirConversa = (inbox: (typeof inboxes)[number]) => {
+    setSelectedInboxId(inbox.id);
+    setTargetClientId(inbox.client_id || '');
+  };
+
   const filteredInboxes = inboxes.filter((i) => {
     const name = i.customer_name?.toLowerCase() || '';
     const phone = i.phone_number.toLowerCase();
@@ -206,10 +212,9 @@ export function WhatsAppInboxPage() {
               return (
                 <div
                   key={inbox.id}
-                  onClick={() => {
-                    setSelectedInboxId(inbox.id);
-                    setTargetClientId(inbox.client_id || '');
-                  }}
+                  onClick={() => abrirConversa(inbox)}
+                  {...clicavelPorTeclado(() => abrirConversa(inbox))}
+                  aria-current={isSelected ? 'true' : undefined}
                   className={`flex cursor-pointer items-start gap-3 p-4 transition-colors hover:bg-muted ${
                     isSelected ? 'bg-muted border-l-2 border-primary' : ''
                   }`}

@@ -22,6 +22,7 @@ import { discardEvent, resolveConflictKeep, resolveConflictRestoreServer } from 
 import { retryEvent } from '@/lib/offline/outbox';
 import { listSyncDevices, revokeSyncDevice } from '@/lib/offline/transport';
 import { cn } from '@/lib/utils';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 
 const OPERATION_LABEL: Record<OutboxEvent['operation'], string> = {
   create: 'Criação',
@@ -50,6 +51,7 @@ export function SyncPage() {
   const { syncNow, running } = useSyncNow();
   const db = useLocalDb();
   const pending = usePendingChanges();
+  const { confirm, confirmDialog } = useConfirm();
   const conflicts = useConflicts();
   const deviceId = useCurrentDeviceId();
   const { hasRole } = usePermission();
@@ -214,7 +216,13 @@ export function SyncPage() {
                                 variant="ghost"
                                 className="gap-1 text-destructive hover:text-destructive"
                                 onClick={async () => {
-                                  if (!window.confirm('Descartar esta alteração? A versão do servidor volta na próxima sincronização.')) return;
+                                  const ok = await confirm({
+                                    title: 'Descartar esta alteração?',
+                                    description: 'A versão do servidor volta na próxima sincronização.',
+                                    confirmLabel: 'Descartar',
+                                    destructive: true,
+                                  });
+                                  if (!ok) return;
                                   await discardEvent(db, e.id);
                                   toast.success('Alteração descartada.');
                                 }}
@@ -332,12 +340,23 @@ export function SyncPage() {
                         size="sm"
                         variant="destructive"
                         disabled={revoke.isPending}
-                        onClick={() => {
-                          const msg =
+                        onClick={async () => {
+                          const ok = await confirm(
                             d.id === deviceId
-                              ? 'Revogar ESTE dispositivo? O banco local será apagado e você voltará para o login.'
-                              : `Revogar "${d.name}"? O banco local dele será apagado no próximo contato.`;
-                          if (window.confirm(msg)) revoke.mutate(d.id);
+                              ? {
+                                  title: 'Revogar este dispositivo?',
+                                  description: 'O banco local será apagado e você voltará para o login.',
+                                  confirmLabel: 'Revogar',
+                                  destructive: true,
+                                }
+                              : {
+                                  title: `Revogar "${d.name}"?`,
+                                  description: 'O banco local dele será apagado no próximo contato.',
+                                  confirmLabel: 'Revogar',
+                                  destructive: true,
+                                },
+                          );
+                          if (ok) revoke.mutate(d.id);
                         }}
                       >
                         Revogar
@@ -350,6 +369,7 @@ export function SyncPage() {
           </CardContent>
         </Card>
       )}
+      {confirmDialog}
     </div>
   );
 }

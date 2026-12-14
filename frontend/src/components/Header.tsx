@@ -10,6 +10,7 @@ import { InstallAppButton } from './InstallAppButton';
 import { useSyncStore } from '@/lib/offline/status';
 import { useSubscriptionUsage, useTenantInfo } from '@/lib/hooks/useSubscription';
 import { cn } from '@/lib/utils';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 
 /** Títulos das rotas reais do App. Subrotas herdam pelo prefixo (ex.: /clientes/:id). */
 const sectionTitles: ReadonlyArray<readonly [string, string]> = [
@@ -51,15 +52,20 @@ export function Header() {
   const { user, logout } = useAuthStore();
   const location = useLocation();
   const pendingChanges = useSyncStore((s) => s.pending + s.errors);
+  const { confirm, confirmDialog } = useConfirm();
 
   // Logout explícito apaga o banco local: avisar se há alterações não enviadas.
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (
       pendingChanges > 0 &&
-      !window.confirm(
-        `Há ${pendingChanges} ${pendingChanges === 1 ? 'alteração não sincronizada' : 'alterações não sincronizadas'} neste dispositivo. ` +
-          'Ao sair, elas serão apagadas. Deseja sair mesmo assim?',
-      )
+      !(await confirm({
+        title: 'Sair e apagar as alterações não enviadas?',
+        description:
+          `Há ${pendingChanges} ${pendingChanges === 1 ? 'alteração não sincronizada' : 'alterações não sincronizadas'} neste dispositivo. ` +
+          'Ao sair, elas serão apagadas.',
+        confirmLabel: 'Sair mesmo assim',
+        destructive: true,
+      }))
     ) {
       return;
     }
@@ -88,11 +94,11 @@ export function Header() {
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 md:px-6">
-      {/* Esquerda: título da seção */}
-      <h2 className="min-w-0 truncate text-base font-semibold text-foreground">{sectionTitle}</h2>
+      {/* Esquerda: título da seção. Do md para cima o PageHeader da tela já mostra o título. */}
+      <h2 className="min-w-0 truncate text-base font-semibold text-foreground md:hidden">{sectionTitle}</h2>
 
       {/* Direita: controles */}
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         {/* Busca global (Ctrl+K): só para a equipe do escritório */}
         {user?.role && user.role !== 'client' && (
           <button
@@ -166,6 +172,7 @@ export function Header() {
           <span className="hidden sm:inline">Sair</span>
         </Button>
       </div>
+      {confirmDialog}
     </header>
   );
 }

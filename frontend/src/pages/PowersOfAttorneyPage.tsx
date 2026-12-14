@@ -29,6 +29,8 @@ import {
   todayISO,
   type PowerOfAttorney,
 } from '@/features/powers-of-attorney/api';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'Todos os status' },
@@ -65,6 +67,7 @@ function dateBR(iso: string | null | undefined): string {
 
 export function PowersOfAttorneyPage() {
   const [search, setSearch] = useState('');
+  const { confirm, confirmDialog } = useConfirm();
   const [statusFilter, setStatusFilter] = useState('all');
   const [openModal, setOpenModal] = useState(false);
   /** Procuração sendo renovada: ao salvar, a nova é criada e esta é revogada. */
@@ -154,7 +157,12 @@ export function PowersOfAttorneyPage() {
   };
 
   const handleRevoke = async (id: string) => {
-    if (!window.confirm('Confirma a revogação desta procuração?')) return;
+    const ok = await confirm({
+      title: 'Revogar esta procuração?',
+      confirmLabel: 'Revogar',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await revokePoa.mutateAsync(id);
       toast.success('Procuração revogada.');
@@ -244,67 +252,65 @@ export function PowersOfAttorneyPage() {
             }
           />
         ) : (
-          <div className="overflow-hidden rounded-lg border border-border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted/30">
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">Cliente / Outorgante</th>
-                  <th className="hidden px-4 py-3 text-left text-xs font-semibold text-muted-foreground lg:table-cell">Procurador (CPF)</th>
-                  <th className="hidden px-4 py-3 text-left text-xs font-semibold text-muted-foreground sm:table-cell">Validade</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(({ poa: pow, status, days }) => {
-                  const expiring = isExpiringSoon(status, days);
-                  const client = clients?.find(c => c.id === pow.client_id);
-                  return (
-                    <tr key={pow.id} className="border-b border-border/50 last:border-0 transition-colors hover:bg-muted/20">
-                      <td className="px-4 py-3">
-                        <div>
-                          <p className="font-medium text-foreground">{client?.name ?? pow.outorgante_nome ?? pow.outorgante_cpf_cnpj}</p>
-                          <p className="text-xs text-muted-foreground">{pow.outorgante_cpf_cnpj}{pow.tipo ? ` · ${pow.tipo}` : ''}</p>
-                        </div>
-                      </td>
-                      <td className="hidden px-4 py-3 text-xs text-muted-foreground lg:table-cell">{pow.procurador_cpf}</td>
-                      <td className="hidden px-4 py-3 sm:table-cell">
-                        <div>
-                          <p className={cn('text-xs', expiring ? 'text-warning font-semibold' : 'text-muted-foreground')}>
-                            {dateBR(pow.data_validade)}
-                          </p>
-                          {expiring && <p className="text-xs text-warning/80">{days === 0 ? 'vence hoje' : `em ${days} dias`}</p>}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3"><ProxyStatusBadge status={status} /></td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-2">
-                          {(status === 'vencida' || expiring) && (
-                            <button
-                              className="rounded-lg border border-warning/30 px-2.5 py-1 text-xs font-medium text-warning hover:bg-warning/10 transition-colors"
-                              onClick={() => openRenew(pow)}
-                              title="Cadastrar a nova procuração e revogar esta"
-                            >
-                              <RefreshCw className="h-3 w-3 inline mr-1" />
-                              Renovar
-                            </button>
-                          )}
-                          {status !== 'revogada' && (
-                            <button
-                              onClick={() => handleRevoke(pow.id)}
-                              className="rounded-lg border border-destructive/30 px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors"
-                            >
-                              Revogar
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Cliente / Outorgante</TableHead>
+                <TableHead className="hidden lg:table-cell">Procurador (CPF)</TableHead>
+                <TableHead className="hidden sm:table-cell">Validade</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map(({ poa: pow, status, days }) => {
+                const expiring = isExpiringSoon(status, days);
+                const client = clients?.find(c => c.id === pow.client_id);
+                return (
+                  <TableRow key={pow.id}>
+                    <TableCell>
+                      <div>
+                        <p className="font-medium text-foreground">{client?.name ?? pow.outorgante_nome ?? pow.outorgante_cpf_cnpj}</p>
+                        <p className="text-xs text-muted-foreground">{pow.outorgante_cpf_cnpj}{pow.tipo ? ` · ${pow.tipo}` : ''}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">{pow.procurador_cpf}</TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <div>
+                        <p className={cn('text-xs', expiring ? 'text-warning font-semibold' : 'text-muted-foreground')}>
+                          {dateBR(pow.data_validade)}
+                        </p>
+                        {expiring && <p className="text-xs text-warning/80">{days === 0 ? 'vence hoje' : `em ${days} dias`}</p>}
+                      </div>
+                    </TableCell>
+                    <TableCell><ProxyStatusBadge status={status} /></TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-2">
+                        {(status === 'vencida' || expiring) && (
+                          <button
+                            className="rounded-lg border border-warning/30 px-2.5 py-1 text-xs font-medium text-warning hover:bg-warning/10 transition-colors"
+                            onClick={() => openRenew(pow)}
+                            title="Cadastrar a nova procuração e revogar esta"
+                          >
+                            <RefreshCw className="h-3 w-3 inline mr-1" />
+                            Renovar
+                          </button>
+                        )}
+                        {status !== 'revogada' && (
+                          <button
+                            onClick={() => handleRevoke(pow.id)}
+                            className="rounded-lg border border-destructive/30 px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors"
+                          >
+                            Revogar
+                          </button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         )}
       </div>
 
@@ -376,6 +382,7 @@ export function PowersOfAttorneyPage() {
           </div>
         </form>
       </Dialog>
+      {confirmDialog}
     </FeatureGate>
   );
 }

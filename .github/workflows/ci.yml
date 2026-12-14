@@ -120,11 +120,10 @@ jobs:
         run: npm run build
 
   # E2E Playwright (páginas públicas, sem backend) nos perfis desktop, Pixel 5
-  # e Pixel 5 + Slow 4G. Opcional por enquanto: não bloqueia o merge.
+  # e Pixel 5 + Slow 4G. CI-04: falha deixa o CI vermelho (sem continue-on-error).
   frontend-e2e:
-    name: Frontend E2E (Playwright, opcional)
+    name: Frontend E2E (Playwright)
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 20
 
     defaults:

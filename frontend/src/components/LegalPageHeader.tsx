@@ -21,7 +21,7 @@ export function LegalPageHeader() {
     <header className="border-b border-border">
       <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
         <Link to="/" aria-label="FiscWise, página inicial" className="rounded-md">
-          <Logo variant="full" theme="auto" size={28} />
+          <Logo variant="full" theme="auto" size={28} aria-hidden="true" />
         </Link>
         <button
           type="button"

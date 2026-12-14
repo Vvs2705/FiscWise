@@ -245,16 +245,18 @@ export function FiscalMailboxPage() {
                           onClick={e => { e.stopPropagation(); openMessage(msg); }}
                           className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                           title="Ver detalhes"
+                          aria-label="Ver detalhes"
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         {msg.status !== 'resolved' && (
                           <button
                             onClick={e => { e.stopPropagation(); resolveMutation.mutate(msg.id); }}
                             className="rounded p-1.5 text-muted-foreground hover:bg-success/10 hover:text-success transition-colors"
                             title="Marcar como resolvida"
+                            aria-label="Marcar como resolvida"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         )}
                       </div>

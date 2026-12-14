@@ -1,5 +1,5 @@
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/Drawer';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 import { Download, ExternalLink, FileText, Sparkles } from 'lucide-react';
 import { buildDocumentAiView } from '@/lib/aiDocuments';
 import { isImageUrl, isPdfUrl } from '@/lib/fileUrl';
@@ -36,18 +36,14 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
           <div className="flex items-center gap-2">
             {document.file_url && (
               <>
-                <a href={document.file_url} target="_blank" rel="noopener noreferrer">
-                  <Button variant="outline" size="sm" className="gap-1.5 h-8">
-                    <ExternalLink className="h-4 w-4" />
+                <a href={document.file_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'gap-1.5 h-8' })}>
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
                     Abrir em nova aba
-                  </Button>
-                </a>
-                <a href={document.file_url} download>
-                  <Button variant="outline" size="sm" className="gap-1.5 h-8">
-                    <Download className="h-4 w-4" />
+                  </a>
+                <a href={document.file_url} download className={buttonVariants({ variant: 'outline', size: 'sm', className: 'gap-1.5 h-8' })}>
+                    <Download className="h-4 w-4" aria-hidden="true" />
                     Baixar
-                  </Button>
-                </a>
+                  </a>
               </>
             )}
             <Button variant="outline" size="sm" onClick={onClose} className="h-8">
@@ -84,12 +80,10 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
                   <p className="text-sm text-muted-foreground mb-6">
                     O formato deste arquivo não suporta visualização direta no navegador. Faça o download para abrir localmente.
                   </p>
-                  <a href={document.file_url} download>
-                    <Button className="gap-1.5 shadow-sm">
-                      <Download className="h-4 w-4" />
+                  <a href={document.file_url} download className={buttonVariants({ className: 'gap-1.5 shadow-sm' })}>
+                      <Download className="h-4 w-4" aria-hidden="true" />
                       Baixar Arquivo
-                    </Button>
-                  </a>
+                    </a>
                 </div>
               )
             ) : (

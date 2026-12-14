@@ -32,7 +32,7 @@ import { useLocation } from 'react-router-dom';
 import { useOnlineOnly } from '@/lib/offline/hooks';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Dialog } from '@/components/ui/Dialog';
@@ -258,8 +258,9 @@ function FileDropZone({ file, onChange, uploading }: FileDropZoneProps) {
           onClick={() => onChange(null)}
           className="shrink-0 rounded p-1 text-muted-foreground hover:text-destructive transition-colors"
           disabled={uploading}
+          aria-label="Remover arquivo selecionado"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     );
@@ -680,8 +681,9 @@ export function DocumentsPage() {
                 type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label="Limpar busca"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -755,8 +757,9 @@ export function DocumentsPage() {
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Visualização em Lista"
+                aria-label="Visualização em Lista"
               >
-                <LayoutList className="h-3.5 w-3.5" />
+                <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -767,8 +770,9 @@ export function DocumentsPage() {
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
                 title="Visualização em Cards"
+                aria-label="Visualização em Cards"
               >
-                <LayoutGrid className="h-3.5 w-3.5" />
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -867,19 +871,13 @@ export function DocumentsPage() {
                                 onClick={() => setSelectedPreviewDoc(doc)}
                                 className="h-8 gap-1 text-primary hover:text-primary hover:bg-primary/10"
                                 title="Visualizar documento"
+                                aria-label="Visualizar documento"
                               >
-                                <Eye className="h-4 w-4" />
+                                <Eye className="h-4 w-4" aria-hidden="true" />
                               </Button>
-                              <a href={doc.file_url} download className="block">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
-                                  title="Baixar"
-                                >
-                                  <Download className="h-4 w-4" />
-                                </Button>
-                              </a>
+                              <a href={doc.file_url} download className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'h-8 w-8 p-0 text-muted-foreground hover:text-foreground' })} title="Baixar" aria-label={`Baixar ${doc.name}`}>
+                                  <Download className="h-4 w-4" aria-hidden="true" />
+                                </a>
                             </>
                           )}
                           {canMarkReviewed(doc) && (
@@ -902,8 +900,9 @@ export function DocumentsPage() {
                             onClick={() => handleDelete(doc.id, doc.name)}
                             className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             title="Excluir documento"
+                            aria-label="Excluir documento"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </div>
                       </TableCell>

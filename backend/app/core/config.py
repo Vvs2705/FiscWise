@@ -316,6 +316,9 @@ class Settings(BaseSettings):
     # OpenAI — único provider de IA em uso (Calculadora Fiscal + assistente).
     # (ANTHROPIC/VOYAGE removidos: eram do RAG desativado na Phase 5.)
     OPENAI_API_KEY: str = ""
+    # Modelo da IA. gpt-4o-mini sai do ar na API em 14/01/2027; o substituto
+    # indicado pela OpenAI é o gpt-6-luna (modelo de raciocínio, mais barato).
+    OPENAI_MODEL: str = "gpt-6-luna"
 
     # Observability
     SENTRY_DSN: str = ""

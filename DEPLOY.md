@@ -223,7 +223,27 @@ Actions → **Deploy backend (Cloud Run)** → Run workflow. Ele:
 3. publica o serviço `fiscwise-api` (`min-instances=0`, `max-instances=1`, 1 vCPU, 1 GiB);
 4. testa `/ready`.
 
-Depois disso, todo merge na `main` que mexer em `backend/` faz deploy sozinho.
+Depois disso, o deploy roda sozinho **só depois que o workflow CI termina verde**
+num push na `main` (gatilho `workflow_run`). Ele publica exatamente o commit que o
+CI aprovou e só segue se `backend/`, `cloudrun.env.yaml` ou o próprio workflow
+mudaram desde a revisão que está no ar. Push com pytest vermelho não publica.
+"Run workflow" manual continua publicando na hora.
+
+#### Proteção da `main` (CI-03, passo seu no GitHub e no Cloudflare)
+
+O deploy do backend já espera o CI. Falta travar o resto:
+
+1. GitHub → Settings → Branches (ou Rules → Rulesets) → regra para `main`:
+   exigir os status checks **Backend test and Docker build**, **Frontend lint
+   and build** e **Semgrep (SAST + secrets)** antes do merge; bloquear force push.
+   Merge fast-forward local continua possível para quem administra o repo, mas
+   o deploy do backend segue esperando o CI.
+2. Cloudflare Pages publica o frontend direto do push, sem esperar o CI.
+   Opções: (a) em Settings → Builds & deployments, desligar o deploy automático
+   da produção e publicar pelo `wrangler pages deploy dist` num job depois do CI
+   (exige criar o token `CLOUDFLARE_API_TOKEN` no GitHub); ou (b) manter como
+   está e confiar na proteção do passo 1. Configure também os *build watch paths*
+   (`frontend/**`) para mudança só de docs não republicar o front.
 
 A URL do serviço (`https://fiscwise-api-...run.app`) aparece no fim do workflow
 e no console do Cloud Run. Inclua o domínio do frontend em `ALLOWED_ORIGINS`

@@ -1,6 +1,7 @@
 import { api } from './api';
 // O banco offline (Dexie) só carrega no logout: fora da entrada do /login.
 import { clearApiCache, clearApiCacheIfTenantChanged } from './offline/apiCache';
+import { apagarTodasNotasSeguras } from './secureNotesLegacy';
 
 export interface LoginCredentials {
   email: string;
@@ -131,11 +132,11 @@ export interface CompleteSignupData {
 }
 
 /**
- * Grava a sessão. Se o escritório é outro que o último neste navegador, apaga
- * antes o cache de API do service worker (navegador compartilhado).
+ * Grava a sessão. Se o escritório ou o usuário é outro que o último neste
+ * navegador, apaga antes o cache de API do service worker (navegador compartilhado).
  */
 export async function storeSession({ access_token, tenant_id, user }: AuthResponse): Promise<void> {
-  await clearApiCacheIfTenantChanged(tenant_id);
+  await clearApiCacheIfTenantChanged(tenant_id, user?.id);
   localStorage.setItem('access_token', access_token);
   localStorage.setItem('tenant_id', tenant_id);
   localStorage.setItem('user', JSON.stringify(user));
@@ -241,24 +242,42 @@ export async function register(data: RegisterData): Promise<AuthResponse> {
 }
 
 /**
- * Logout explícito: apaga também o banco local offline do escritório e o cache
- * de API do service worker (computador compartilhado — OFFLINE_SYNC.md, seção 9).
- * O redirecionamento espera a limpeza (com teto de 2 s para nunca travar a saída).
+ * Logout explícito: revoga o dispositivo offline no servidor (SEC-M6), apaga
+ * o banco local offline do escritório, o cache de API do service worker
+ * (computador compartilhado — OFFLINE_SYNC.md, seção 9) e as notas seguras
+ * antigas (SEG-01). O redirecionamento espera a limpeza (com teto de 2 s para
+ * nunca travar a saída).
  */
 export function logout(redirectTo = '/'): void {
   const tenantId = localStorage.getItem('tenant_id');
   localStorage.removeItem('access_token');
   localStorage.removeItem('tenant_id');
   localStorage.removeItem('user');
+  apagarTodasNotasSeguras();
 
   const wipe = Promise.all([
-    tenantId ? import('./offline/db').then(({ wipeLocalDb }) => wipeLocalDb(tenantId)) : Promise.resolve(),
+    tenantId ? revogarEApagarBancoLocal(tenantId) : Promise.resolve(),
     clearApiCache(),
   ]).catch(() => undefined);
   const timeout = new Promise((resolve) => setTimeout(resolve, 2000));
   void Promise.race([wipe, timeout]).finally(() => {
     window.location.href = redirectTo;
   });
+}
+
+/** Lê o token do dispositivo, pede a revogação ao servidor e apaga o banco local. */
+async function revogarEApagarBancoLocal(tenantId: string): Promise<void> {
+  const { META, getMeta, openLocalDb, wipeLocalDb } = await import('./offline/db');
+  let deviceToken: string | undefined;
+  try {
+    deviceToken = await getMeta<string>(openLocalDb(tenantId), META.deviceToken);
+  } catch {
+    // banco local indisponível: segue apagando
+  }
+  if (deviceToken) {
+    await api.post('/api/v1/auth/logout', { device_token: deviceToken }).catch(() => undefined);
+  }
+  await wipeLocalDb(tenantId);
 }
 
 export function isAuthenticated(): boolean {

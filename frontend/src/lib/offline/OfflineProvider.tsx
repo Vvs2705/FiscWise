@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/stores/authStore';
 import { getTenantId } from '@/lib/auth';
 import './install';
+import { depoisDoLoadEmOcio } from './idle';
 
 /**
  * Monta a camada offline-first: service worker, banco local do escritório,
@@ -21,10 +22,14 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const role = useAuthStore((s) => s.user?.role);
   const tenantId = isAuthenticated && role !== 'client' ? getTenantId() : null;
 
+  // PERF-02: o service worker só registra com sessão ativa, depois do load e
+  // em tempo ocioso. Visitante da página inicial ou do login não paga o custo.
   useEffect(() => {
-    if (!import.meta.env.PROD) return;
-    void import('./pwa').then((m) => m.registerServiceWorker()).catch(() => {});
-  }, []);
+    if (!import.meta.env.PROD || !isAuthenticated) return;
+    return depoisDoLoadEmOcio(() => {
+      void import('./pwa').then((m) => m.registerServiceWorker()).catch(() => {});
+    });
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (!tenantId) return;

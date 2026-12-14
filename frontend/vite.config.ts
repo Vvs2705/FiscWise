@@ -241,33 +241,33 @@ export default defineConfig({
         importScripts: ['/sw-sync.js'],
         runtimeCaching: [
           {
-            // Leituras da API para as telas de consulta (seção 3.2). Nunca
-            // /sync/* nem /auth/*, e nunca escrita (só GET). A API fica em outra
-            // origem em produção, por isso o teste é pelo caminho.
+            // Leituras da API para as telas de consulta (seção 3.2). Só GET e
+            // nunca /sync/*, /auth/*, nem dados de conta, certificados ou do
+            // portal do cliente (SEG-05): esses não ficam em disco. Validade de
+            // 24 h (decisão D-10). A API fica em outra origem em produção, por
+            // isso o teste é pelo caminho. A lista fica aqui dentro porque o
+            // workbox copia o corpo desta função para o service worker.
             urlPattern: ({ url, request }) =>
               request.method === 'GET' &&
               url.pathname.startsWith('/api/v1/') &&
-              !url.pathname.startsWith('/api/v1/sync/') &&
-              !url.pathname.startsWith('/api/v1/auth/'),
+              ![
+                '/api/v1/sync/',
+                '/api/v1/auth/',
+                '/api/v1/account/',
+                '/api/v1/certificados',
+                '/api/v1/portal/',
+              ].some((prefixo) => url.pathname.startsWith(prefixo)),
             handler: 'NetworkFirst',
             method: 'GET',
             options: {
               // Mesmo nome de API_CACHE_NAME (src/lib/offline/db.ts): apagado no logout.
               cacheName: 'fiscwise-api',
               networkTimeoutSeconds: 8,
-              expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 60 * 60 },
+              expiration: { maxEntries: 300, maxAgeSeconds: 24 * 60 * 60 },
               cacheableResponse: { statuses: [200] },
             },
           },
-          {
-            urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com',
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts',
-              expiration: { maxEntries: 30, maxAgeSeconds: 365 * 24 * 60 * 60 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
+          // As fontes são servidas pelo próprio site (PERF-04): sem cache do Google Fonts.
         ],
       },
       devOptions: { enabled: false },

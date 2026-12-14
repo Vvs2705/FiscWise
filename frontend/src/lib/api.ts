@@ -117,6 +117,16 @@ async function renewAccessTokenOnce(): Promise<string | null> {
   return renewing;
 }
 
+/** Sessão expirada: descarta o token de dispositivo guardado (Dexie só sob demanda). */
+async function dropDeviceToken(tenantId: string): Promise<void> {
+  try {
+    const { META, deleteMeta, openLocalDb } = await import('./offline/db');
+    await deleteMeta(openLocalDb(tenantId), META.deviceToken);
+  } catch {
+    // banco local indisponível: nada a descartar
+  }
+}
+
 /** Endpoints autenticados pelo token de dispositivo: tratados pela engine de sync. */
 function isDeviceTokenEndpoint(url: string | undefined): boolean {
   return !!url && /\/api\/v1\/sync\/(push|pull|devices\/token)(\?|$)/.test(url);
@@ -201,7 +211,11 @@ api.interceptors.response.use(
 
       // Clear auth data (o banco local fica: pode haver alterações não enviadas).
       // O cache HTTP do service worker sai junto: é chaveado só pela URL e não
-      // pode servir dados deste escritório para quem entrar depois.
+      // pode servir dados deste escritório para quem entrar depois. O token de
+      // dispositivo também sai (SEC-B20): a renovação acabou de falhar, então
+      // ele não volta a abrir sessão; o próximo login registra de novo o mesmo
+      // aparelho e as alterações pendentes seguem na outbox.
+      const expiredTenantId = localStorage.getItem('tenant_id');
       localStorage.removeItem('access_token');
       localStorage.removeItem('tenant_id');
       localStorage.removeItem('user');
@@ -209,7 +223,10 @@ api.interceptors.response.use(
       // Cliente do portal entra por link mágico, não pela tela da equipe
       const target = wasPortalClient ? '/portal/login' : '/login';
       const timeout = new Promise((resolve) => setTimeout(resolve, 1500));
-      await Promise.race([clearApiCache(), timeout]);
+      await Promise.race([
+        Promise.all([clearApiCache(), expiredTenantId ? dropDeviceToken(expiredTenantId) : undefined]),
+        timeout,
+      ]);
       window.location.href = target;
     }
     

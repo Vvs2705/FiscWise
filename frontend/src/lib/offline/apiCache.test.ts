@@ -24,4 +24,13 @@ describe('cache de API do service worker', () => {
     expect(deleted).toHaveLength(2);
     expect(localStorage.getItem(LAST_TENANT_KEY)).toBe('tenant-b');
   });
+
+  it('apaga o cache quando outro usuário entra no mesmo escritório (SEC-B20)', async () => {
+    await clearApiCacheIfTenantChanged('tenant-a', 'user-1');
+    expect(deleted).toHaveLength(1);
+    await clearApiCacheIfTenantChanged('tenant-a', 'user-1'); // mesmo usuário: mantém
+    expect(deleted).toHaveLength(1);
+    await clearApiCacheIfTenantChanged('tenant-a', 'user-2'); // colega no mesmo navegador
+    expect(deleted).toHaveLength(2);
+  });
 });

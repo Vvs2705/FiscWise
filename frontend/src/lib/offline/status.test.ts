@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatSyncIndicator, isEffectivelyOffline, syncIndicatorTone } from './status';
 import { decodeJwtExp, ensureDevice, needsRenewal } from './device';
 import { FiscWiseLocalDb, META, getMeta } from './db';
-import { DeviceRevokedError, type DeviceApi } from './transport';
+import { DeviceRevokedError, SyncHttpError, type DeviceApi } from './transport';
 
 const base = { online: true, phase: 'idle' as const, pending: 0, errors: 0, batchTotal: 0, batchDone: 0 };
 
@@ -80,5 +80,20 @@ describe('dispositivo', () => {
       },
     };
     await expect(ensureDevice(db, api, { now })).rejects.toBeInstanceOf(DeviceRevokedError);
+  });
+
+  it('registro recusado por login antigo pede para entrar de novo (SEC-M6)', async () => {
+    const db = new FiscWiseLocalDb('t-dev3', `fiscwise-dev3-${Math.random()}`);
+    const api: DeviceApi = {
+      register: async () => {
+        throw new SyncHttpError(403, 'Para usar este aparelho sem internet, entre de novo com a sua senha.');
+      },
+      renew: async () => {
+        throw new Error('não deve renovar');
+      },
+    };
+    const res = await ensureDevice(db, api, { now });
+    expect(res.deviceToken).toBeNull();
+    expect(res.needsLogin).toBe(true);
   });
 });

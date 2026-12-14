@@ -379,6 +379,10 @@ async def get_current_user(
         except ValueError:
             raise credentials_exception
         token_iat = payload.get("iat")
+        # Último login interativo (SEC-M6): registrar dispositivo exige que seja
+        # recente. Token sem o claim (emitido antes dele existir) não conta.
+        token_auth_time = payload.get("auth_time")
+        request.state.auth_time = token_auth_time if isinstance(token_auth_time, int) else None
             
     except JWTError:
         raise credentials_exception

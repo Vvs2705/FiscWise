@@ -38,7 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import campo_cifrado
 from app.core.config import settings
-from app.core.deps import get_db, get_current_user, signup_complete
+from app.core.deps import _set_current_tenant_context, get_db, get_current_user, signup_complete
 from app.core.plan_access import info_teste, resolve_tenant_plan
 from app.core.security import (
     verify_password,
@@ -1027,10 +1027,58 @@ async def get_2fa_status(current_user: User = Depends(get_current_user)):
 
 # ─── Other auth endpoints ─────────────────────────────────────────────────────
 
+class LogoutRequest(BaseModel):
+    # Token do dispositivo offline deste navegador: o logout o revoga (SEC-M6).
+    device_token: Optional[str] = Field(None, max_length=4096)
+
+
 @router.post("/logout", summary="User Logout")
-async def logout():
-    """Logout endpoint (stateless JWT — client removes token)."""
+async def logout(
+    payload: Optional[LogoutRequest] = None,
+    db: AsyncSession = Depends(get_db),
+):
+    """Logout. O token de acesso é stateless (o cliente o apaga); o token de
+    dispositivo enviado no corpo é revogado no servidor, para não continuar
+    renovando sessões depois da saída (SEC-M6). Sempre responde 200."""
+    if payload is not None and payload.device_token:
+        await _revogar_dispositivo_do_logout(db, payload.device_token)
     return {"message": "Successfully logged out", "detail": "Remove the access token from client storage"}
+
+
+async def _revogar_dispositivo_do_logout(db: AsyncSession, device_token: str) -> None:
+    from app.models.sync import SyncDevice  # import local: evita ciclo com o módulo de sync
+
+    try:
+        # Vencido também revoga: quem tem o token pode, no máximo, desligar o aparelho.
+        claims = jwt.decode(
+            device_token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM],
+            options={"verify_exp": False},
+        )
+        if claims.get("type") != "device":
+            return
+        user_id = uuid.UUID(str(claims["sub"]))
+        tenant_id = uuid.UUID(str(claims["tenant_id"]))
+        device_id = uuid.UUID(str(claims["device_id"]))
+    except (jwt.JWTError, KeyError, ValueError, TypeError):
+        return
+
+    await _set_current_tenant_context(db, tenant_id)
+    device = await db.scalar(
+        select(SyncDevice).where(
+            SyncDevice.id == device_id,
+            SyncDevice.tenant_id == tenant_id,
+            SyncDevice.user_id == user_id,
+        )
+    )
+    if device is None or device.revoked_at is not None:
+        return
+    device.revoked_at = datetime.now(timezone.utc)
+    await db.commit()
+    await log_audit_event(
+        db=db, tenant_id=tenant_id, action="sync.device.revoke", entity_type="sync_device",
+        actor_user_id=user_id, actor_role=str(claims.get("role") or ""), entity_id=device_id,
+        after_data={"motivo": "logout"},
+    )
 
 
 @router.get("/me", summary="Get Current User Info")

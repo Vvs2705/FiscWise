@@ -5,7 +5,7 @@
  * local no logout explícito ou na revogação.
  */
 import { META, deleteMeta, getMeta, setMeta, type FiscWiseLocalDb } from './db';
-import { DeviceAuthError, DeviceRevokedError, type DeviceApi } from './transport';
+import { DeviceAuthError, DeviceRevokedError, SyncHttpError, type DeviceApi } from './transport';
 
 const RENEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const APP_VERSION = (import.meta.env.VITE_APP_VERSION as string | undefined) ?? '1.0.0';
@@ -83,6 +83,8 @@ export interface EnsureDeviceResult {
   deviceToken: string | null;
   /** access_token novo devolvido pela renovação (a chamar setAccessToken) */
   accessToken?: string;
+  /** Servidor recusou o registro: o login passou de 5 min (SEC-M6). Entrar de novo resolve. */
+  needsLogin?: boolean;
 }
 
 /**
@@ -119,6 +121,9 @@ export async function ensureDevice(
     }
   } catch (error) {
     if (error instanceof DeviceRevokedError) throw error;
+    if (error instanceof SyncHttpError && error.status === 403 && !token) {
+      return { deviceId, deviceToken: null, needsLogin: true };
+    }
     if (error instanceof DeviceAuthError && token) {
       // token de dispositivo recusado: descarta para registrar de novo no próximo ciclo
       await deleteMeta(db, META.deviceToken);

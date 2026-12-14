@@ -69,7 +69,12 @@ def get_password_hash(password: str) -> str:
     return hashed.decode("utf-8")
 
 
-def create_access_token(user_id: str, tenant_id: str, role: str) -> str:
+def create_access_token(
+    user_id: str,
+    tenant_id: str,
+    role: str,
+    auth_time: Optional[datetime] = None,
+) -> str:
     """
     Create a JWT access token for authentication.
     
@@ -77,12 +82,20 @@ def create_access_token(user_id: str, tenant_id: str, role: str) -> str:
         user_id: The user's UUID as string
         tenant_id: The tenant's UUID as string
         role: The user's role (owner/admin/member)
+        auth_time: Quando o usuário provou a identidade (senha, Google, 2FA).
+            Padrão: agora (login interativo). A renovação pelo token de
+            dispositivo repassa o início da cadeia, para um token renovado
+            nunca contar como "login recente" (SEC-M6).
         
     Returns:
         str: The encoded JWT token
     """
     # Calculate expiration time
     issued_at = datetime.now(timezone.utc)
+    if auth_time is None:
+        auth_time = issued_at
+    elif auth_time.tzinfo is None:
+        auth_time = auth_time.replace(tzinfo=timezone.utc)
     expire = issued_at + timedelta(minutes=JWT_ACCESS_TOKEN_EXPIRE_MINUTES)
     
     # Create JWT payload
@@ -92,6 +105,7 @@ def create_access_token(user_id: str, tenant_id: str, role: str) -> str:
         "role": role,  # User role for RBAC
         "exp": expire,  # Expiration time
         "iat": issued_at,  # Issued at time
+        "auth_time": int(auth_time.timestamp()),  # Último login interativo
     }
     
     # Encode and return JWT token

@@ -101,7 +101,10 @@ export function startOfflineRuntime({ tenantId, onChanged }: StartRuntimeOptions
       const device = await ensureDevice(db, httpDeviceApi, { hasUserSession: !!localStorage.getItem('access_token') });
       if (device.accessToken) localStorage.setItem('access_token', device.accessToken);
       if (!device.deviceToken) {
-        store.set({ online: false, lastError: 'Dispositivo ainda não registrado no servidor.', lastErrorKind: 'auth', hasAttempted: true });
+        const lastError = device.needsLogin
+          ? 'Para usar este aparelho sem internet, saia e entre de novo com a sua senha.'
+          : 'Dispositivo ainda não registrado no servidor.';
+        store.set({ online: false, lastError, lastErrorKind: 'auth', hasAttempted: true });
         return null;
       }
     } catch (error) {

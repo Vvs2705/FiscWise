@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { SimulationNotice } from '@/components/ui/OperationalStates';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { safeHref } from '@/lib/safeHref';
+import { WhatsAppConexaoCard } from '@/components/WhatsAppConexaoCard';
 import {
   useWhatsAppInboxes,
   useWhatsAppMessages,
@@ -24,6 +25,7 @@ import {
   useLinkInboxClient,
   useConvertMessageToTask,
   WhatsAppMessage,
+  useSendWhatsAppTemplate,
 } from '@/lib/hooks/useWhatsApp';
 import { useClients } from '@/lib/hooks/useOperations';
 import { Button } from '@/components/ui/Button';
@@ -72,6 +74,32 @@ export function WhatsAppInboxPage() {
 
   // Mutations
   const sendMutation = useSendWhatsAppMessage(selectedInboxId || '');
+  const templateMutation = useSendWhatsAppTemplate(selectedInboxId || '');
+  const [templateName, setTemplateName] = useState('');
+  const [templateParams, setTemplateParams] = useState('');
+  // WhatsApp oficial: passadas 24 h da última mensagem do cliente, a Meta só
+  // aceita modelo aprovado (WPP-01).
+  const foraDaJanela = !!selectedInbox && selectedInbox.simulated === false && !selectedInbox.janela_aberta;
+
+  const handleSendTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!templateName.trim() || !selectedInboxId) return;
+    const parametros = templateParams
+      .split('|')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    try {
+      const enviada = await templateMutation.mutateAsync({ nome: templateName.trim(), parametros });
+      if (enviada.status === 'failed') {
+        toast.error(enviada.error_message ?? 'A Meta não aceitou o modelo.');
+        return;
+      }
+      setTemplateName('');
+      setTemplateParams('');
+    } catch (err: unknown) {
+      toast.error(getApiErrorMessage(err, 'Falha ao enviar o modelo.'));
+    }
+  };
   const linkMutation = useLinkInboxClient(selectedInboxId || '');
   const convertTaskMutation = useConvertMessageToTask();
 
@@ -167,9 +195,10 @@ export function WhatsAppInboxPage() {
         icon={<MessageSquare className="h-5 w-5" aria-hidden="true" />}
         className="pb-1"
       />
+      <WhatsAppConexaoCard />
       {(inboxes.length === 0 || inboxes.some((i) => i.simulated !== false)) && (
         <SimulationNotice>
-          O envio pelo WhatsApp não está conectado a um provedor. Mensagens enviadas daqui ficam como
+          O WhatsApp oficial do escritório ainda não está conectado. Mensagens enviadas daqui ficam como
           “simuladas” (ou “não enviadas”) e não chegam ao cliente.
         </SimulationNotice>
       )}
@@ -406,7 +435,9 @@ export function WhatsAppInboxPage() {
                               <span className="font-semibold text-warning">· simulada</span>
                             )}
                             {isOutbound && msg.status === 'failed' && (
-                              <span className="font-semibold text-destructive">· não enviada</span>
+                              <span className="font-semibold text-destructive" title={msg.error_message ?? undefined}>
+                                · não enviada
+                              </span>
                             )}
                           </div>
                         </div>
@@ -457,6 +488,35 @@ export function WhatsAppInboxPage() {
             </div>
 
             {/* COMPOSE TEXT INPUT FOOTER */}
+            {foraDaJanela ? (
+            <div className="border-t border-border p-4 bg-card space-y-2">
+              <p className="text-xs text-muted-foreground" role="status">
+                Passaram mais de 24 horas desde a última mensagem do cliente. Pela regra da Meta, agora só
+                dá para enviar um modelo aprovado. Quando o cliente responder, a conversa livre volta.
+              </p>
+              <form onSubmit={handleSendTemplate} className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  aria-label="Nome do modelo aprovado"
+                  placeholder="Nome do modelo (ex.: lembrete_guia)"
+                  value={templateName}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                  className="flex-1 min-w-40 rounded-xl border border-border bg-card px-4 py-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
+                />
+                <input
+                  type="text"
+                  aria-label="Parâmetros do modelo, separados por barra vertical"
+                  placeholder="Parâmetros, separados por |"
+                  value={templateParams}
+                  onChange={(e) => setTemplateParams(e.target.value)}
+                  className="flex-1 min-w-40 rounded-xl border border-border bg-card px-4 py-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
+                />
+                <Button type="submit" disabled={!templateName.trim() || templateMutation.isPending} className="shrink-0">
+                  Enviar modelo
+                </Button>
+              </form>
+            </div>
+            ) : (
             <div className="border-t border-border p-4 bg-card">
               <form onSubmit={handleSendMessage} className="flex gap-2">
                 <input
@@ -475,6 +535,7 @@ export function WhatsAppInboxPage() {
                 </Button>
               </form>
             </div>
+            )}
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center text-muted-foreground">

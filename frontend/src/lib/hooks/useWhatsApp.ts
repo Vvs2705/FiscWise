@@ -13,8 +13,11 @@ export interface WhatsAppInbox {
   status: string;
   created_at: string;
   updated_at: string;
-  /** Sem provedor de WhatsApp configurado: envios não chegam ao cliente. */
+  /** Sem o WhatsApp oficial ligado e conectado: envios não chegam ao cliente. */
   simulated?: boolean;
+  /** Janela de 24 h da Meta: texto livre só com ela aberta; fora dela, modelo aprovado. */
+  janela_aberta?: boolean;
+  last_inbound_at?: string | null;
 }
 
 export interface WhatsAppMessage {
@@ -24,10 +27,11 @@ export interface WhatsAppMessage {
   direction: 'inbound' | 'outbound';
   sender_name: string | null;
   sender_phone: string | null;
-  message_type: 'text' | 'document' | 'image' | 'audio';
+  message_type: 'text' | 'document' | 'image' | 'audio' | 'template';
   body: string | null;
   media_url: string | null;
   external_message_id: string | null;
+  error_message?: string | null;
   status: string;
   created_at: string;
 }
@@ -113,6 +117,82 @@ export function useConvertMessageToTask() {
     onSuccess: () => {
       // Invalidate deadlines/tasks queries to refresh agenda
       qc.invalidateQueries({ queryKey: ['deadlines'] });
+    },
+  });
+}
+
+// ─── WhatsApp oficial da Meta (Lote N3) ────────────────────────────────────
+
+export interface WhatsAppConexao {
+  provider: 'simulado' | 'meta_cloud';
+  habilitado: boolean;
+  app_id: string | null;
+  config_id: string | null;
+  graph_api_version: string;
+  conectado: boolean;
+  status: string | null;
+  display_phone_number: string | null;
+  verified_name: string | null;
+  connected_at: string | null;
+  /** Só na resposta da conexão, quando o sistema gerou o PIN do número. */
+  pin_gerado: string | null;
+}
+
+export function useWhatsAppConexao() {
+  return useQuery({
+    queryKey: [...waKey, 'conexao'],
+    queryFn: async () => {
+      const { data } = await api.get<WhatsAppConexao>('/api/v1/whatsapp/conexao');
+      return data;
+    },
+    staleTime: 60_000,
+  });
+}
+
+export function useConectarWhatsApp() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      code: string;
+      waba_id: string;
+      phone_number_id: string;
+      business_id?: string;
+    }) => {
+      const { data } = await api.post<WhatsAppConexao>('/api/v1/whatsapp/conexao', payload);
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: waKey });
+    },
+  });
+}
+
+export function useDesconectarWhatsApp() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await api.delete<WhatsAppConexao>('/api/v1/whatsapp/conexao');
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: waKey });
+    },
+  });
+}
+
+export function useSendWhatsAppTemplate(inboxId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { nome: string; idioma?: string; parametros?: string[] }) => {
+      const { data } = await api.post<WhatsAppMessage>(
+        `/api/v1/whatsapp/inboxes/${inboxId}/send-template`,
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [...waKey, 'messages', inboxId] });
+      qc.invalidateQueries({ queryKey: [...waKey, 'inboxes'] });
     },
   });
 }

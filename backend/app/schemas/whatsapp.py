@@ -51,8 +51,11 @@ class WhatsAppInboxOut(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
-    # Não há provedor de WhatsApp: envios não chegam ao cliente.
+    # Sem o WhatsApp oficial ligado e conectado, envios não chegam ao cliente.
     simulated: bool = True
+    # Janela de atendimento de 24 h da Meta: texto livre só com ela aberta.
+    janela_aberta: bool = False
+    last_inbound_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -94,3 +97,47 @@ class WhatsAppWebhookPayload(BaseModel):
     @classmethod
     def _media_https(cls, v: Optional[str]) -> Optional[str]:
         return _so_https(v)
+
+
+# ── WhatsApp oficial da Meta (Lote N3) ───────────────────────────────────────
+
+class SendTemplateRequest(BaseModel):
+    """Modelo aprovado pela Meta: é o único envio aceito fora da janela de 24 h."""
+    nome: str = Field(..., pattern=r"^[a-z0-9_]{1,512}$", description="Nome do modelo aprovado")
+    idioma: str = Field("pt_BR", pattern=r"^[a-z]{2,3}(_[A-Z]{2})?$")
+    parametros: list[str] = Field(default_factory=list, max_length=10)
+
+    @field_validator("parametros")
+    @classmethod
+    def _parametros_curtos(cls, v: list[str]) -> list[str]:
+        limpos = [p.strip() for p in v]
+        if any(not p or len(p) > 1024 for p in limpos):
+            raise ValueError("Cada parâmetro precisa ter de 1 a 1024 caracteres.")
+        return limpos
+
+
+class ConectarWhatsAppRequest(BaseModel):
+    """Dados que o Embedded Signup devolve ao navegador (evento FINISH + código)."""
+    code: str = Field(..., min_length=10, max_length=2048)
+    waba_id: str = Field(..., pattern=r"^\d{5,30}$")
+    phone_number_id: str = Field(..., pattern=r"^\d{5,30}$")
+    business_id: Optional[str] = Field(None, pattern=r"^\d{5,30}$")
+    pin: Optional[str] = Field(
+        None, pattern=r"^\d{6}$",
+        description="PIN de 6 dígitos da verificação em duas etapas do número (opcional)",
+    )
+
+
+class ConexaoWhatsAppOut(BaseModel):
+    provider: str
+    habilitado: bool
+    app_id: Optional[str] = None
+    config_id: Optional[str] = None
+    graph_api_version: str
+    conectado: bool = False
+    status: Optional[str] = None
+    display_phone_number: Optional[str] = None
+    verified_name: Optional[str] = None
+    connected_at: Optional[datetime] = None
+    # Só na resposta da conexão, quando o PIN foi gerado pelo sistema.
+    pin_gerado: Optional[str] = None

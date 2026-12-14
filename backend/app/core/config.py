@@ -43,6 +43,11 @@ class Settings(BaseSettings):
 
     # Database
     DATABASE_URL: str = ""
+    # Conexões por instância. O pooler do Supabase (session mode) aceita 15 no
+    # total; num deploy a revisão velha e a nova rodam juntas, então cada uma
+    # fica com no máximo 7 (5 + 2) para as duas caberem sem "max clients reached".
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 2
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod

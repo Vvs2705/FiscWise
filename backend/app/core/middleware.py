@@ -52,6 +52,8 @@ _EXCLUDED_EXACT_PATHS: Set[str] = {
     # Link de confirmação de e-mail (token assinado no corpo, sem login).
     "/api/v1/auth/verify-email",
     "/api/v1/ready",         # Public database readiness check
+    # Catálogo de planos: público (página de preços e landing, sem login).
+    "/api/v1/subscription/plans",
     # Convite da equipe (Lote N5): link do e-mail, token no corpo, sem login.
     "/api/v1/equipe/convite/consultar",
     "/api/v1/equipe/convite/aceitar",

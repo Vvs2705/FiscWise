@@ -63,3 +63,19 @@ def test_unknown_route_with_valid_tenant_reaches_router(client):
     )
 
     assert response.status_code == 404
+
+
+def test_plans_catalog_is_public_without_tenant_header(client):
+    """A página de preços pública busca os planos sem login nem escritório."""
+    response = client.get("/api/v1/subscription/plans")
+
+    body = response.json()
+    if isinstance(body, dict):
+        assert body.get("error_code") not in ("TENANT_ID_REQUIRED", "TENANT_ID_INVALID")
+
+
+def test_db_pool_fits_two_instances_in_pooler_limit():
+    """Durante o deploy duas revisões rodam juntas; o pooler aceita 15 conexões."""
+    from app.core.config import settings
+
+    assert 2 * (settings.DB_POOL_SIZE + settings.DB_MAX_OVERFLOW) <= 15

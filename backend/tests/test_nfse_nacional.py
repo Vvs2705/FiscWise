@@ -79,6 +79,17 @@ def _material(documento: str = CNPJ) -> MaterialCertificado:
 MATERIAL = _material()
 
 
+@pytest.fixture(autouse=True)
+def _sem_convenio_e_leiaute_101(monkeypatch):
+    """Estes testes cobrem DPS, assinatura e Sefin na 1.01. A consulta do
+    convênio e a escolha da versão por ambiente (Lote N1) têm testes próprios
+    em test_nfse_n1_convenio_versao.py."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "NFSE_VERIFICAR_CONVENIO", False)
+    monkeypatch.setattr(settings, "NFSE_VERSAO_DPS_RESTRITA", "1.01")
+
+
 def _dados(**extra):
     base = {
         "cnpj_emissor": CNPJ,

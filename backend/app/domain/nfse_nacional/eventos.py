@@ -1,4 +1,4 @@
-"""Pedido de registro de evento (pedRegEvento, leiaute 1.01) — cancelamento.
+"""Pedido de registro de evento (pedRegEvento, leiaute 1.01 ou 1.02) — cancelamento.
 
 Fonte: XSD oficial pedRegEvento_v1.01.xsd / tiposEventos_v1.01.xsd:
 - ``<pedRegEvento versao="1.01">`` com ``infPedReg/@Id``;
@@ -36,9 +36,12 @@ def montar_cancelamento(
     codigo_motivo: str = "1",
     ambiente: str = "2",
     versao_aplicativo: str = "FiscWise-1.0",
+    versao: str = VERSAO_LEIAUTE,
 ) -> EventoMontado:
     chave = str(chave_acesso or "").strip()
-    if not re.fullmatch(r"[0-9]{6}[0-9A-Z]{14}[0-9]{30}", chave):
+    # Na 1.02 (NT 009, item 2.17) as posições 46 a 49 da chave (código
+    # aleatório) passam a aceitar letras.
+    if not re.fullmatch(r"[0-9]{6}[0-9A-Z]{14}[0-9]{25}[0-9A-Z]{4}[0-9]", chave):
         raise DpsInvalida("Chave de acesso da NFS-e inválida para cancelamento.")
     texto = " ".join(str(motivo or "").split())
     if len(texto) < 15:
@@ -53,7 +56,7 @@ def montar_cancelamento(
 
     id_evento = f"PRE{chave}{EVENTO_CANCELAMENTO}"
     raiz = etree.Element(f"{{{NS_NFSE}}}pedRegEvento", nsmap={None: NS_NFSE})
-    raiz.set("versao", VERSAO_LEIAUTE)
+    raiz.set("versao", versao)
     inf = etree.SubElement(raiz, f"{{{NS_NFSE}}}infPedReg")
     inf.set("Id", id_evento)
 

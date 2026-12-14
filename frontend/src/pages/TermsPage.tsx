@@ -41,8 +41,8 @@ export function TermsPage() {
               O FiscWise é uma plataforma SaaS de gestão contábil e fiscal voltada a escritórios
               de contabilidade brasileiros. O serviço inclui gestão da carteira de clientes, controle de
               documentos, calendário de obrigações e prazos fiscais, registro e conciliação de guias
-              (DAS/DARF/GPS/ISS), cofre cifrado de certificados digitais A1 e cadastro de certificados A3 com
-              alerta de validade, portal do cliente, fechamento mensal,
+              (DAS/DARF/GPS/ISS), cofre cifrado de certificados digitais A1 e cadastro de certificados A3, com destaque
+              no painel dos que vencem nos próximos 30 dias, portal do cliente, fechamento mensal,
               relatórios financeiros e recursos de apoio com inteligência artificial.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

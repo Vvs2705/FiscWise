@@ -184,7 +184,7 @@ const faqs = [
   },
   {
     q: 'O que o FiscWise já faz hoje?',
-    a: 'Cadastro de clientes e documentos, calendário de obrigações fiscais, fechamento mensal com dossiê em PDF, portal do cliente, registro e conciliação de guias, alerta de validade de certificados e controle de honorários.',
+    a: 'Cadastro de clientes e documentos, calendário de obrigações fiscais, fechamento mensal com dossiê em PDF, portal do cliente, registro e conciliação de guias, cofre de certificados A1 com destaque dos que vencem em 30 dias e controle de honorários.',
   },
   {
     q: 'Como assino e como cancelo?',

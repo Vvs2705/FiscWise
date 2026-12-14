@@ -255,7 +255,7 @@ export function PrivacyPage() {
               baixá-los de volta, nem a equipe FiscWise. Eles são usados somente para emitir, consultar e
               cancelar notas fiscais a pedido do escritório, cada uso fica registrado, e o escritório pode
               bloqueá-los ou removê-los a qualquer momento. Certificados A3 (token ou cartão) são apenas
-              cadastrados para o alerta de validade: o FiscWise não recebe nem guarda a chave deles.
+              cadastrados, para acompanhar a validade: o FiscWise não recebe nem guarda a chave deles.
             </p>
             <p className={P}>
               Se acontecer um incidente de segurança que possa causar risco ou dano relevante, avisamos a

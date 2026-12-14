@@ -27,10 +27,10 @@ export function FiscalSituationPage() {
       <Card className="border-border/60 bg-card">
         <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="min-w-[250px] flex-1">
-            <label className="text-xs font-semibold text-muted-foreground mb-1 block">
+            <label htmlFor="situacao-cliente" className="text-xs font-semibold text-muted-foreground mb-1 block">
               Selecione o Cliente para Consulta
             </label>
-            <Select
+            <Select id="situacao-cliente"
               value={selectedClientId}
               onChange={(e) => setSelectedClientId(e.target.value)}
               className="w-full"

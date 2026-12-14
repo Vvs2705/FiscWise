@@ -57,7 +57,7 @@ async def portal_http(test_db, tenant_a, client_a):
     app.dependency_overrides.clear()
 
 
-async def test_client_sees_own_overview(portal_http):
+async def test_client_sees_own_overview(portal_http, tenant_a):
     http, client, _ = portal_http
 
     resp = http.get("/api/v1/portal/my-overview")
@@ -65,6 +65,8 @@ async def test_client_sees_own_overview(portal_http):
     data = resp.json()
 
     assert data["client"]["id"] == str(client.id)
+    # PRT-01: o portal mostra de qual escritório é.
+    assert data["office"] == {"name": tenant_a.name}
     assert data["closing"] is None
     assert [d["name"] for d in data["documents"]] == ["Extrato proprio"]
     assert isinstance(data["guides"], list)

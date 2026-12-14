@@ -83,7 +83,21 @@ class EcacService:
         if not cpf_cnpj:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Este cliente não tem CPF ou CNPJ cadastrado.")
 
-        data = await provider.fetch_fiscal_situation(cpf_cnpj)
+        from app.domain.ecac.integrations.serpro_cliente import AutorizacaoAusente
+
+        try:
+            data = await provider.fetch_fiscal_situation(cpf_cnpj)
+        except AutorizacaoAusente as exc:
+            # Sem procuração não há consulta: registra o motivo para a tela,
+            # sem inventar situação fiscal.
+            data = {
+                "status_geral": "sem_autorizacao",
+                "raw": {
+                    "provider": "integra_contador",
+                    "simulado": bool(getattr(getattr(provider, "config", None), "simulado", False)),
+                    "aviso": exc.mensagem,
+                },
+            }
         
         cert_valid = None
         if data.get("certidao_validade"):

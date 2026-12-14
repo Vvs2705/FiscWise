@@ -1,8 +1,9 @@
 """Builds the fiscal mailbox provider selected by FISCAL_MAILBOX_PROVIDER.
 
 ``mock`` (default) keeps the deterministic provider; ``serpro`` wires the
-Integra Contador client with the tenant's active accounting clients as
-contribuintes. In production/staging ``mock`` is refused (503). Fail-closed: an unknown or under-configured provider raises
+Integra Contador client (credenciais do escritório, ou o trial do SERPRO fora
+de produção; ver app/domain/ecac/serpro_credenciais.py) with the tenant's
+active accounting clients as contribuintes. In production/staging ``mock`` is refused (503). Fail-closed: an unknown or under-configured provider raises
 ``ProviderNotConfiguredError`` so the API can answer 503 instead of silently
 syncing fake data in production.
 """
@@ -37,16 +38,15 @@ async def build_fiscal_mailbox_provider(
         return MockFiscalMailboxProvider()
 
     if name == "serpro":
-        if not settings.SERPRO_CONSUMER_KEY or not settings.SERPRO_CONSUMER_SECRET:
-            raise ProviderNotConfiguredError(
-                "FISCAL_MAILBOX_PROVIDER=serpro requires SERPRO_CONSUMER_KEY and "
-                "SERPRO_CONSUMER_SECRET secrets"
-            )
-        if not settings.SERPRO_CONTRATANTE_CNPJ or not settings.SERPRO_AUTOR_PEDIDO_CNPJ:
-            raise ProviderNotConfiguredError(
-                "FISCAL_MAILBOX_PROVIDER=serpro requires SERPRO_CONTRATANTE_CNPJ and "
-                "SERPRO_AUTOR_PEDIDO_CNPJ"
-            )
+        from app.domain.certificados import cofre
+        from app.domain.ecac import serpro_credenciais
+
+        try:
+            config = await serpro_credenciais.carregar_config(db, tenant_id)
+        except serpro_credenciais.SerproNaoConfigurado as exc:
+            raise ProviderNotConfiguredError(str(exc)) from exc
+        except (cofre.CofreIndisponivel, cofre.CertificadoIndisponivel) as exc:
+            raise ProviderNotConfiguredError(str(exc)) from exc
 
         result = await db.execute(
             select(AccountingClient).where(
@@ -61,28 +61,9 @@ async def build_fiscal_mailbox_provider(
             for client in result.scalars().all()
             if client.document
         ]
+        return SerproIntegraContadorProvider(contribuintes, config)
 
-        cert = None
-        if settings.SERPRO_CERT_PATH:
-            cert = (
-                (settings.SERPRO_CERT_PATH, settings.SERPRO_CERT_KEY_PATH)
-                if settings.SERPRO_CERT_KEY_PATH
-                else settings.SERPRO_CERT_PATH
-            )
-
-        return SerproIntegraContadorProvider(
-            contribuintes,
-            consumer_key=settings.SERPRO_CONSUMER_KEY,
-            consumer_secret=settings.SERPRO_CONSUMER_SECRET,
-            auth_url=settings.SERPRO_AUTH_URL,
-            base_url=settings.SERPRO_INTEGRA_BASE_URL,
-            contratante_cnpj=settings.SERPRO_CONTRATANTE_CNPJ,
-            autor_pedido_cnpj=settings.SERPRO_AUTOR_PEDIDO_CNPJ,
-            cert=cert,
-            timeout=settings.SERPRO_TIMEOUT_SECONDS,
-        )
-
-    raise ProviderNotConfiguredError(f"Unknown FISCAL_MAILBOX_PROVIDER: {name}")
+    raise ProviderNotConfiguredError(CAIXA_POSTAL_NAO_CONFIGURADA)
 
 
 def current_provider_name() -> str:

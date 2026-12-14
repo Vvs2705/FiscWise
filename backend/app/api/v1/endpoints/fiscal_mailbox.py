@@ -33,8 +33,11 @@ def _service(db: AsyncSession) -> FiscalMailboxService:
 @router.get("/provider-status", response_model=FiscalMailboxProviderStatus)
 async def provider_status(current_user: User = Depends(get_current_user)):
     """Diz à UI se a caixa postal é simulada e se o sync está disponível."""
+    from app.domain.ecac.serpro_credenciais import ambiente_trial_ativo
+
     name = current_provider_name()
-    simulated = name == "mock"
+    # Trial do SERPRO devolve dados de demonstração: também é simulado.
+    simulated = name == "mock" or (name == "serpro" and ambiente_trial_ativo())
     blocked = simulated and is_production_like()
     return FiscalMailboxProviderStatus(
         provider=name,

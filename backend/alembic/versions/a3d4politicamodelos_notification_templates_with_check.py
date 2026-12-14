@@ -18,14 +18,14 @@ O que muda (só a policy; nenhuma linha é alterada):
 Volta: o downgrade recria a policy exatamente como u7w8forcerls deixou.
 
 Revision ID: a3d4politicamodelos
-Revises: la1emailtotp
+Revises: n5eqp1
 Create Date: 2026-12-14
 """
 
 from alembic import op
 
 revision = "a3d4politicamodelos"
-down_revision = "la1emailtotp"
+down_revision = "n5eqp1"
 branch_labels = None
 depends_on = None
 

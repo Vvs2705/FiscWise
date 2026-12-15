@@ -96,7 +96,10 @@ export function FinancePage() {
   const [search, setSearch] = useState('');
   const [selectedClient, setSelectedClient] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>(() =>
+    // Abaixo de 1024 px a tabela não cabe sem rolagem lateral: começa em cartões.
+    typeof window !== 'undefined' && window.innerWidth < 1024 ? 'grid' : 'list',
+  );
 
   const { data: receivables, isLoading, isError, refetch } = useReceivables();
   const { data: clients } = useClients();
@@ -523,7 +526,7 @@ export function FinancePage() {
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="min-w-[160px] font-medium text-foreground">{clientName}</TableCell>
+                  <TableCell className="min-w-[120px] font-medium text-foreground">{clientName}</TableCell>
                   <TableCell className="font-semibold text-foreground whitespace-nowrap">
                     <Money value={r.amount} />
                   </TableCell>

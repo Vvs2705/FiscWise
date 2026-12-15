@@ -27,13 +27,14 @@ import {
   LayoutGrid,
   Eye,
   CheckCircle2,
+  RotateCcw,
 } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useOnlineOnly } from '@/lib/offline/hooks';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonVariants } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { Input, Textarea } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Dialog } from '@/components/ui/Dialog';
 import { FormField } from '@/components/ui/FormField';
@@ -447,7 +448,15 @@ export function DocumentsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [clientFilter, setClientFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  // ?status=review (vindo do Foco) já abre filtrado.
+  const [searchParams] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState(() => {
+    const s = searchParams.get('status') ?? '';
+    return ['available', 'missing', 'expired', 'review'].includes(s) ? s : '';
+  });
+  // Pedir reenvio: documento recebido que o escritório recusou (com motivo).
+  const [resendDoc, setResendDoc] = useState<ClientDocument | null>(null);
+  const [resendReason, setResendReason] = useState('');
   const [selectedPreviewDoc, setSelectedPreviewDoc] = useState<ClientDocument | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'card'>(() =>
     // Abaixo de 1024 px a tabela não cabe sem rolagem lateral: começa em cartões.
@@ -552,6 +561,23 @@ export function DocumentsPage() {
       toast.success(`"${doc.name}" marcado como conferido`);
     } catch {
       toast.error('Não foi possível marcar como conferido');
+    }
+  }
+
+  async function handleRequestResend() {
+    if (!resendDoc) return;
+    const reason = resendReason.trim();
+    if (reason.length < 3) {
+      toast.error('Escreva o motivo para o cliente saber o que corrigir.');
+      return;
+    }
+    try {
+      await updateMutation.mutateAsync({ id: resendDoc.id, payload: { status: 'missing', notes: reason } });
+      toast.success(`Reenvio de "${resendDoc.name}" pedido. O cliente vê o motivo no portal.`);
+      setResendDoc(null);
+      setResendReason('');
+    } catch {
+      toast.error('Não foi possível pedir o reenvio');
     }
   }
 
@@ -899,6 +925,20 @@ export function DocumentsPage() {
                               <span className="hidden xl:inline text-xs">Conferido</span>
                             </Button>
                           )}
+                          {doc.status === 'review' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => { setResendDoc(doc); setResendReason(''); }}
+                              disabled={updateMutation.isPending}
+                              className="h-8 gap-1 text-warning hover:text-warning hover:bg-warning/10"
+                              title="Pedir reenvio ao cliente"
+                              aria-label={`Pedir reenvio de ${doc.name}`}
+                            >
+                              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                              <span className="hidden xl:inline text-xs">Pedir reenvio</span>
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -1043,6 +1083,37 @@ export function DocumentsPage() {
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      {/* Pedir reenvio: volta para "Pendente" e o cliente vê o motivo no portal */}
+      <Dialog
+        open={!!resendDoc}
+        onClose={() => setResendDoc(null)}
+        title={resendDoc ? `Pedir reenvio de "${resendDoc.name}"` : 'Pedir reenvio'}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            O documento volta para Pendente e o cliente vê o motivo no portal, com o botão para enviar de novo.
+          </p>
+          <FormField label="Motivo" htmlFor="resend_reason" required>
+            <Textarea
+              id="resend_reason"
+              rows={3}
+              maxLength={500}
+              placeholder="Ex.: extrato ilegível, mande o PDF baixado do banco"
+              value={resendReason}
+              onChange={(e) => setResendReason(e.target.value)}
+            />
+          </FormField>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setResendDoc(null)}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={() => void handleRequestResend()} disabled={updateMutation.isPending}>
+              Pedir reenvio
+            </Button>
+          </div>
+        </div>
       </Dialog>
       {confirmDialog}
     </div>

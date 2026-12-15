@@ -431,20 +431,41 @@ async def get_focus_items(
             )
         )
 
-    # 5. Documents waiting on the client
+    # 5. Documentos: os que o cliente mandou pelo portal e o escritório ainda
+    # não conferiu ("review") e os pedidos que esperam o cliente ("missing",
+    # "expired"). Antes o filtro era status "pending", que documento não usa,
+    # e esta seção nunca aparecia.
     documents = await db.execute(
         select(ClientDocument, AccountingClient.name)
         .join(AccountingClient, AccountingClient.id == ClientDocument.client_id)
         .where(
             and_(
                 ClientDocument.tenant_id == tenant_id,
-                ClientDocument.status == "pending",
+                ClientDocument.status.in_(("review", "missing", "expired")),
             )
         )
         .order_by(ClientDocument.created_at.desc())
         .limit(_SOURCE_LIMIT)
     )
     for doc, client_name in documents.all():
+        if doc.status == "review":
+            items.append(
+                _item(
+                    id=f"document-{doc.id}",
+                    group="today",
+                    type="document",
+                    title=f"Conferir documento recebido: {doc.name}",
+                    client=client_name,
+                    competence=None,
+                    deadline=None,
+                    risk="medium",
+                    status="review",
+                    primary_label="Conferir",
+                    primary_href="/documentos?status=review",
+                    client_id=doc.client_id,
+                )
+            )
+            continue
         items.append(
             _item(
                 id=f"document-{doc.id}",
@@ -455,12 +476,10 @@ async def get_focus_items(
                 competence=None,
                 deadline=None,
                 risk="medium",
-                status="pending",
+                status=doc.status,
                 responsible="Cliente",
                 primary_label="Ver documentos",
-                primary_href="/documentos",
-                secondary_label="Enviar WhatsApp",
-                secondary_href="/whatsapp",
+                primary_href="/documentos?status=missing",
                 client_id=doc.client_id,
             )
         )

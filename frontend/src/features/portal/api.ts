@@ -32,6 +32,33 @@ export function isAwaitingClient(doc: Pick<PortalPreviewDocument, 'status' | 'ca
   return doc.canUpload || AWAITING_STATUSES.has(doc.status);
 }
 
+/** Prefixo que o escritório usa no motivo de "Pedir reenvio" (backend: pedido_documento.py). */
+export const RESEND_PREFIX = 'Pedido de reenvio: ';
+
+export type PortalDocumentPhase = 'resend' | 'awaiting' | 'review' | 'done';
+
+/**
+ * Em que pé está o documento, do ponto de vista do cliente:
+ * - resend: o escritório conferiu e pediu o arquivo de novo (com motivo);
+ * - awaiting: pedido pelo escritório, o cliente ainda não mandou;
+ * - review: o cliente mandou e o escritório está conferindo;
+ * - done: o escritório conferiu.
+ */
+export function portalDocumentPhase(
+  doc: Pick<PortalPreviewDocument, 'status' | 'canUpload' | 'notes'>,
+): PortalDocumentPhase {
+  if (isAwaitingClient(doc)) {
+    return doc.status === 'rejected' || (doc.notes ?? '').startsWith(RESEND_PREFIX) ? 'resend' : 'awaiting';
+  }
+  return doc.status === 'review' ? 'review' : 'done';
+}
+
+/** Motivo do pedido de reenvio, sem o prefixo. */
+export function resendReason(notes: string | null): string | null {
+  if (!notes) return null;
+  return notes.startsWith(RESEND_PREFIX) ? notes.slice(RESEND_PREFIX.length) : notes;
+}
+
 export interface PortalPreviewGuide {
   id: string;
   type: string;

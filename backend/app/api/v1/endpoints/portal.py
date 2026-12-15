@@ -459,6 +459,10 @@ async def _portal_payload(db: AsyncSession, tenant_id: uuid.UUID, client: Accoun
         .limit(20)
     )
     checklist = list(checklist_result.scalars().all())
+    # O arquivo de um pedido do checklist que voltou para o cliente (recusado)
+    # aparece só no pedido: sem isso o portal mostrava o mesmo documento duas vezes.
+    open_checklist_ids = {c.id for c in checklist}
+    documents = [d for d in documents if d.checklist_item_id not in open_checklist_ids]
 
     guides_result = await db.execute(
         select(TaxGuide)
@@ -706,6 +710,19 @@ async def upload_my_document(
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido de documento não encontrado")
         if checklist_item.status not in _CHECKLIST_OPEN:
             raise HTTPException(status.HTTP_409_CONFLICT, "Este documento já foi enviado")
+        # Reenvio de um pedido recusado: o arquivo novo substitui o anterior no
+        # mesmo documento (não cria outro nem conta de novo no limite do plano).
+        target_doc = (
+            await db.execute(
+                select(ClientDocument).where(
+                    and_(
+                        ClientDocument.checklist_item_id == checklist_item.id,
+                        ClientDocument.client_id == client.id,
+                        ClientDocument.tenant_id == tenant_id,
+                    )
+                ).limit(1)
+            )
+        ).scalar_one_or_none()
     elif request_id is not None:
         target_doc = (
             await db.execute(
@@ -756,12 +773,19 @@ async def upload_my_document(
             detail="Não foi possível guardar o arquivo agora. Tente novamente em instantes.",
         )
     file_url = storage_ref(storage_path)
-    original_name = (file.filename or "Documento").strip()[:255] or "Documento"
+    # Só o nome do arquivo, sem pastas ("../../x.pdf" vira "x.pdf").
+    original_name = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()[:255] or "Documento"
+    sent_note = f"Enviado pelo cliente no portal ({original_name})"
 
     if target_doc is not None:
         document = target_doc
         document.file_url = file_url
         document.status = "review"
+        # Reenvio: o motivo da recusa já foi atendido; a nota volta a dizer o que chegou.
+        if checklist_item is not None or (document.notes or "").startswith("Pedido de reenvio:"):
+            document.notes = sent_note
+        document.parse_status = "processing"
+        document.parse_error = None
         document.updated_at = _now()
     else:
         name = checklist_item.document_name[:255] if checklist_item is not None else original_name
@@ -772,16 +796,38 @@ async def upload_my_document(
             document_type="Portal do cliente",
             status="review",
             file_url=file_url,
-            parse_status="pending",
-            notes=f"Enviado pelo cliente no portal ({original_name})",
+            parse_status="processing",
+            notes=sent_note,
+            checklist_item_id=checklist_item.id if checklist_item is not None else None,
         )
     if checklist_item is not None:
         checklist_item.status = "received"
         checklist_item.received_at = _now()
+        # Reenvio atendido: o motivo da recusa não vale mais para o arquivo novo.
+        if (checklist_item.notes or "").startswith("Pedido de reenvio:"):
+            checklist_item.notes = None
         db.add(checklist_item)
     db.add(document)
     await db.commit()
     await db.refresh(document)
+
+    # Mesma leitura automática do envio pela equipe (fila em Postgres).
+    try:
+        from app.services import job_queue
+        from app.services.job_handlers import DOCUMENT_PARSE, document_parse_key
+
+        await job_queue.enqueue(
+            db,
+            DOCUMENT_PARSE,
+            {"document_id": str(document.id), "storage_path": storage_path, "file_name": original_name},
+            tenant_id=tenant_id,
+            idempotency_key=f"{document_parse_key(document.id)}:{storage_path}",
+        )
+        await db.commit()
+        job_queue.kick()
+    except Exception:  # noqa: BLE001
+        await db.rollback()
+        logger.exception("Portal: leitura automática não agendada (documento %s)", document.id)
 
     await log_audit_event(
         db=db,

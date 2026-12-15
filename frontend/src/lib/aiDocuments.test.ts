@@ -58,7 +58,7 @@ describe('buildDocumentAiView', () => {
 
     const view = buildDocumentAiView(document);
 
-    expect(view.parseStatusLabel).toBe('Nao analisado');
+    expect(view.parseStatusLabel).toBe('Não analisado');
     expect(view.hasClassification).toBe(false);
     expect(view.classification).toBeNull();
   });

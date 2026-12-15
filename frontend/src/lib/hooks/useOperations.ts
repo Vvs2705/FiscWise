@@ -704,7 +704,20 @@ export function dateBR(value: string | null | undefined) {
     return '-';
   }
 
-  return new Date(`${value}T00:00:00`).toLocaleDateString('pt-BR');
+  // Aceita data pura (2026-12-13, sem fuso) e data-hora ISO (paid_at vem assim da API),
+  // mostrada no dia de Brasília. Antes a data-hora virava "Invalid Date".
+  if (value.length > 10) {
+    const instant = new Date(value);
+    if (!Number.isNaN(instant.getTime())) {
+      return instant.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    }
+  }
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(value)?.[0];
+  if (!day) {
+    return '-';
+  }
+  const [y, m, d] = day.split('-');
+  return `${d}/${m}/${y}`;
 }
 
 export interface CompanyPartner {

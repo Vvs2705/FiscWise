@@ -70,7 +70,7 @@ export function ProgressRing({
         />
       </svg>
       {showText && (
-        <div className={cn('absolute inset-0 flex items-center justify-center font-semibold text-sm tabular-nums text-foreground rounded-full', ringBgColor)}>
+        <div className={cn('absolute inset-0 flex items-center justify-center font-semibold tabular-nums text-foreground rounded-full', size < 44 ? 'text-xs' : 'text-sm', ringBgColor)}>
           {score}
         </div>
       )}

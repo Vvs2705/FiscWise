@@ -48,9 +48,9 @@ export function MetricCard({ title, value, subtitle, icon, trend, variant = 'def
   return (
     <div className={cn('rounded-lg border bg-card p-4 sm:p-5', METRIC_VARIANTS[variant], className)}>
       <div className="flex items-start justify-between">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-muted-foreground">{title}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-foreground">{value}</p>
+          <p className="mt-1 break-words text-xl font-semibold tabular-nums tracking-tight text-foreground sm:text-2xl">{value}</p>
           {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
           {trend && (
             <p className={cn('mt-1 text-xs font-medium tabular-nums', trend.value >= 0 ? 'text-success' : 'text-destructive')}>

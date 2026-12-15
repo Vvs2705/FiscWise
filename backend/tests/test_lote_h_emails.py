@@ -160,3 +160,13 @@ def test_email_de_confirmacao_aponta_para_a_pagina_do_site():
     assert "https://app.exemplo/confirmar-email?token=t" in html
     assert "#0f766e" not in html
     assert auth_endpoints.EMAIL_VERIFY_EXPIRE_DAYS == 3
+
+
+def test_botao_resiste_ao_modo_escuro_e_traz_o_link_por_extenso():
+    """O modo escuro apagava o fundo do <a> e o botão virava texto solto."""
+    link = "https://app.exemplo/portal/login?token=abc"
+    html = email_service.render_portal_magic_link_email(link, "Escritório Exemplo", convite=False)
+    assert 'bgcolor="#B8501A"' in html, "fundo também na célula da tabela"
+    assert "copie e cole este endereço" in html
+    assert html.count(f'href="{link}"') == 2, "botão e link por extenso"
+    assert "Você pediu" not in html

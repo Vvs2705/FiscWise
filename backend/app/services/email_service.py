@@ -282,11 +282,25 @@ def html_to_text(html: str) -> str:
 
 
 def _button(link: str, label: str) -> str:
+    """Botão "à prova de bala" e o endereço por extenso logo abaixo.
+
+    O fundo vai também no `bgcolor` da célula: o modo escuro de alguns
+    clientes (Gmail, Outlook) apaga o `background-color` do <a> e o botão
+    virava texto solto. O link por extenso cobre quem não consegue clicar.
+    """
+    href = _html.escape(link, quote=True)
     return (
-        '<div style="text-align:center;margin:0 0 20px 0;">'
-        f'<a href="{_html.escape(link, quote=True)}" style="display:inline-block;background-color:{_BRAND};'
+        '<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" '
+        'style="margin:0 auto 12px auto;">'
+        f'<tr><td align="center" bgcolor="{_BRAND}" style="background-color:{_BRAND};'
+        f'border:1px solid {_BRAND};border-radius:8px;">'
+        f'<a href="{href}" style="display:inline-block;background-color:{_BRAND};'
         "color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 24px;"
-        f'border-radius:8px;">{_html.escape(label)}</a></div>'
+        f'border-radius:8px;">{_html.escape(label)}</a></td></tr></table>'
+        f'<p style="margin:0 0 20px 0;font-size:12px;line-height:1.5;color:{_MUTED};'
+        'text-align:center;word-break:break-all;">'
+        "Se o botão não abrir, copie e cole este endereço no navegador:<br>"
+        f'<a href="{href}" style="color:{_BRAND};text-decoration:underline;">{_html.escape(link)}</a></p>'
     )
 
 
@@ -565,7 +579,10 @@ def render_portal_magic_link_email(
         )
     else:
         titulo = "Seu link de acesso ao portal do cliente"
-        abertura = f"Você pediu um link para entrar no portal de {escritorio}."
+        abertura = (
+            f"Recebemos um pedido de link para entrar no portal de {escritorio} "
+            "com este e-mail."
+        )
     inner = f"""\
 <h1 style="margin:0 0 12px 0;font-size:18px;color:{_INK};">{titulo}</h1>
 <p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:{_MUTED};">{abertura}</p>

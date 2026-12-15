@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { describePortalAccessResult, isAwaitingClient, mapPortalPreview } from './api';
+import {
+  describePortalAccessResult, isAwaitingClient, mapPortalPreview, portalDocumentPhase, resendReason,
+} from './api';
 
 describe('mapPortalPreview', () => {
   it('converte requested_at para requestedAt e mantém o resto', () => {
@@ -63,5 +65,27 @@ describe('isAwaitingClient', () => {
     expect(isAwaitingClient({ status: 'expired', canUpload: false })).toBe(true);
     expect(isAwaitingClient({ status: 'review', canUpload: false })).toBe(false);
     expect(isAwaitingClient({ status: 'available', canUpload: false })).toBe(false);
+  });
+});
+
+describe('portalDocumentPhase', () => {
+  it('pedido ainda não enviado aguarda o cliente', () => {
+    expect(portalDocumentPhase({ status: 'missing', canUpload: true, notes: null })).toBe('awaiting');
+  });
+  it('arquivo enviado fica em análise até o escritório conferir', () => {
+    expect(portalDocumentPhase({ status: 'review', canUpload: false, notes: 'Enviado pelo cliente' })).toBe('review');
+  });
+  it('conferido pelo escritório', () => {
+    expect(portalDocumentPhase({ status: 'available', canUpload: false, notes: null })).toBe('done');
+    expect(portalDocumentPhase({ status: 'approved', canUpload: false, notes: null })).toBe('done');
+  });
+  it('pedido de reenvio (documento ou checklist recusado)', () => {
+    expect(portalDocumentPhase({ status: 'missing', canUpload: true, notes: 'Pedido de reenvio: ilegível' })).toBe('resend');
+    expect(portalDocumentPhase({ status: 'rejected', canUpload: true, notes: 'ilegível' })).toBe('resend');
+  });
+  it('resendReason tira o prefixo', () => {
+    expect(resendReason('Pedido de reenvio: ilegível')).toBe('ilegível');
+    expect(resendReason('ilegível')).toBe('ilegível');
+    expect(resendReason(null)).toBeNull();
   });
 });

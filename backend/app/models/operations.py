@@ -166,6 +166,14 @@ class ClientDocument(Base, TenantBase):
     expires_at: Mapped[Optional[date]] = mapped_column(Date, nullable=True, index=True)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     parse_status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
+    # Pedido do checklist do mês que este arquivo atende (envio pelo portal).
+    # Conferir ou pedir reenvio do documento atualiza o pedido junto.
+    checklist_item_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        SQLUUID(as_uuid=True),
+        ForeignKey("document_checklist_items.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     parsed_data: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
     parse_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     parsed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

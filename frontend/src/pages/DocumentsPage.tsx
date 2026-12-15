@@ -449,7 +449,10 @@ export function DocumentsPage() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [selectedPreviewDoc, setSelectedPreviewDoc] = useState<ClientDocument | null>(null);
-  const [viewMode, setViewMode] = useState<'list' | 'card'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'card'>(() =>
+    // Abaixo de 1024 px a tabela não cabe sem rolagem lateral: começa em cartões.
+    typeof window !== 'undefined' && window.innerWidth < 1024 ? 'card' : 'list',
+  );
 
   const { data: documents, isLoading, isError, refetch } = useDocuments();
   const { data: clients } = useClients();
@@ -820,11 +823,10 @@ export function DocumentsPage() {
                 <TableRow>
                   <TableHead>Documento</TableHead>
                   <TableHead>Cliente</TableHead>
-                  <TableHead>Categoria</TableHead>
-                  <TableHead>Emissão</TableHead>
+                  <TableHead className="hidden 2xl:table-cell">Emissão</TableHead>
                   <TableHead>Vencimento</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>IA</TableHead>
+                  <TableHead className="hidden xl:table-cell">IA</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -838,6 +840,7 @@ export function DocumentsPage() {
                           <DocTypeIcon docType={doc.document_type} />
                           <div>
                             <div className="font-semibold text-foreground">{doc.name}</div>
+                            <div className="text-xs text-muted-foreground">{doc.document_type}</div>
                             {doc.notes && (
                               <div className="text-xs text-muted-foreground max-w-[200px] truncate" title={doc.notes}>
                                 {doc.notes}
@@ -846,12 +849,11 @@ export function DocumentsPage() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="font-medium text-foreground/80 max-w-[150px] truncate" title={client?.name}>
+                      <TableCell className="min-w-[140px] font-medium text-foreground/80">
                         {client?.name ?? 'Cliente desconhecido'}
                       </TableCell>
-                      <TableCell className="text-muted-foreground text-xs">{doc.document_type}</TableCell>
-                      <TableCell className="text-xs">{dateBR(doc.issued_at)}</TableCell>
-                      <TableCell className="text-xs">
+                      <TableCell className="hidden 2xl:table-cell text-xs whitespace-nowrap">{dateBR(doc.issued_at)}</TableCell>
+                      <TableCell className="text-xs whitespace-nowrap">
                         <span className={doc.status === 'expired' ? 'font-semibold text-destructive' : ''}>
                           {dateBR(doc.expires_at)}
                         </span>
@@ -861,7 +863,7 @@ export function DocumentsPage() {
                           {statusLabel[doc.status]}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden xl:table-cell">
                         <DocumentAiCell document={doc} />
                       </TableCell>
                       <TableCell className="text-right">

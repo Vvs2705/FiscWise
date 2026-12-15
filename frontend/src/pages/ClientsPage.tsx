@@ -340,20 +340,16 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
 
   return (
     <TableRow>
-      <TableCell className="hidden xl:table-cell">
-        <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
-          #{client.client_code}
-        </span>
-      </TableCell>
       <TableCell className="min-w-[200px]">
         <div className="font-semibold text-foreground">
           {client.name}
           <SyncRowMarker status={client._sync_status} error={client._sync_error} className="ml-1.5" />
         </div>
-        {client.document && <div className="text-xs text-muted-foreground font-mono whitespace-nowrap">{client.document}</div>}
-      </TableCell>
-      <TableCell className="hidden 2xl:table-cell uppercase text-xs font-semibold text-muted-foreground">
-        {client.entity_type}
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+          <span className="font-mono">#{client.client_code}</span>
+          {client.document && <span className="font-mono whitespace-nowrap">{client.document}</span>}
+          {client.tax_regime && <span className="xl:hidden">{client.tax_regime}</span>}
+        </div>
       </TableCell>
       <TableCell className="hidden xl:table-cell">
         {client.tax_regime ? (
@@ -363,21 +359,24 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
         ) : (
           <span className="text-xs text-muted-foreground">-</span>
         )}
+        <div className="mt-1 text-xs font-semibold uppercase text-muted-foreground">{client.entity_type}</div>
       </TableCell>
-      <TableCell className="hidden 2xl:table-cell">
-        <div className="text-xs">{client.email ?? '-'}</div>
-        {client.phone && <div className="text-xs text-muted-foreground">{client.phone}</div>}
+      <TableCell className="hidden min-[1400px]:table-cell">
+        <div className="max-w-[200px] truncate text-xs" title={client.email ?? undefined}>{client.email ?? '-'}</div>
+        {client.phone && <div className="text-xs text-muted-foreground whitespace-nowrap">{client.phone}</div>}
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-2">
           <ProgressRing score={healthScore} size={36} strokeWidth={3} />
-          <span className="text-xs font-semibold text-foreground/80 whitespace-nowrap">
-            {pendingCount} {pendingCount === 1 ? 'pendente' : 'pendentes'}
-          </span>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-foreground/80 whitespace-nowrap">
+              {pendingCount} {pendingCount === 1 ? 'pendente' : 'pendentes'}
+            </div>
+            <div className="hidden max-w-[150px] truncate text-xs text-muted-foreground xl:block" title={lastAction}>
+              Última: {lastAction}
+            </div>
+          </div>
         </div>
-      </TableCell>
-      <TableCell className="hidden 2xl:table-cell max-w-[180px] truncate text-xs text-muted-foreground" title={lastAction}>
-        {lastAction}
       </TableCell>
       <TableCell>
         <Badge variant={statusVariant[client.status]}>
@@ -385,7 +384,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
         </Badge>
       </TableCell>
       <TableCell className="text-right">
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex items-center justify-end gap-1">
           <Button
             variant="ghost"
             size="sm"
@@ -394,18 +393,18 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
             title="Gerenciar empresa"
           >
             <Briefcase className="h-4 w-4" />
-            <span className="sr-only 2xl:not-sr-only text-xs font-semibold">Gerenciar</span>
+            <span className="text-xs font-semibold">Gerenciar</span>
           </Button>
           {client.status !== 'inactive' && (
             <Button
               variant="ghost"
               size="sm"
               onClick={onDeactivate}
-              className="h-8 gap-1 text-destructive hover:text-destructive hover:bg-destructive/10"
+              className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
               title="Desativar cliente"
             >
-              <Archive className="h-4 w-4" />
-              <span className="sr-only 2xl:not-sr-only text-xs font-semibold">Desativar</span>
+              <Archive className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">Desativar</span>
             </Button>
           )}
           {client.status === 'inactive' && (
@@ -413,11 +412,11 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
               variant="ghost"
               size="sm"
               onClick={onReactivate}
-              className="h-8 gap-1 text-success hover:text-success hover:bg-success/10"
+              className="h-8 w-8 p-0 text-success hover:text-success hover:bg-success/10"
               title="Reativar cliente"
             >
-              <RotateCcw className="h-4 w-4" />
-              <span className="sr-only 2xl:not-sr-only text-xs font-semibold">Reativar</span>
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">Reativar</span>
             </Button>
           )}
         </div>
@@ -1124,8 +1123,8 @@ export function ClientsPage() {
             </div>
           ) : viewMode === 'list' ? (
             <>
-            {/* Abaixo de md a tabela vira cards (CLI-03). */}
-            <div className="grid gap-4 md:hidden">
+            {/* Abaixo de lg a tabela vira cards (CLI-03): no tablet a tabela não cabe sem rolagem lateral. */}
+            <div className="grid gap-4 md:grid-cols-2 lg:hidden">
               {filteredClients.map((client) => (
                 <ClientGridCard
                   key={client.id}
@@ -1137,17 +1136,14 @@ export function ClientsPage() {
                 />
               ))}
             </div>
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
             <Table id="tour-clients-table">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="hidden xl:table-cell w-[100px]">Código</TableHead>
                   <TableHead>Cliente</TableHead>
-                  <TableHead className="hidden 2xl:table-cell w-[80px]">Tipo</TableHead>
                   <TableHead className="hidden xl:table-cell">Regime</TableHead>
-                  <TableHead className="hidden 2xl:table-cell">Contato</TableHead>
+                  <TableHead className="hidden min-[1400px]:table-cell">Contato</TableHead>
                   <TableHead>Checklist</TableHead>
-                  <TableHead className="hidden 2xl:table-cell">Última ação</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>

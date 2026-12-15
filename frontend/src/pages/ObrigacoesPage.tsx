@@ -477,7 +477,10 @@ export function ObrigacoesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
-  const [viewMode, setViewMode] = useState<'list' | 'card'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'card'>(() =>
+    // Abaixo de 1024 px a tabela não cabe sem rolagem lateral: começa em cartões.
+    typeof window !== 'undefined' && window.innerWidth < 1024 ? 'card' : 'list',
+  );
   const [createOpen, setCreateOpen] = useState(false);
 
   useEffect(() => {
@@ -847,9 +850,9 @@ export function ObrigacoesPage() {
                 <TableRow>
                   <TableHead>Obrigação</TableHead>
                   <TableHead>Cliente</TableHead>
-                  <TableHead>Âmbito</TableHead>
+                  <TableHead className="hidden xl:table-cell">Âmbito</TableHead>
                   <TableHead>Vencimento</TableHead>
-                  <TableHead>Prioridade</TableHead>
+                  <TableHead className="hidden xl:table-cell">Prioridade</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
@@ -876,18 +879,18 @@ export function ObrigacoesPage() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="font-medium text-foreground/80 max-w-[150px] truncate" title={client?.name}>
+                      <TableCell className="min-w-[140px] font-medium text-foreground/80">
                         {client?.name ?? 'Cliente desconhecido'}
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
+                      <TableCell className="hidden xl:table-cell text-xs text-muted-foreground">
                         {rule ? JURISDICTION_LABEL[rule.jurisdiction] : 'Manual'}
                       </TableCell>
-                      <TableCell className="text-xs font-medium">
+                      <TableCell className="text-xs font-medium whitespace-nowrap">
                         <span className={inst.status === 'overdue' ? 'text-destructive font-semibold' : ''}>
                           {dateBR(inst.due_date)}
                         </span>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden xl:table-cell">
                         <PriorityLabel priority={inst.priority} />
                       </TableCell>
                       <TableCell>

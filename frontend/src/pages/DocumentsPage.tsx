@@ -664,9 +664,9 @@ export function DocumentsPage() {
 
       {/* Filters Bar */}
       {!isLoading && !isError && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           {/* Search input */}
-          <div className="relative flex-1">
+          <div className="relative min-w-[220px] flex-1">
             <Search
               className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
               aria-hidden="true"

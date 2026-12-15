@@ -500,7 +500,7 @@ export function FinancePage() {
               <TableHead>Cliente</TableHead>
               <TableHead>Valor</TableHead>
               <TableHead>Vencimento</TableHead>
-              <TableHead>Pago em</TableHead>
+              <TableHead className="hidden xl:table-cell">Pago em</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Ações</TableHead>
             </TableRow>
@@ -523,8 +523,8 @@ export function FinancePage() {
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="font-medium text-foreground">{clientName}</TableCell>
-                  <TableCell className="font-semibold text-foreground">
+                  <TableCell className="min-w-[160px] font-medium text-foreground">{clientName}</TableCell>
+                  <TableCell className="font-semibold text-foreground whitespace-nowrap">
                     <Money value={r.amount} />
                   </TableCell>
                   <TableCell>
@@ -532,7 +532,7 @@ export function FinancePage() {
                       {dateBR(r.due_date)}
                     </span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{dateBR(r.paid_at)}</TableCell>
+                  <TableCell className="hidden xl:table-cell text-muted-foreground whitespace-nowrap">{dateBR(r.paid_at)}</TableCell>
                   <TableCell>
                     <Badge variant={statusVariant[r.status]}>
                       {statusLabel[r.status]}

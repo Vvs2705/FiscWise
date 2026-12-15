@@ -209,7 +209,7 @@ export function ReportsPage() {
                 description="Nenhuma receita, recebimento ou inadimplência registrada no período."
               />
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                 {summaryMetrics.map(m => (
                   <MetricCard key={m.title} {...m} />
                 ))}

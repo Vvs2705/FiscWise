@@ -95,7 +95,7 @@ export function Header() {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 md:px-6">
       {/* Esquerda: título da seção. Do md para cima o PageHeader da tela já mostra o título. */}
-      <h2 className="min-w-0 truncate text-base font-semibold text-foreground md:hidden">{sectionTitle}</h2>
+      <h2 className="min-w-0 truncate text-base font-semibold text-foreground lg:hidden">{sectionTitle}</h2>
 
       {/* Direita: controles */}
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
@@ -155,7 +155,7 @@ export function Header() {
             {initials}
           </div>
           {user?.email && (
-            <span className="hidden max-w-48 truncate text-sm text-muted-foreground lg:inline">
+            <span className="hidden max-w-48 truncate text-sm text-muted-foreground xl:inline">
               {user.email}
             </span>
           )}

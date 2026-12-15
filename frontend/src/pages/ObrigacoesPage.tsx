@@ -358,7 +358,7 @@ function CreateObligationDrawer({ isOpen, onClose, clients, rules, defaultCompet
 
   return (
     <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()} direction="right">
-      <DrawerContent className="fixed inset-y-0 right-0 bottom-0 top-0 mt-0 h-full w-full max-w-lg rounded-t-none border-l border-border bg-card shadow-md flex flex-col p-6 overflow-y-auto scrollbar">
+      <DrawerContent side="right" className="max-w-lg p-6 overflow-y-auto scrollbar">
         <DrawerHeader className="px-0 pb-4 border-b">
           <DrawerTitle className="text-lg font-semibold">Nova Obrigação</DrawerTitle>
         </DrawerHeader>
@@ -703,9 +703,9 @@ export function ObrigacoesPage() {
 
       {/* Filters Bar */}
       {!instancesLoading && !instancesError && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           {/* Search input */}
-          <div className="relative flex-1">
+          <div className="relative min-w-[220px] flex-1">
             <Search
               className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
               aria-hidden="true"

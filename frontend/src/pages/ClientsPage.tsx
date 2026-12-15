@@ -340,41 +340,43 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
 
   return (
     <TableRow>
-      <TableCell>
+      <TableCell className="hidden xl:table-cell">
         <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
           #{client.client_code}
         </span>
       </TableCell>
-      <TableCell>
+      <TableCell className="min-w-[200px]">
         <div className="font-semibold text-foreground">
           {client.name}
           <SyncRowMarker status={client._sync_status} error={client._sync_error} className="ml-1.5" />
         </div>
-        {client.document && <div className="text-xs text-muted-foreground font-mono">{client.document}</div>}
+        {client.document && <div className="text-xs text-muted-foreground font-mono whitespace-nowrap">{client.document}</div>}
       </TableCell>
-      <TableCell className="uppercase text-xs font-semibold text-muted-foreground">
+      <TableCell className="hidden 2xl:table-cell uppercase text-xs font-semibold text-muted-foreground">
         {client.entity_type}
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden xl:table-cell">
         {client.tax_regime ? (
-          <Badge className="border-primary/20 bg-primary/5 text-primary text-xs">
+          <Badge className="border-primary/20 bg-primary/5 text-primary text-xs whitespace-nowrap">
             {client.tax_regime}
           </Badge>
         ) : (
           <span className="text-xs text-muted-foreground">-</span>
         )}
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden 2xl:table-cell">
         <div className="text-xs">{client.email ?? '-'}</div>
         {client.phone && <div className="text-xs text-muted-foreground">{client.phone}</div>}
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-2">
-          <ProgressRing score={healthScore} size={28} strokeWidth={2.5} />
-          <span className="text-xs font-semibold text-foreground/80">{pendingCount} pendentes</span>
+          <ProgressRing score={healthScore} size={36} strokeWidth={3} />
+          <span className="text-xs font-semibold text-foreground/80 whitespace-nowrap">
+            {pendingCount} {pendingCount === 1 ? 'pendente' : 'pendentes'}
+          </span>
         </div>
       </TableCell>
-      <TableCell className="max-w-[180px] truncate text-xs text-muted-foreground" title={lastAction}>
+      <TableCell className="hidden 2xl:table-cell max-w-[180px] truncate text-xs text-muted-foreground" title={lastAction}>
         {lastAction}
       </TableCell>
       <TableCell>
@@ -392,7 +394,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
             title="Gerenciar empresa"
           >
             <Briefcase className="h-4 w-4" />
-            <span className="sr-only sm:not-sr-only text-xs font-semibold">Gerenciar</span>
+            <span className="sr-only 2xl:not-sr-only text-xs font-semibold">Gerenciar</span>
           </Button>
           {client.status !== 'inactive' && (
             <Button
@@ -403,7 +405,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
               title="Desativar cliente"
             >
               <Archive className="h-4 w-4" />
-              <span className="sr-only sm:not-sr-only text-xs font-semibold">Desativar</span>
+              <span className="sr-only 2xl:not-sr-only text-xs font-semibold">Desativar</span>
             </Button>
           )}
           {client.status === 'inactive' && (
@@ -415,7 +417,7 @@ function ClientTableRow({ client, deadlines, onManage, onDeactivate, onReactivat
               title="Reativar cliente"
             >
               <RotateCcw className="h-4 w-4" />
-              <span className="sr-only sm:not-sr-only text-xs font-semibold">Reativar</span>
+              <span className="sr-only 2xl:not-sr-only text-xs font-semibold">Reativar</span>
             </Button>
           )}
         </div>
@@ -929,9 +931,9 @@ export function ClientsPage() {
 
       {/* Filters bar */}
       {!isLoading && !isError && (
-        <div id="tour-clients-search" className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div id="tour-clients-search" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           {/* Search input */}
-          <div className="relative flex-1">
+          <div className="relative min-w-[220px] flex-1">
             <Search
               className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none"
               aria-hidden="true"
@@ -1139,13 +1141,13 @@ export function ClientsPage() {
             <Table id="tour-clients-table">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[100px]">Código</TableHead>
+                  <TableHead className="hidden xl:table-cell w-[100px]">Código</TableHead>
                   <TableHead>Cliente</TableHead>
-                  <TableHead className="w-[80px]">Tipo</TableHead>
-                  <TableHead>Regime</TableHead>
-                  <TableHead>Contato</TableHead>
+                  <TableHead className="hidden 2xl:table-cell w-[80px]">Tipo</TableHead>
+                  <TableHead className="hidden xl:table-cell">Regime</TableHead>
+                  <TableHead className="hidden 2xl:table-cell">Contato</TableHead>
                   <TableHead>Checklist</TableHead>
-                  <TableHead>Última ação</TableHead>
+                  <TableHead className="hidden 2xl:table-cell">Última ação</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>

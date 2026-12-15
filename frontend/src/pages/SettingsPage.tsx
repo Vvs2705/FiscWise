@@ -133,6 +133,13 @@ import { formatBRL } from '@/lib/format';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { LoadingState } from '@/components/ui/OperationalStates';
 
+const PAPEL_LABEL: Record<string, string> = {
+  owner: 'Responsável',
+  admin: 'Administrador',
+  member: 'Contador',
+  accountant: 'Contador',
+};
+
 // ─── Schemas ────────────────────────────────────────────────────────────────
 
 const profileSchema = z.object({
@@ -333,10 +340,10 @@ function ProfileTab({
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-2xl font-semibold text-primary">
             {initials}
           </div>
-          <div>
-            <p className="text-lg font-semibold">{user?.full_name || '—'}</p>
-            <p className="text-sm text-muted-foreground">{user?.email}</p>
-            <Badge className="mt-1">{user?.role}</Badge>
+          <div className="min-w-0">
+            <p className="text-lg font-semibold break-words">{user?.full_name || '—'}</p>
+            <p className="text-sm text-muted-foreground break-all">{user?.email}</p>
+            <Badge className="mt-1">{PAPEL_LABEL[user?.role ?? ''] ?? user?.role}</Badge>
           </div>
         </CardContent>
       </Card>

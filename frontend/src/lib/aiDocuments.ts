@@ -70,7 +70,8 @@ const parseStatusLabels: Record<string, DocumentAiView['parseStatusLabel']> = {
   processing: 'Processando',
   completed: 'Processado',
   failed: 'Falhou',
-  not_analyzed: 'Nao analisado',
+  not_analyzed: 'Não analisado',
+  skipped: 'Não analisado',
   unavailable: 'Indisponível',
 };
 
@@ -80,12 +81,13 @@ const parseStatusVariants: Record<string, DocumentAiView['parseStatusVariant']> 
   completed: 'success',
   failed: 'error',
   not_analyzed: 'default',
+  skipped: 'default',
   unavailable: 'default',
 };
 
 function buildPendingMessage(parseStatus: string, parseError: string | null | undefined): string {
   if (parseError) return parseError;
-  if (parseStatus === 'unavailable' || parseStatus === 'not_analyzed') {
+  if (parseStatus === 'unavailable' || parseStatus === 'not_analyzed' || parseStatus === 'skipped') {
     return 'Classificação automática indisponível para este envio.';
   }
   if (parseStatus === 'completed') return 'Sem classificação de IA para este documento.';
@@ -170,7 +172,7 @@ export function buildDocumentAiView(document: ClientDocument): DocumentAiView {
   if (!classification) {
     return {
       parseStatus,
-      parseStatusLabel: parseStatusLabels[parseStatus] ?? parseStatus,
+      parseStatusLabel: parseStatusLabels[parseStatus] ?? 'Pendente',
       parseStatusVariant: parseStatusVariants[parseStatus] ?? 'default',
       pendingMessage: buildPendingMessage(parseStatus, document.parse_error),
       hasClassification: false,
@@ -181,7 +183,7 @@ export function buildDocumentAiView(document: ClientDocument): DocumentAiView {
 
   return {
     parseStatus,
-    parseStatusLabel: parseStatusLabels[parseStatus] ?? parseStatus,
+    parseStatusLabel: parseStatusLabels[parseStatus] ?? 'Pendente',
     parseStatusVariant: parseStatusVariants[parseStatus] ?? 'default',
     pendingMessage: buildPendingMessage(parseStatus, document.parse_error),
     hasClassification: true,

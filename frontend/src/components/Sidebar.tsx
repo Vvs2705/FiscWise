@@ -74,7 +74,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        'flex h-full w-16 shrink-0 flex-col md:w-60',
+        'flex h-full w-16 shrink-0 flex-col lg:w-60',
         'border-r border-sidebar-border bg-sidebar',
       )}
     >
@@ -82,12 +82,12 @@ export function Sidebar() {
       <Link
         to="/painel"
         aria-label="FiscWise, ir para o painel"
-        className="flex h-14 shrink-0 items-center justify-center border-b border-sidebar-border px-3 transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary md:justify-start md:px-4"
+        className="flex h-14 shrink-0 items-center justify-center border-b border-sidebar-border px-3 transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary lg:justify-start lg:px-4"
       >
-        <div className="hidden md:block">
+        <div className="hidden lg:block">
           <Logo variant="full" theme="dark" size={28} />
         </div>
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <Logo variant="icon" size={28} />
         </div>
       </Link>
@@ -120,7 +120,7 @@ export function Sidebar() {
                 aria-current={active ? 'page' : undefined}
                 title={lockedByPlan ? `${item.name} (fora do seu plano)` : item.name}
                 className={cn(
-                  'group relative flex h-10 items-center justify-center gap-3 rounded-md px-2.5 text-sm font-medium md:h-9 md:justify-start',
+                  'group relative flex h-10 items-center justify-center gap-3 rounded-md px-2.5 text-sm font-medium lg:h-9 lg:justify-start',
                   'transition-colors duration-150 ease-out',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar',
                   active
@@ -136,13 +136,13 @@ export function Sidebar() {
                   )}
                 />
                 {/* Nome acessível = texto visível (WCAG 2.5.3): no menu de ícones o nome fica só para leitor de tela. */}
-                <span className="sr-only md:not-sr-only md:flex-1 md:truncate">{item.name}</span>
+                <span className="sr-only lg:not-sr-only lg:flex-1 lg:truncate">{item.name}</span>
 
                 {/* Badge */}
                 {badge && (
                   <span
                     className={cn(
-                      'hidden h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums md:flex',
+                      'hidden h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums lg:flex',
                       active && 'bg-sidebar-active-fg/20 text-sidebar-active-fg',
                       BADGE_CLASSES[badgeVariant ?? 'primary'],
                     )}
@@ -152,7 +152,7 @@ export function Sidebar() {
                 )}
 
                 {/* Tooltip mobile */}
-                <span aria-hidden="true" className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block md:hidden">
+                <span aria-hidden="true" className="pointer-events-none absolute left-full z-50 ml-2 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block lg:hidden">
                   {item.name}
                   {badge && (
                     <span className={cn('ml-1.5 rounded-full px-1 text-xs tabular-nums', BADGE_CLASSES[badgeVariant ?? 'primary'])}>
@@ -167,10 +167,10 @@ export function Sidebar() {
           return (
             <div key={group.label} role="group" aria-label={group.label} className="mb-3 last:mb-0">
               {/* Rótulo do grupo (só com o menu largo; no menu de ícones vira um filete) */}
-              <p className="mb-1 hidden h-6 items-center truncate px-2.5 text-[11px] font-medium text-sidebar-muted md:flex">
+              <p className="mb-1 hidden h-6 items-center truncate px-2.5 text-[11px] font-medium text-sidebar-muted lg:flex">
                 {group.label}
               </p>
-              <div aria-hidden="true" className="mx-2 mb-2 h-px bg-sidebar-border md:hidden" />
+              <div aria-hidden="true" className="mx-2 mb-2 h-px bg-sidebar-border lg:hidden" />
 
               {main.map(renderItem)}
 
@@ -181,7 +181,7 @@ export function Sidebar() {
                     onClick={() => toggleMore(group.label, open)}
                     aria-expanded={open}
                     aria-controls={moreId}
-                    className="hidden h-8 w-full items-center gap-3 rounded-md px-2.5 text-xs font-medium text-sidebar-muted transition-colors duration-150 hover:bg-sidebar-hover-bg hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:flex"
+                    className="hidden h-8 w-full items-center gap-3 rounded-md px-2.5 text-xs font-medium text-sidebar-muted transition-colors duration-150 hover:bg-sidebar-hover-bg hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:flex"
                   >
                     <ChevronDown
                       aria-hidden="true"
@@ -190,7 +190,7 @@ export function Sidebar() {
                     <span className="flex-1 truncate text-left">{open ? 'Menos' : `Mais ${more.length}`}</span>
                   </button>
                   {/* Menu de ícones (< md): sem recolher, para nenhuma rota ficar inacessível. */}
-                  <div id={moreId} className={cn(!open && 'hidden max-md:block')}>
+                  <div id={moreId} className={cn(!open && 'hidden max-lg:block')}>
                     {more.map(renderItem)}
                   </div>
                 </>

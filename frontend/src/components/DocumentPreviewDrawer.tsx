@@ -22,7 +22,7 @@ export function DocumentPreviewDrawer({ document, isOpen, onClose }: DocumentPre
 
   return (
     <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()} direction="right">
-      <DrawerContent className="fixed inset-y-0 right-0 bottom-0 top-0 mt-0 h-full w-full max-w-4xl rounded-t-none border-l border-border bg-card shadow-md flex flex-col">
+      <DrawerContent side="right" className="max-w-4xl">
         <DrawerHeader className="border-b border-border/80 px-6 py-5 flex items-center justify-between shrink-0">
           <div>
             <DrawerTitle className="text-xl font-semibold text-foreground flex items-center gap-2">

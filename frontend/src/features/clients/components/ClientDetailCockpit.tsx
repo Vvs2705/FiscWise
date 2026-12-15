@@ -717,7 +717,7 @@ FiscWise`,
   return (
     <div className="flex flex-col h-full bg-background text-foreground">
       {/* Client Header Info */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-border/80 px-6 py-5 bg-card shrink-0">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-border/80 px-4 py-4 sm:px-6 sm:py-5 bg-card shrink-0">
         <div className="flex items-center gap-3">
           <ProgressRing score={healthScore} size={48} strokeWidth={3} />
           <div>
@@ -748,21 +748,24 @@ FiscWise`,
         )}
       </div>
 
-      {/* Tabs list (Horizontal scroll on mobile) */}
-      <div className="flex border-b border-border bg-muted/10 px-6 overflow-x-auto scrollbar-none shrink-0">
+      {/* Abas: rolam na horizontal no celular e quebram em linhas a partir do tablet (nenhuma fica escondida). */}
+      <div role="tablist" aria-label="Seções do cliente" className="flex border-b border-border bg-muted/10 px-4 sm:px-6 overflow-x-auto scrollbar md:flex-wrap md:overflow-visible shrink-0">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 border-b-2 px-4 py-3.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-3 text-xs font-semibold whitespace-nowrap transition-colors ${
                 activeTab === tab.id
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4" aria-hidden="true" />
               {tab.label}
             </button>
           );
@@ -1367,7 +1370,7 @@ FiscWise`,
                 <Card className="p-4">
                   <div className="text-xs text-muted-foreground uppercase font-semibold mb-1">Dia de Cobrança</div>
                   {!editBilling ? (
-                    <p className="text-2xl font-semibold text-foreground">Dia {billingConfig.billing_day}</p>
+                    <p className="text-2xl font-semibold text-foreground">{billingConfig.billing_day ? `Dia ${billingConfig.billing_day}` : "Não definido"}</p>
                   ) : (
                     <Select aria-label="Dia de cobrança" value={billingDay} onChange={(e) => setBillingDay(Number(e.target.value))}>
                       {Array.from({ length: 28 }).map((_, i) => (

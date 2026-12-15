@@ -33,22 +33,33 @@ export function DrawerOverlay({
   );
 }
 
+/**
+ * `side="bottom"` (padrão): folha que sobe do rodapé, com a alça de arrastar.
+ * `side="right"`: painel lateral de altura cheia, preso à direita (use com
+ * `direction="right"` no `Drawer`). A largura máxima vem do `className`
+ * (ex.: `max-w-4xl`); sem alça, porque o painel não é arrastado para cima.
+ */
 export function DrawerContent({
   className,
   children,
+  side = 'bottom',
   ...props
-}: ComponentProps<typeof VaulDrawer.Content>) {
+}: ComponentProps<typeof VaulDrawer.Content> & { side?: 'bottom' | 'right' }) {
   return (
     <DrawerPortal>
       <DrawerOverlay />
       <VaulDrawer.Content
         className={cn(
-          'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[92vh] flex-col rounded-t-lg border border-border bg-card text-card-foreground shadow-lg outline-none',
+          side === 'right'
+            ? 'fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col border-l border-border bg-card text-card-foreground shadow-lg outline-none'
+            : 'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[92vh] flex-col rounded-t-lg border border-border bg-card text-card-foreground shadow-lg outline-none',
           className
         )}
         {...props}
       >
-        <div className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30" aria-hidden="true" />
+        {side === 'bottom' && (
+          <div className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30" aria-hidden="true" />
+        )}
         {children}
       </VaulDrawer.Content>
     </DrawerPortal>

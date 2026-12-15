@@ -1206,7 +1206,16 @@ async def update_document(
 ):
     tenant_id = _tenant_id(current_user)
     document = await _get_item_or_404(db, ClientDocument, tenant_id, document_id, "Documento não encontrado.")
+    status_antes = document.status
     _apply_updates(document, payload)
+    if document.status != status_antes:
+        from app.services.pedido_documento import nota_de_reenvio, sincronizar_pedido
+
+        # "Pedir reenvio" (volta a Aguardando envio com arquivo): o motivo vai
+        # para o cliente ler no portal, com o prefixo que o identifica.
+        if document.status == "missing" and payload.notes:
+            document.notes = nota_de_reenvio(payload.notes)
+        await sincronizar_pedido(db, document)
     doc = await _commit_refresh(db, document)
     return (await _documents_out([doc], tenant_id))[0]
 

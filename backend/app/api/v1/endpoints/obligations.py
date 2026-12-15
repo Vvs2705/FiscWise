@@ -595,13 +595,20 @@ async def update_checklist_item(
 
     if body.status is not None:
         if body.status not in VALID_CHECKLIST_STATUSES:
-            raise HTTPException(422, f"Invalid status. Valid: {sorted(VALID_CHECKLIST_STATUSES)}")
+            raise HTTPException(422, f"Status inválido. Use um destes: {', '.join(sorted(VALID_CHECKLIST_STATUSES))}")
         item.status = body.status
         if body.status == "received" and not item.received_at:
             item.received_at = datetime.utcnow()
 
     if body.notes is not None:
         item.notes = body.notes
+
+    if body.status is not None:
+        # Aprovar ou recusar o pedido vale também para o arquivo que o cliente
+        # mandou pelo portal (documento ligado a este pedido).
+        from app.services.pedido_documento import sincronizar_documentos
+
+        await sincronizar_documentos(db, item)
 
     await db.commit()
     await db.refresh(item)

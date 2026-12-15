@@ -10,9 +10,11 @@ import { EmptyState, ErrorState, MetricCard } from '@/components/ui/OperationalS
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { formatarDocumento } from '@/lib/auth';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { BADGE_TONES } from '@/components/ui/Badge';
 import { useAuthStore } from '@/stores/authStore';
 import {
-  fetchMyPortal, isAwaitingClient, useUploadMyDocument, type PortalPreviewDocument,
+  fetchMyPortal, isAwaitingClient, portalDocumentPhase, resendReason, useUploadMyDocument,
+  type PortalDocumentPhase, type PortalPreviewDocument,
 } from '@/features/portal/api';
 import { getApiErrorMessage } from '@/lib/api';
 import { PORTAL_LOGIN } from '@/features/portal/access';
@@ -40,6 +42,21 @@ function competenceLabel(competence: string | null | undefined): string {
   const month = Number(competence.slice(5, 7));
   return `${MONTH_LABELS[month - 1] ?? competence}/${competence.slice(0, 4)}`;
 }
+
+/** O que cada fase do documento quer dizer, em palavras do cliente. */
+const PHASE_INFO: Record<PortalDocumentPhase, { label: string; tone: keyof typeof BADGE_TONES; help: string }> = {
+  resend: { label: 'Enviar de novo', tone: 'danger', help: 'Seu escritório conferiu e pediu o arquivo de novo.' },
+  awaiting: { label: 'Aguardando envio', tone: 'warning', help: 'Seu escritório pediu este documento.' },
+  review: { label: 'Em análise', tone: 'info', help: 'Recebido. Seu escritório está conferindo o arquivo.' },
+  done: { label: 'Conferido', tone: 'success', help: 'Seu escritório conferiu este documento.' },
+};
+
+const PHASE_ICON_TONE: Record<PortalDocumentPhase, string> = {
+  resend: 'bg-destructive/10 text-destructive',
+  awaiting: 'bg-warning/10 text-warning',
+  review: 'bg-info/10 text-info',
+  done: 'bg-success/10 text-success',
+};
 
 /** Abas acessíveis: setas, Home e End movem o foco e a seleção (PRT-02). */
 function tabId(key: PortalTab) {
@@ -292,6 +309,8 @@ export function PortalDashboardPage() {
                 ) : (
                   portal.documents.map(doc => {
                     const awaiting = isAwaitingClient(doc);
+                    const phase = portalDocumentPhase(doc);
+                    const info = PHASE_INFO[phase];
                     return (
                       <div
                         key={`${doc.kind}-${doc.id}`}
@@ -299,9 +318,11 @@ export function PortalDashboardPage() {
                       >
                         <div className={cn(
                           'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-                          awaiting ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success',
+                          PHASE_ICON_TONE[phase],
                         )}>
-                          {awaiting ? <Clock className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+                          {phase === 'done' ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                            : phase === 'resend' ? <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                              : <Clock className="h-4 w-4" aria-hidden="true" />}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-foreground">{doc.name}</p>
@@ -310,11 +331,22 @@ export function PortalDashboardPage() {
                             {doc.requestedAt &&
                               `${awaiting ? 'Pedido em' : 'Registrado em'} ${new Date(doc.requestedAt).toLocaleDateString('pt-BR')}`}
                           </p>
-                          {doc.notes && awaiting && (
+                          <p className="mt-0.5 text-xs text-muted-foreground">{info.help}</p>
+                          {phase === 'resend' && resendReason(doc.notes) && (
+                            <p className="mt-0.5 text-xs font-medium text-destructive">
+                              Motivo: {resendReason(doc.notes)}
+                            </p>
+                          )}
+                          {phase === 'awaiting' && doc.notes && (
                             <p className="mt-0.5 text-xs text-muted-foreground">{doc.notes}</p>
                           )}
                         </div>
-                        <StatusBadge status={doc.status} />
+                        <span className={cn(
+                          'inline-flex items-center whitespace-nowrap rounded-sm border px-2 py-0.5 text-xs font-medium',
+                          BADGE_TONES[info.tone],
+                        )}>
+                          {info.label}
+                        </span>
                         {doc.canUpload ? (
                           <Button
                             size="sm"
@@ -323,7 +355,7 @@ export function PortalDashboardPage() {
                             onClick={() => pickFile(doc)}
                           >
                             {uploadingId === doc.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-                            Enviar arquivo
+                            {phase === 'resend' ? 'Enviar de novo' : 'Enviar arquivo'}
                           </Button>
                         ) : doc.fileUrl ? (
                           <a href={doc.fileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted">
